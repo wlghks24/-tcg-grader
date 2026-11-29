@@ -532,8 +532,8 @@
       "bytes": 6945
     },
     ".github/workflows/tcg-static-data-refresh.yml": {
-      "sha256": "1c7fe216c22376b58ab5528b83e8ca7b196f9b15ad810a87830cf78b8c48a1d1",
-      "bytes": 24778
+      "sha256": "cc405d93e55e1343f951e8fd208d0afd4301b307c20cc87a389416e077a6551f",
+      "bytes": 24867
     },
     ".github/workflows/tcg-verified-gpt-drive-handoff.yml": {
       "sha256": "414f749a604a1cc349cff9771c870d4d338d6124e2f68af813f1c9f02914b41a",
@@ -2952,8 +2952,8 @@
       "bytes": 143470
     },
     "auto_update_all.py": {
-      "sha256": "d99eb90a5b617d6eb0e8eca0c144c0d53be320c525cf22d363faddb4b3148da1",
-      "bytes": 80176
+      "sha256": "5683b6da1a59213a1aba83ab8a3f426ea32caed783264d0c97aaa8a87449be9b",
+      "bytes": 80263
     },
     "auto_validation_flow.js": {
       "sha256": "264280b17ce3306b92e3a46821d05d18f9f92b2757c84924222119601b32aa81",
@@ -5724,8 +5724,8 @@
       "bytes": 2354
     },
     "test_auxiliary_freshness_coordination_v367.py": {
-      "sha256": "15f3c0968bae03264c667a708dbe11517455f13797a4a05db50b7a4a27fe8796",
-      "bytes": 5010
+      "sha256": "c181d36418601a71efc1662d5c365d5cfc5547f2d13bcfe8ca4de8ebb5a4cb28",
+      "bytes": 6321
     },
     "test_bgs_cert_ocr_v169.py": {
       "sha256": "02d091e139dadc709f7d302ecf6795e928d589d752437f1a468be35ef0a17dc2",
