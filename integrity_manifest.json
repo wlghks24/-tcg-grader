@@ -6044,8 +6044,8 @@
       "bytes": 3360
     },
     "test_graded_photo_runtime.py": {
-      "sha256": "e5fac0fbdde3aec60363123c02cb7e0984cbc9d191943c4674053404bfe74ce6",
-      "bytes": 21939
+      "sha256": "b77df0604a3152ce79fff051063c6b89a3a825be269af31642ce86d8f417cf20",
+      "bytes": 22133
     },
     "test_graded_photo_schema_quarantine_v630.py": {
       "sha256": "3c430f4e0371d3ffc68a397b3486ec2f79d763ed16a0b19fe74e0127502d31ed",
