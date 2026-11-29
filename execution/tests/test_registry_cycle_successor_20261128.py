@@ -37,3 +37,30 @@ class RegistryCycleSuccessorTests(unittest.TestCase):
             return native(*args)
         with patch.object(proof,'git',side_effect=changed):
             with self.assertRaises(AssertionError): proof.validate_registry_cycle_successor(prior)
+
+    def test_legacy_static_scope_delegates_only_exact_auxiliary_successor(self):
+        import sync_v376_successor_test_support as legacy
+        path = legacy.V546_PUBLISH_WORKFLOW
+        visible = [path, "unreviewed.py"]
+        self.assertEqual(["unreviewed.py"], legacy.preserve_reviewed_v634_static_scope(
+            visible, legacy.V546_PUBLISH_BASE))
+        self.assertEqual(visible, legacy.preserve_reviewed_v634_static_scope(
+            visible, legacy.V546_PUBLISH_CANDIDATE))
+        self.assertEqual(visible, legacy.preserve_reviewed_v634_static_scope(
+            visible, legacy.V546_PUBLISH_BASE, legacy.V634_STATIC_CANDIDATE))
+        self.assertEqual(["unreviewed.py"], legacy.preserve_reviewed_v634_static_scope(
+            ["unreviewed.py"], legacy.V546_PUBLISH_BASE))
+
+    def test_legacy_static_scope_rejects_tampered_or_unproved_successor(self):
+        import sync_v376_successor_test_support as legacy
+        path = legacy.V546_PUBLISH_WORKFLOW
+        visible = [path, "unreviewed.py"]
+        original = Path.read_bytes
+        with patch.object(Path, "read_bytes", lambda p: original(p) + b" unreviewed"
+                          if p == proof.ROOT / path else original(p)):
+            self.assertEqual(visible, legacy.preserve_reviewed_v634_static_scope(
+                visible, legacy.V546_PUBLISH_BASE))
+        with patch.object(proof, "validate_registry_cycle_successor",
+                          side_effect=AssertionError("missing exact proof")):
+            self.assertEqual(visible, legacy.preserve_reviewed_v634_static_scope(
+                visible, legacy.V546_PUBLISH_BASE))

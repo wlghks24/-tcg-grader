@@ -4024,8 +4024,8 @@
       "bytes": 2889
     },
     "execution/tests/test_registry_cycle_successor_20261128.py": {
-      "sha256": "490029549b2ed84c4c948e2d41221783ca93834b2b5bb12f8dad2e618eed48b6",
-      "bytes": 2660
+      "sha256": "1b5a13fa641166371927fa3ba5a989bed362e55048b66f8f2df6812c34cd90ad",
+      "bytes": 4286
     },
     "execution/tests/test_registry_release_quarantine_v865.py": {
       "sha256": "b2060341c11082fdc83f0ed1e6d5d1983c9d9f145a77618fd7b2699b1592d271",
@@ -5328,8 +5328,8 @@
       "bytes": 13747
     },
     "sync_v376_successor_test_support.py": {
-      "sha256": "37e5e505cc81e9f1b41b7b50b89af4489f3ca0564fb6ff00321ef84172ebcc29",
-      "bytes": 346525
+      "sha256": "be321c86357283e9379029bd60227d2378e6ef2819afba3265e5c69f91eec13b",
+      "bytes": 347405
     },
     "tablet_autonomous_evolution_v371.py": {
       "sha256": "cb794bc11ca5c9518a1f37a23e379f9dc192ac417829a70d9d9ce9b50468111b",
