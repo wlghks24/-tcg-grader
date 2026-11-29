@@ -98,10 +98,16 @@ def validate_precollect_verifier(name, prior_digest, *, repo=ROOT):
 
 # V999 predates the independently reviewed V1001 verifier transition.
 V999_SOURCE = '2d8039a46a92784ea1286ff22711836b0121746e'
+# Exact earlier sync candidates with the same pinned V1001 baseline verifier.
+EARLIER_VERIFIER_SOURCES = frozenset((
+    '6bdfd15d5f71ad3dfe7c13f77936c7d78f866312',  # V995
+    '411e410a35786a565501515886b32c66401af902',  # V997
+    V999_SOURCE,
+))
 
 
 def _review_v999_verifier_bridge(source):
-    assert source == V999_SOURCE, 'unreviewed earlier verifier source'
+    assert source in EARLIER_VERIFIER_SOURCES, 'unreviewed earlier verifier source'
     from execution.tests.test_deployment_repairs_successor_v1001 import (
         EXPECTED as older, validate_deployment_repairs_v1001)
     name = VERIFIER
