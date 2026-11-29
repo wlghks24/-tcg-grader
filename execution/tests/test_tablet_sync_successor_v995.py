@@ -76,7 +76,7 @@ class SyncV995(unittest.TestCase):
                 self.assertTrue(validate_v1003_ui("execution/tablet_local_ui_review.py"))
                 covered.add("execution/tablet_local_ui_review.py")
             from execution.workspace_sync_scope_v1018 import reviewed_workspace_scope_v1018
-            covered.update(reviewed_workspace_scope_v1018(post))
+            covered.update(reviewed_workspace_scope_v1018(post, source=CANDIDATE))
             self.assertEqual(post, sorted(covered))
         else:
             self.assertEqual([], post)

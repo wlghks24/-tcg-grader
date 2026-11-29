@@ -10,6 +10,7 @@ from unittest import mock
 
 import tcg_updater
 import tcg_updater_v135
+from execution.tests.test_precollect_boundary_20261129 import PrecollectBoundaryTests
 
 
 ROOT=Path(__file__).resolve().parent
@@ -304,6 +305,72 @@ class GradedPhotoRuntimeTests(unittest.TestCase):
         register.assert_called_once()
         background.assert_called_once_with(registration['registration_id'])
 
+
+
+class PrecollectSuccessorProofTests(unittest.TestCase):
+    def test_exact_source_and_mutation_fail_closed(self):
+        from execution import precollect_boundary_successor_20261129 as proof
+        name = proof.NAME
+        prior = proof.EXPECTED['baseline'][name]['sha256']
+        self.assertTrue(proof.validate_precollect_successor(name, prior))
+        original = Path.read_bytes
+        for path in (name, 'execution/tests/test_precollect_boundary_20261129.py'):
+            with self.subTest(path=path), mock.patch.object(
+                    Path, 'read_bytes', lambda p: original(p) + b'x'
+                    if p == proof.ROOT / path else original(p)):
+                with self.assertRaises(AssertionError):
+                    proof.validate_precollect_successor(name, prior)
+
+    def test_precollect_scope_requires_unchanged_historical_source(self):
+        from execution import precollect_boundary_successor_20261129 as proof
+        from execution.workspace_sync_scope_v1018 import reviewed_workspace_scope_v1018
+        name = proof.NAME
+        base = proof.EXPECTED['baseline_commit']
+        self.assertEqual(set(), reviewed_workspace_scope_v1018([name]))
+        self.assertEqual({name}, proof.reviewed_precollect_paths([name, 'unknown.py'], source=base))
+        with self.assertRaises(AssertionError):
+            proof.reviewed_precollect_paths([name], source=None)
+        original = proof.git
+        with mock.patch.object(proof, 'git', side_effect=lambda *a:
+                               b'older-change\x00' if a[:4] == ('diff', '--no-renames', '--name-only', '-z')
+                               else original(*a)):
+            with self.assertRaises(AssertionError):
+                proof.reviewed_precollect_paths([name], source=base)
+        with mock.patch.object(proof, 'git', side_effect=ValueError('nonancestor')):
+            with self.assertRaises(ValueError):
+                proof.reviewed_precollect_paths([name], source=base)
+
+    def test_legacy_v884_scope_routes_exact_precollect_proof(self):
+        import sync_v376_successor_test_support as sync
+        from execution import precollect_boundary_successor_20261129 as proof
+        name = proof.NAME
+        source = proof.EXPECTED['baseline_commit']
+        paths = [name, 'unknown.py']
+        identity = lambda visible, source, head: visible
+        with mock.patch.multiple(
+                sync, preserve_reviewed_v1018_scope=identity,
+                preserve_reviewed_v995_ui_event_scope=identity,
+                preserve_reviewed_v997_runtime_scope=identity,
+                preserve_reviewed_v1003_ui_scope=identity,
+                assert_v884_successor=mock.Mock(side_effect=AssertionError('unrelated scope'))):
+            for label, outputs, approved, expected in (
+                    ('exact', [b'', b''], True, ['unknown.py']),
+                    ('older', [b'', b'older'], True, paths),
+                    ('nonancestor', [ValueError('nonancestor')], True, paths),
+                    ('invalid', [b'', b''], False, paths)):
+                with self.subTest(label=label), mock.patch.object(
+                        proof, 'git', side_effect=outputs), mock.patch.object(
+                        proof, 'validate_precollect_successor', return_value=approved):
+                    self.assertEqual(expected, sync.preserve_reviewed_v884_scope(paths, source))
+            with mock.patch.object(proof, 'git') as reader:
+                self.assertEqual(paths, sync.preserve_reviewed_v884_scope(paths, source, 'candidate'))
+                reader.assert_not_called()
+
+    def test_unknown_and_historical_digest_rejected(self):
+        from execution import precollect_boundary_successor_20261129 as proof
+        for name, prior in (('other.py', '0' * 64), (proof.NAME, '0' * 64)):
+            with self.subTest(name=name), self.assertRaises(AssertionError):
+                proof.validate_precollect_successor(name, prior)
 
 if __name__=='__main__':
     unittest.main()
