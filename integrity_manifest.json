@@ -5308,8 +5308,8 @@
       "bytes": 13747
     },
     "sync_v376_successor_test_support.py": {
-      "sha256": "643fff0aff574007fedff2f28c59ee5ddc6c59d38d84ce1b0d90f651efb9662f",
-      "bytes": 346232
+      "sha256": "37e5e505cc81e9f1b41b7b50b89af4489f3ca0564fb6ff00321ef84172ebcc29",
+      "bytes": 346525
     },
     "tablet_autonomous_evolution_v371.py": {
       "sha256": "cb794bc11ca5c9518a1f37a23e379f9dc192ac417829a70d9d9ce9b50468111b",
@@ -6024,8 +6024,8 @@
       "bytes": 3360
     },
     "test_graded_photo_runtime.py": {
-      "sha256": "c1d203b88725b4130f8910c4689f5f4ddd190d068d8a41c2115e11c5a4302a15",
-      "bytes": 20231
+      "sha256": "0037367cff1349d1496c05e5ad2d28950a634e6b9001bb2ca59ae0311226a714",
+      "bytes": 21842
     },
     "test_graded_photo_schema_quarantine_v630.py": {
       "sha256": "3c430f4e0371d3ffc68a397b3486ec2f79d763ed16a0b19fe74e0127502d31ed",

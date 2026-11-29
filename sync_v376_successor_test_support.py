@@ -5384,6 +5384,11 @@ def preserve_reviewed_v884_scope(visible, source, head='HEAD'):
         return visible
     import unittest
     try:
+        # V1039's independently pinned updater must also reach the V883 bridge.
+        from execution.precollect_boundary_successor_20261129 import preserve_precollect_scope
+        visible = preserve_precollect_scope(visible, source, head)
+        if not visible:
+            return visible
         c = assert_v884_successor(unittest.TestCase())
         # This bridge is solely for descendants of the V881 baseline. Older
         # generations keep their existing V880/V881 bridges and all older diffs.

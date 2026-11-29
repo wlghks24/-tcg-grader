@@ -340,6 +340,32 @@ class PrecollectSuccessorProofTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 proof.reviewed_precollect_paths([name], source=base)
 
+    def test_legacy_v884_scope_routes_exact_precollect_proof(self):
+        import sync_v376_successor_test_support as sync
+        from execution import precollect_boundary_successor_20261129 as proof
+        name = proof.NAME
+        source = proof.EXPECTED['baseline_commit']
+        paths = [name, 'unknown.py']
+        identity = lambda visible, source, head: visible
+        with mock.patch.multiple(
+                sync, preserve_reviewed_v1018_scope=identity,
+                preserve_reviewed_v995_ui_event_scope=identity,
+                preserve_reviewed_v997_runtime_scope=identity,
+                preserve_reviewed_v1003_ui_scope=identity,
+                assert_v884_successor=mock.Mock(side_effect=AssertionError('unrelated scope'))):
+            for label, outputs, approved, expected in (
+                    ('exact', [b'', b''], True, ['unknown.py']),
+                    ('older', [b'', b'older'], True, paths),
+                    ('nonancestor', [ValueError('nonancestor')], True, paths),
+                    ('invalid', [b'', b''], False, paths)):
+                with self.subTest(label=label), mock.patch.object(
+                        proof, 'git', side_effect=outputs), mock.patch.object(
+                        proof, 'validate_precollect_successor', return_value=approved):
+                    self.assertEqual(expected, sync.preserve_reviewed_v884_scope(paths, source))
+            with mock.patch.object(proof, 'git') as reader:
+                self.assertEqual(paths, sync.preserve_reviewed_v884_scope(paths, source, 'candidate'))
+                reader.assert_not_called()
+
     def test_unknown_and_historical_digest_rejected(self):
         from execution import precollect_boundary_successor_20261129 as proof
         for name, prior in (('other.py', '0' * 64), (proof.NAME, '0' * 64)):
