@@ -321,6 +321,25 @@ class PrecollectSuccessorProofTests(unittest.TestCase):
                 with self.assertRaises(AssertionError):
                     proof.validate_precollect_successor(name, prior)
 
+    def test_precollect_scope_requires_unchanged_historical_source(self):
+        from execution import precollect_boundary_successor_20261129 as proof
+        from execution.workspace_sync_scope_v1018 import reviewed_workspace_scope_v1018
+        name = proof.NAME
+        base = proof.EXPECTED['baseline_commit']
+        self.assertEqual(set(), reviewed_workspace_scope_v1018([name]))
+        self.assertEqual({name}, proof.reviewed_precollect_paths([name, 'unknown.py'], source=base))
+        with self.assertRaises(AssertionError):
+            proof.reviewed_precollect_paths([name], source=None)
+        original = proof.git
+        with mock.patch.object(proof, 'git', side_effect=lambda *a:
+                               b'older-change\x00' if a[:4] == ('diff', '--no-renames', '--name-only', '-z')
+                               else original(*a)):
+            with self.assertRaises(AssertionError):
+                proof.reviewed_precollect_paths([name], source=base)
+        with mock.patch.object(proof, 'git', side_effect=ValueError('nonancestor')):
+            with self.assertRaises(ValueError):
+                proof.reviewed_precollect_paths([name], source=base)
+
     def test_unknown_and_historical_digest_rejected(self):
         from execution import precollect_boundary_successor_20261129 as proof
         for name, prior in (('other.py', '0' * 64), (proof.NAME, '0' * 64)):

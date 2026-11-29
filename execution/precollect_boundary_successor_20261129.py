@@ -95,7 +95,7 @@ def validate_precollect_verifier(name, prior_digest, *, repo=ROOT):
     return True
 
 
-def reviewed_precollect_paths(paths, *, source=None):
+def reviewed_precollect_paths(paths, *, source):
     """Exact post-candidate coverage only; older divergent edits stay visible."""
     result = set()
     for name, proof, check in (
@@ -103,10 +103,10 @@ def reviewed_precollect_paths(paths, *, source=None):
             (VERIFIER, VERIFIER_REVIEW, validate_precollect_verifier)):
         if name not in paths:
             continue
-        if source is not None:
-            git('merge-base', '--is-ancestor', source, proof['baseline_commit'])
-            assert not git('diff', '--no-renames', '--name-only', '-z',
-                           source, proof['baseline_commit'], '--', name), name
+        assert isinstance(source, str) and source, 'missing historical source'
+        git('merge-base', '--is-ancestor', source, proof['baseline_commit'])
+        assert not git('diff', '--no-renames', '--name-only', '-z',
+                       source, proof['baseline_commit'], '--', name), name
         assert check(name, proof['baseline'][name]['sha256'])
         result.add(name)
     return result

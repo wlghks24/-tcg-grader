@@ -5311,7 +5311,8 @@ def assert_v884_successor(testcase):
             reviewed_later.add(name)
         post_v884 = [p for p in post_v884 if p not in reviewed_later]
     from execution.workspace_sync_scope_v1018 import reviewed_workspace_scope_v1018
-    post_v884 = [name for name in post_v884 if name not in reviewed_workspace_scope_v1018(post_v884)]
+    covered_workspace = reviewed_workspace_scope_v1018(post_v884, source=V884_CANDIDATE)
+    post_v884 = [name for name in post_v884 if name not in covered_workspace]
     testcase.assertEqual([], post_v884, 'uncovered V884 watched edits')
     testcase.assertEqual(sorted(candidate['reviewed_sha256']), sorted(set(expected) | set(V884_SUPPORT)))
     testcase.assertEqual(set(candidate['reviewed_bytes']), set(candidate['reviewed_sha256']))
