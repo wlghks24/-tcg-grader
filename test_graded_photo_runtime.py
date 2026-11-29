@@ -11,6 +11,7 @@ from unittest import mock
 import tcg_updater
 import tcg_updater_v135
 from execution.tests.test_precollect_boundary_20261129 import PrecollectBoundaryTests
+from execution.tests.test_precollect_scope_refactor_20261129 import PrecollectScopeRefactorTests
 
 
 ROOT=Path(__file__).resolve().parent

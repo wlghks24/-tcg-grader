@@ -3995,6 +3995,10 @@
       "sha256": "891c9953091e375f1ae1697b2a98517239fe654c0b4d32474adc75b5e9489ff1",
       "bytes": 4166
     },
+    "execution/tests/test_precollect_scope_refactor_20261129.py": {
+      "sha256": "d92b4f17ea5b42d49eb8c3aa333e91ccdd1266da0cda422558e90479e259fd81",
+      "bytes": 2581
+    },
     "execution/tests/test_promo_discovery_worker_isolation_v513.py": {
       "sha256": "fda68e41936984552e55a7699a0ab62fb421c83cb36bbfde7f7d4f726224b80e",
       "bytes": 2166
@@ -6040,8 +6044,8 @@
       "bytes": 3360
     },
     "test_graded_photo_runtime.py": {
-      "sha256": "0037367cff1349d1496c05e5ad2d28950a634e6b9001bb2ca59ae0311226a714",
-      "bytes": 21842
+      "sha256": "e5fac0fbdde3aec60363123c02cb7e0984cbc9d191943c4674053404bfe74ce6",
+      "bytes": 21939
     },
     "test_graded_photo_schema_quarantine_v630.py": {
       "sha256": "3c430f4e0371d3ffc68a397b3486ec2f79d763ed16a0b19fe74e0127502d31ed",
@@ -6398,10 +6402,6 @@
     "test_pokemon_run30_asia_recovery_v208.py": {
       "sha256": "0d5ab52c926da45c28e0572e6d4fc137e69be7c08d30ca4418718ae0ce03fd65",
       "bytes": 4590
-    },
-    "test_precollect_scope_refactor_20261129.py": {
-      "sha256": "d92b4f17ea5b42d49eb8c3aa333e91ccdd1266da0cda422558e90479e259fd81",
-      "bytes": 2581
     },
     "test_promo_event_keyword_coverage_v5.py": {
       "sha256": "0ca35ad1ad49c1a0676bd3dcbf86da68a8309c4c5d34abfb0bd725559e81f77e",
