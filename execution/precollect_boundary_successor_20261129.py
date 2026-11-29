@@ -6,6 +6,7 @@ import subprocess
 
 from execution.git_validation_cache import head_validation_request
 from execution.successor_git_reads_20261122 import read, immutable_source_evidence
+from execution.event_validation_reads_20261123 import read_live
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = json.loads(r'''{"baseline_commit":"b0b3c43eb51f789fcf513c7bedaa175d542a64c8","candidate_commit":"7622094fbc6b1af06dcc9c6e40b35c11e02d497c","baseline":{"tcg_updater.py":{"blob":"e3667bdbb29fcb0099a59e77f6e6cc620da43f8e","sha256":"4b7985135921317c29a05198ef6594d8da2b1d896d63783365a1211d7d17226d","bytes":117628}},"files":{"tcg_updater.py":{"blob":"3006314e744bbf89a0c1192ce31d10194eea55f7","sha256":"c6a50bbdaa1ac6c3aecf2138c6a13071ec4e7e042ca5d3e85966e57dea571e52","bytes":119593},"execution/tests/test_precollect_boundary_20261129.py":{"blob":"becc5d2fe1c8352ad18a0e2566fbb4a12cd2fbfa","sha256":"891c9953091e375f1ae1697b2a98517239fe654c0b4d32474adc75b5e9489ff1","bytes":4166},"integrity_manifest.json":{"blob":"f289139f63749b76fb2377f6e1537f7f1b96de60","sha256":"240223e571974444d44a2c0a55386aa6484a50791c3903245203d1c0e6650b0a","bytes":325336}}}''')
@@ -28,14 +29,14 @@ def pinned(ref, name, pin):
     return raw
 
 
-def live(name):
+def live(name, *, shared=False):
     path = ROOT / name
     for part in (path, *path.parents):
         assert not part.is_symlink(), name
         if part == ROOT:
             break
     assert path.is_file(), name
-    return path.read_bytes()
+    return read_live(path) if shared else path.read_bytes()
 
 
 @head_validation_request(share_objects=True)
@@ -88,10 +89,39 @@ def validate_precollect_verifier(name, prior_digest, *, repo=ROOT):
     rows = immutable_source_evidence(ROOT, e, git, pinned)
     git('merge-base', '--is-ancestor', EXPECTED['candidate_commit'], e['baseline_commit'])
     git('merge-base', '--is-ancestor', e['candidate_commit'], 'HEAD')
-    assert live(name) == rows[name] == pinned('HEAD', name, e['files'][name]), name
+    assert live(name, shared=True) == rows[name] == pinned('HEAD', name, e['files'][name]), name
     manifest = json.loads(live('integrity_manifest.json'))['files']
     pin = e['files'][name]
     assert manifest[name] == {'bytes': pin['bytes'], 'sha256': pin['sha256']}, name
+    return True
+
+
+# V999 predates the independently reviewed V1001 verifier transition.
+V999_SOURCE = '2d8039a46a92784ea1286ff22711836b0121746e'
+
+
+def _review_v999_verifier_bridge(source):
+    assert source == V999_SOURCE, 'unreviewed earlier verifier source'
+    from execution.tests.test_deployment_repairs_successor_v1001 import (
+        EXPECTED as older, validate_deployment_repairs_v1001)
+    name = VERIFIER
+    row = older['reviewed_files'][name]
+    before, after = older['baseline_commit'], older['candidate_commit']
+    old_pin = {'blob': row['baseline_git_blob'], 'bytes': row['baseline_bytes'],
+               'sha256': row['baseline_sha256']}
+    new_pin = {'blob': row['candidate_git_blob'], 'bytes': row['candidate_bytes'],
+               'sha256': row['candidate_sha256']}
+    base = VERIFIER_REVIEW['baseline_commit']
+    assert new_pin == VERIFIER_REVIEW['baseline'][name], name
+    git('merge-base', '--is-ancestor', source, before)
+    git('merge-base', '--is-ancestor', before, after)
+    git('merge-base', '--is-ancestor', after, base)
+    assert not git('diff', '--no-renames', '--name-only', '-z', source, before, '--', name), name
+    assert not git('diff', '--no-renames', '--name-only', '-z', after, base, '--', name), name
+    assert pinned(source, name, old_pin) == pinned(before, name, old_pin), name
+    assert pinned(after, name, new_pin) == pinned(base, name, new_pin), name
+    # Full V1001 verification delegates the live descendant to V1039.
+    assert validate_deployment_repairs_v1001(name, prior_digest=old_pin['sha256']), name
     return True
 
 
@@ -105,8 +135,10 @@ def reviewed_precollect_paths(paths, *, source):
             continue
         assert isinstance(source, str) and source, 'missing historical source'
         git('merge-base', '--is-ancestor', source, proof['baseline_commit'])
-        assert not git('diff', '--no-renames', '--name-only', '-z',
-                       source, proof['baseline_commit'], '--', name), name
-        assert check(name, proof['baseline'][name]['sha256'])
+        if git('diff', '--no-renames', '--name-only', '-z',
+               source, proof['baseline_commit'], '--', name):
+            assert name == VERIFIER and _review_v999_verifier_bridge(source), name
+        else:
+            assert check(name, proof['baseline'][name]['sha256'])
         result.add(name)
     return result
