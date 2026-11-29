@@ -60,13 +60,19 @@ def validate_precollect_successor(name, prior_digest, *, repo=ROOT):
     return True
 
 
+def _unchanged_to_review_baseline(source, name, proof):
+    """Prove ancestry and absence of earlier edits; never approve a path itself."""
+    base = proof['baseline_commit']
+    git('merge-base', '--is-ancestor', source, base)
+    return not git('diff', '--no-renames', '--name-only', '-z',
+                   source, base, '--', name)
+
+
 def preserve_precollect_scope(visible, source, head='HEAD'):
     if head != 'HEAD' or NAME not in visible:
         return visible
     try:
-        base = EXPECTED['baseline_commit']
-        git('merge-base', '--is-ancestor', source, base)
-        if git('diff', '--no-renames', '--name-only', '-z', source, base, '--', NAME):
+        if not _unchanged_to_review_baseline(source, NAME, EXPECTED):
             return visible
         if validate_precollect_successor(NAME, EXPECTED['baseline'][NAME]['sha256']):
             return [path for path in visible if path != NAME]
@@ -140,9 +146,7 @@ def reviewed_precollect_paths(paths, *, source):
         if name not in paths:
             continue
         assert isinstance(source, str) and source, 'missing historical source'
-        git('merge-base', '--is-ancestor', source, proof['baseline_commit'])
-        if git('diff', '--no-renames', '--name-only', '-z',
-               source, proof['baseline_commit'], '--', name):
+        if not _unchanged_to_review_baseline(source, name, proof):
             assert name == VERIFIER and _review_v999_verifier_bridge(source), name
         else:
             assert check(name, proof['baseline'][name]['sha256'])
