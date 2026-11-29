@@ -4024,8 +4024,8 @@
       "bytes": 2889
     },
     "execution/tests/test_registry_cycle_successor_20261128.py": {
-      "sha256": "744286261989bc13efae2bae4a53b32b69206f21a9fc5a1d26c9c166e1394d63",
-      "bytes": 2661
+      "sha256": "490029549b2ed84c4c948e2d41221783ca93834b2b5bb12f8dad2e618eed48b6",
+      "bytes": 2660
     },
     "execution/tests/test_registry_release_quarantine_v865.py": {
       "sha256": "b2060341c11082fdc83f0ed1e6d5d1983c9d9f145a77618fd7b2699b1592d271",

@@ -37,4 +37,3 @@ class RegistryCycleSuccessorTests(unittest.TestCase):
             return native(*args)
         with patch.object(proof,'git',side_effect=changed):
             with self.assertRaises(AssertionError): proof.validate_registry_cycle_successor(prior)
-
