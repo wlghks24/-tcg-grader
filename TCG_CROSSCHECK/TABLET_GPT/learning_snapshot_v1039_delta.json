@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.1-tablet-gpt-tcg-grader-learning-sync",
+  "namespace": "TABLET_GPT",
+  "snapshot_kind": "delta",
+  "run_date_kst": "2026-11-29",
+  "built_at": "2026-11-29T06:45:00+00:00",
+  "status": "SYNCED_VERIFIED_DELTA",
+  "source_repository": "wlghks24/-tcg-grader",
+  "prior_delta": "TCG_CROSSCHECK/TABLET_GPT/learning_snapshot_v1037_delta.json",
+  "prior_lesson_digest_sha256": "217cdc5fb1870fad2c49a406a07cc6542c41697ee91c7274e0f01a814e175f68",
+  "source_main_sha": "7f5adbc25f9967207edace9fa314bc0a646e19f2",
+  "share_policy": {
+    "chatgpt_model_weights_exported": false,
+    "raw_grading_calibration_shared": false,
+    "device_local_runtime_memory_overwritten": false,
+    "market_freshness_and_variant_ui_only": true,
+    "local_evidence_export_only": true,
+    "cloud_upload_enabled": false,
+    "non_core_grading_enabled": false,
+    "unverified_price_invention": false,
+    "runtime_source_auto_rewrite": false,
+    "physical_tablet_verified_by_ci": false,
+    "evidence_only_market_home": true,
+    "registry_core_promoted_market_only": true,
+    "watch_category_auto_market_promotion": false,
+    "unverified_sales_pop_roi_forbidden": true
+  },
+  "covered_merges": [],
+  "lesson_digest_sha256": "447a71a35657f2c93d9c21b2933bd0051825276be3627d6dfa01b39442b35865",
+  "lessons": [
+    {
+      "lesson_id": "TABLET-GPT-V1039-EXACT-PRECOLLECT-WATCH-SUCCESSOR",
+      "subsystem": "tablet_precollect_and_historical_sync",
+      "issue_class": "legacy_direct_watch_requires_append_only_generation",
+      "trigger_condition": "PR 1263 pinned 0389a135: three workflows report uncovered watched paths after V1037.",
+      "prevention_rule": "Preserve old checks and metadata; bind the exact six cumulative watched paths and two-path prior transition without excluding runtime files.",
+      "validation_required": [
+        "Exact Git ancestry, scope, blob, SHA256, size and live source",
+        "Reuse V1037 and reviewed_precollect_paths",
+        "Reject unreviewed changes and false approvals",
+        "Full CI and separate Lenovo verification remain required"
+      ],
+      "safety_boundary": "Repository metadata alignment only; no CI, device, model training, publication or merge approval."
+    }
+  ]
+}
