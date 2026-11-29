@@ -22,3 +22,19 @@ class RegistryCycleSuccessorTests(unittest.TestCase):
             return native(*args)
         with patch.object(proof,'git',side_effect=changed):
             with self.assertRaises(AssertionError): proof.validate_registry_cycle_successor(prior)
+    def test_auxiliary_successor_rejects_live_workflow_and_regression_mutations(self):
+        prior=proof.EXPECTED['baseline']['auto_update_all.py']['sha256']
+        self.assertTrue(proof.validate_registry_cycle_successor(prior))
+        original=Path.read_bytes
+        for name in proof.AUX_EXPECTED['files']:
+            with self.subTest(path=name),patch.object(Path,'read_bytes',lambda p: original(p)+b' unreviewed' if p==proof.ROOT/name else original(p)):
+                with self.assertRaises((AssertionError,ValueError)): proof.validate_registry_cycle_successor(prior)
+    def test_auxiliary_successor_rejects_changed_committed_workflow(self):
+        prior=proof.EXPECTED['baseline']['auto_update_all.py']['sha256'];native=proof.git
+        name='.github/workflows/tcg-static-data-refresh.yml'
+        def changed(*args):
+            if args==('show','HEAD:'+name): return b'unreviewed'
+            return native(*args)
+        with patch.object(proof,'git',side_effect=changed):
+            with self.assertRaises(AssertionError): proof.validate_registry_cycle_successor(prior)
+
