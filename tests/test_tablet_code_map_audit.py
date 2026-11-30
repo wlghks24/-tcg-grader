@@ -29,6 +29,28 @@ class TabletCodeMapAuditTests(unittest.TestCase):
         self.assertFalse(report["parse_issues"])
         self.assertFalse(report["physical_device_verified"])
 
+    def test_absolute_from_import_submodule(self):
+        self.add("pkg/__init__.py", "")
+        self.add("pkg/util.py", "VALUE = 1\n")
+        self.add("main.py", "from pkg import util as helper\nfrom pkg import VALUE\nfrom pkg import *\n")
+        report = build(self.root)
+        self.assertEqual(report["local_import_edges"]["main.py"],
+                         ["pkg/__init__.py", "pkg/util.py"])
+
+    def test_absolute_from_namespace_and_cycle(self):
+        self.add("pkg/left.py", "from pkg import right\n")
+        self.add("pkg/right.py", "from pkg import left\n")
+        report = build(self.root)
+        self.assertEqual(report["local_import_edges"]["pkg/left.py"], ["pkg/right.py"])
+        self.assertEqual(report["local_import_edges"]["pkg/right.py"], ["pkg/left.py"])
+        self.assertEqual(report["incoming_reference_counts"], {"pkg/left.py": 1, "pkg/right.py": 1})
+
+    def test_absolute_from_nonmodule_symbol_does_not_invent_edge(self):
+        self.add("pkg/__init__.py", "VALUE = 1\n")
+        self.add("pkg/other.py", "")
+        self.add("main.py", "from pkg import VALUE\nfrom pkg import *\n")
+        self.assertEqual(build(self.root)["local_import_edges"]["main.py"], ["pkg/__init__.py"])
+
     def test_malformed_and_oversize_are_reported(self):
         self.add("bad.py", "def broken(:\n")
         self.add("huge.py", "x" * 1_000_001)

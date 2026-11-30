@@ -47,6 +47,12 @@ def build(root: Path = ROOT) -> dict:
             elif isinstance(node, ast.ImportFrom):
                 if node.level == 0 and node.module:
                     found.add(node.module)
+                    # A from-import can load a tracked submodule, including in
+                    # a namespace package. Non-module symbols are not edges.
+                    for alias in node.names:
+                        qualified = node.module + "." + alias.name
+                        if alias.name != "*" and qualified in modules:
+                            found.add(qualified)
                 elif node.level:
                     package = p[:-3].replace("/", ".").split(".")[:-1]
                     if p.endswith("/__init__.py"):
