@@ -3452,8 +3452,8 @@
       "bytes": 20181
     },
     "execution/tablet_code_map_audit.py": {
-      "sha256": "897eb36053d837a2a119cfe28dfc8123783f3a4a1248d804f41b747add431bd5",
-      "bytes": 4217
+      "sha256": "51d466752d08397b7e8301faecddc9f4cd6fd9e38e41404e19fd283dd97ccea8",
+      "bytes": 4323
     },
     "execution/tablet_collection_receipt_v901.py": {
       "sha256": "b0c1ac10b53257ade47a0f086027543903be193e3ee422b91781fd46a776ce10",
@@ -7584,8 +7584,8 @@
       "bytes": 1971
     },
     "tests/test_tablet_code_map_audit.py": {
-      "sha256": "86d08edb398e0a9b922ead1e31801819dbeef7a477db241b7acc77e165f9653b",
-      "bytes": 3279
+      "sha256": "d99e8bf1b18e2c9ae55ca940506210358aac087d4a890012debb93a5d33f675c",
+      "bytes": 4645
     },
     "tests/test_tcg_auto_delivery_v136.py": {
       "sha256": "b940b83e4a8544b2447dd3abe24be7d63a1d42f9623cb58ef4e8687250820d32",

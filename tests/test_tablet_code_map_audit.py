@@ -51,6 +51,33 @@ class TabletCodeMapAuditTests(unittest.TestCase):
         self.add("main.py", "from pkg import VALUE\nfrom pkg import *\n")
         self.assertEqual(build(self.root)["local_import_edges"]["main.py"], ["pkg/__init__.py"])
 
+    def test_relative_import_beyond_top_level_is_not_an_edge(self):
+        self.add("util.py", "VALUE = 1\n")
+        self.add("main.py", "from . import util\n")
+        self.add("pkg/worker.py", "from .. import util\n")
+        edges = build(self.root)["local_import_edges"]
+        self.assertEqual(edges["main.py"], [])
+        self.assertEqual(edges["pkg/worker.py"], [])
+
+    def test_valid_relative_namespace_import(self):
+        self.add("pkg/util.py", "VALUE = 1\n")
+        self.add("pkg/sub/worker.py", "from .. import util\n")
+        self.assertEqual(build(self.root)["local_import_edges"]["pkg/sub/worker.py"],
+                         ["pkg/util.py"])
+
+    def test_symlink_parent_is_not_scanned(self):
+        self.add("pkg/worker.py", "VALUE = 1\n")
+        with tempfile.TemporaryDirectory() as external:
+            outside = Path(external)
+            (outside / "worker.py").write_text("invalid !!", encoding="utf-8")
+            (self.root / "pkg/worker.py").unlink()
+            (self.root / "pkg").rmdir()
+            (self.root / "pkg").symlink_to(outside, target_is_directory=True)
+            report = build(self.root)
+            self.assertNotIn("pkg/worker.py", report["local_import_edges"])
+            self.assertEqual(report["parse_issues"],
+                             [{"path": "pkg/worker.py", "issue": "unsafe_or_oversize"}])
+
     def test_malformed_and_oversize_are_reported(self):
         self.add("bad.py", "def broken(:\n")
         self.add("huge.py", "x" * 1_000_001)
