@@ -31,7 +31,9 @@ class PromoEventDateRangeTests(unittest.TestCase):
                       "2026.12.04 ~ 2026.12.32", "2026.12.04 ~ 2026.12",
                       "2026.12.04 ~ 2026", "2026.12.04 ~ 3", "2026.12.04 ~ 12:00",
                       "2026.12.04 ~ 2026년 8일", "2026年12月4日～2026年12月32日",
-                      "2026.12.28 ~ 2.29", "2026.12.04 ~ 2026.13.01"):
+                      "2026.12.28 ~ 2.29", "2026.12.04 ~ 2026.13.01",
+                      "2026.12.04 ~ 12 : 30", "2026.12.04 ~ 12일 : 30",
+                      "2026.12.04 ~ 8일 9일", "2026.12.04 ~ 12일~13일"):
             with self.subTest(label=label):
                 self.assertIsNone(promo.explicit_local_date_range(label))
                 self.assertIsNone(promo.date_range(label))
