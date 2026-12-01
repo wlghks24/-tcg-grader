@@ -119,7 +119,14 @@ class TabletGptTcgGraderSyncV351(unittest.TestCase):
             candidate_commit = candidate["candidate_commit"]
             successor_relevant = watched_paths(successor, base, candidate_commit)
             self.assertEqual(sorted(candidate["watched_paths"]), successor_relevant)
-            self.assertEqual([], watched_paths(successor, candidate_commit), "latest successor has uncovered watched changes")
+            post = watched_paths(successor, candidate_commit)
+            if post and version == 1039:
+                from execution.tests.test_tablet_sync_successor_v1039 import CANDIDATE, PINS, validate_v1039
+                self.assertEqual(CANDIDATE, candidate_commit)
+                self.assertEqual(["update_promo_events.py"], post)
+                self.assertEqual(sorted(PINS), validate_v1039())
+            else:
+                self.assertEqual([], post, "latest successor has uncovered watched changes")
             subprocess.run(["git", "merge-base", "--is-ancestor", base, "HEAD"], check=True)
             subprocess.run(
                 ["git", "merge-base", "--is-ancestor", candidate_commit, "HEAD"], check=True

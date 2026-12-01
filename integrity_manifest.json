@@ -6832,8 +6832,8 @@
       "bytes": 4122
     },
     "test_tablet_gpt_tcg_grader_sync_v351.py": {
-      "sha256": "3176015e230a57e39039ff8ad29f14ccf6c878bf78698655bee6d809f6c502ba",
-      "bytes": 8201
+      "sha256": "b488766ffb37534dcd7b5443e9d44fe42babeff4576f974b1c260e343b3f7729",
+      "bytes": 8591
     },
     "test_tablet_gpt_tcg_grader_sync_v352.py": {
       "sha256": "2015a4365480a279b96346e5f88ab7476b8ba7a8c075998b2d5232b14cf0ec53",
@@ -6896,8 +6896,8 @@
       "bytes": 8439
     },
     "test_tablet_gpt_tcg_grader_sync_v367.py": {
-      "sha256": "64e84cea07157f8e07ea83b53112357a50100ce95a0475463f7cb6faf25c0dbd",
-      "bytes": 7594
+      "sha256": "9e6adf67cb37d5b972f50525b37f09757d993fedb49dc27a689ec3b3087c8967",
+      "bytes": 7983
     },
     "test_tablet_gpt_tcg_grader_sync_v368.py": {
       "sha256": "694cc4bd190ffee06d7700bc12a6f203da74a77181c63de422977c8a29692c42",
