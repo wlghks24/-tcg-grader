@@ -3328,8 +3328,8 @@
       "bytes": 910
     },
     "execution/events_collection_successor_20261123.py": {
-      "sha256": "91fb0e79e3a8d3fa5e526c893a2f01918be4698e0121e7a874a15b5e24d36987",
-      "bytes": 8852
+      "sha256": "6eef2cb67a6e8cdacba0c548021faffb1f312c80a2ef5c6324f0a8c4f85c55cf",
+      "bytes": 11010
     },
     "execution/external_tool_pilot_v1.py": {
       "sha256": "a44db834fc610e4ef67f4c32c989491887f580ea8057bd674c0c384913b19c4f",
@@ -3772,8 +3772,8 @@
       "bytes": 3055
     },
     "execution/tests/test_events_collection_successor_20261123.py": {
-      "sha256": "fbab5178fc62396af1d754c466e5e485c0f70a7879712ac5d31412c80283edc9",
-      "bytes": 3193
+      "sha256": "4b56d2fb7cc867994287daabc635f593d3a22838a0d5743361ab58698b3f4e35",
+      "bytes": 4256
     },
     "execution/tests/test_external_navigation_bindings.py": {
       "sha256": "8d228f071817432317f0c42a29395bba8d65b19289914fb60b09ddf4c87d5e42",

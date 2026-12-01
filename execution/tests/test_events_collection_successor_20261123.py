@@ -60,3 +60,24 @@ class EventsCollectionSuccessorTests(unittest.TestCase):
             raw=original(path)
             return raw+b'x' if path==proof.ROOT/'index.html' else raw
         with patch.object(Path,'read_bytes',changed),self.assertRaises(AssertionError):validate_workspace_review_v1018('index.html')
+
+    def test_date_successor_regression_test_live_mutation_rejected(self):
+        name = 'execution/tests/test_promo_event_date_ranges_v1040.py'
+        self.assertTrue(self.run_proof('update_promo_events.py'))
+        original = Path.read_bytes
+        def changed(path):
+            raw = original(path)
+            return raw+b'x' if path == proof.ROOT/name else raw
+        with patch.object(Path, 'read_bytes', changed), self.assertRaises(AssertionError):
+            self.run_proof('update_promo_events.py')
+
+    def test_date_successor_unreviewed_ancestry_rejected(self):
+        import subprocess
+        original = proof.git
+        candidate = proof.PROMO_DATE_EXPECTED['candidate_commit']
+        def changed(*args):
+            if args == ('merge-base', '--is-ancestor', candidate, 'HEAD'):
+                raise subprocess.CalledProcessError(1, ['git', *args])
+            return original(*args)
+        with patch.object(proof, 'git', changed), self.assertRaises(subprocess.CalledProcessError):
+            self.run_proof('update_promo_events.py')

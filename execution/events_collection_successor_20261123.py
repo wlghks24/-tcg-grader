@@ -83,6 +83,54 @@ def pinned(ref,name,pin):
     assert len(raw)==pin['bytes'] and hashlib.sha256(raw).hexdigest()==pin['sha256']
     return raw
 
+
+# Append-only V1040 date source proof. The historical EXPECTED object above
+# remains unchanged. The immutable candidate contains only three changed paths.
+PROMO_DATE_EXPECTED = {
+    'baseline_commit': '7c3c82ccebd5178efa1130c737a5544087db7d8a',
+    'candidate_commit': '67b5d78671ca66ace24a0de0f2232d1220279a07',
+    'baseline': {
+        'update_promo_events.py': {
+            'blob': '5cae5ea6b1887da4731cc02d7ca0813a2188f9ba',
+            'sha256': '50d6ef03e6aab4f27a623a2dc5718b8622cb06ead80cd4fd1f7cc0e60115e2c7',
+            'bytes': 78247,
+        },
+    },
+    'files': {
+        'update_promo_events.py': {
+            'blob': '9861dfd5ad3641fe1d3ab7064f895dfd9d8a05e7',
+            'sha256': '57f87e3702d9f59fcbd875e3347564e06c88d9fe2bbd69df9104f39d2543f714',
+            'bytes': 78080,
+        },
+        'execution/tests/test_promo_event_date_ranges_v1040.py': {
+            'blob': '3c22187b6098a358d8b9ddd94134459364885e5e',
+            'sha256': '83245384c1c19bf98c6d71a979d4935598744a8207696787d20c70e2f66c0d40',
+            'bytes': 3904,
+        },
+        'integrity_manifest.json': {
+            'blob': '302ebfcf1e32aad2d96d11efd8107c34ee1b0620',
+            'sha256': '7b194bd4a6c64dab37a4bad3fbc7d870c2ab5cfc7e0d464fcbc59f5b4dbeea8d',
+            'bytes': 326582,
+        },
+    },
+}
+
+
+def _validate_promo_date_successor(previous, current):
+    e = PROMO_DATE_EXPECTED
+    name = 'update_promo_events.py'
+    assert e['baseline'][name] == EXPECTED['files'][name]
+    assert pinned(e['baseline_commit'], name, e['baseline'][name]) == previous
+    reviewed = immutable_source_evidence(ROOT, e, git, pinned)
+    git('merge-base', '--is-ancestor', e['candidate_commit'], 'HEAD')
+    for path in (name, 'execution/tests/test_promo_event_date_ranges_v1040.py'):
+        target = ROOT / path
+        assert target.is_file() and not target.is_symlink()
+        assert pinned('HEAD', path, e['files'][path]) == reviewed[path] == read_live(target)
+    assert current == reviewed[name]
+    return True
+
+
 @head_validation_request()
 @live_request
 def validate_events_collection_successor(name,prior_digest):
@@ -96,7 +144,9 @@ def validate_events_collection_successor(name,prior_digest):
         target=ROOT/path
         assert target.is_file() and not target.is_symlink()
         current=read_live(target)
-        if path=='execution/tablet_menu_shell_v903.py' and current!=reviewed:
+        if path=='update_promo_events.py' and current!=reviewed:
+            assert _validate_promo_date_successor(reviewed, current)
+        elif path=='execution/tablet_menu_shell_v903.py' and current!=reviewed:
             assert git('show','HEAD:'+path)==current
             from execution.tablet_tool_recovery_successor_20261127 import validate_tablet_tool_recovery
             assert validate_tablet_tool_recovery(path,pin['sha256'],repo=ROOT)
