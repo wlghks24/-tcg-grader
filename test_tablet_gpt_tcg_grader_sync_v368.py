@@ -92,9 +92,8 @@ class TabletGptTcgGraderSyncV368(unittest.TestCase):
         self.assertEqual(
             sorted(candidate["watched_paths"]), watched_paths(successor, base, head)
         )
-        self.assertEqual(
-            [], watched_paths(successor, head), "latest successor has uncovered watched changes"
-        )
+        from execution.tests.test_tablet_sync_successor_v1039 import assert_latest_reviewed_scope
+        assert_latest_reviewed_scope(self, version, head, watched_paths(successor, head))
         subprocess.run(["git", "merge-base", "--is-ancestor", base, "HEAD"], check=True)
         subprocess.run(["git", "merge-base", "--is-ancestor", head, "HEAD"], check=True)
 
