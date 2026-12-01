@@ -158,7 +158,7 @@ def reviewed_promo_date_paths(paths, *, source, reader, current):
     pin = e['baseline'][name]
     reader('merge-base', '--is-ancestor', source, base)
     assert not reader('diff', '--no-renames', '--name-only', '-z', source, base, '--', name)
-    entry = ('100644 blob ' + pin['blob'] + '\\t' + name + '\\0').encode()
+    entry = ('100644 blob ' + pin['blob'] + chr(9) + name + chr(0)).encode()
     assert reader('ls-tree', '-z', source, '--', name) == entry
     previous = reader('show', source + ':' + name)
     assert len(previous) == pin['bytes'] and hashlib.sha256(previous).hexdigest() == pin['sha256']
