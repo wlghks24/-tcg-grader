@@ -1289,8 +1289,9 @@ def run_all(trigger: str = "manual", selected_files=None, progress_callback=None
     report['link_audit']=_run_aux_task('__link_audit__',link_runner)
     try:
         import update_promo_events as _promo_sync
-        synced = _promo_sync.refresh_auxiliary_coverage_metadata(write=True)
+        synced = _promo_sync.refresh_auxiliary_coverage_metadata(write=False)
         validate_json("promo_events.json", synced)
+        atomic_write_json(ROOT / "promo_events.json", synced, suffix=".aux-sync.tmp")
         _copy_snapshot(ROOT / "promo_events.json", LAST_GOOD / "promo_events.json")
         report["auxiliary_coverage_sync"] = {
             "ok": True,

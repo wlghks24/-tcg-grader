@@ -89,5 +89,25 @@ class AuxiliaryFreshnessCoordinationV367(unittest.TestCase):
         self.assertLess(recovery_pos, gate_pos)
 
 
+    def test_auxiliary_metadata_is_validated_before_persistence_in_both_paths(self):
+        updater = (ROOT / "auto_update_all.py").read_text(encoding="utf-8")
+        recovery = (ROOT / ".github/workflows/tcg-static-data-refresh.yml").read_text(encoding="utf-8")
+        normal_block = (
+            '        synced = _promo_sync.refresh_auxiliary_coverage_metadata(write=False)\n'
+            '        validate_json("promo_events.json", synced)\n'
+            '        atomic_write_json(ROOT / "promo_events.json", synced, suffix=".aux-sync.tmp")\n'
+            '        _copy_snapshot(ROOT / "promo_events.json", LAST_GOOD / "promo_events.json")'
+        )
+        recovery_block = (
+            "          synced = update_promo_events.refresh_auxiliary_coverage_metadata(write=False)\n"
+            "          auto_update_all.validate_json('promo_events.json', synced)\n"
+            "          atomic_write_json(root / 'promo_events.json', synced, suffix='.aux-sync.tmp')"
+        )
+        self.assertEqual(updater.count(normal_block), 1)
+        self.assertEqual(recovery.count(recovery_block), 1)
+        self.assertNotIn("_promo_sync.refresh_auxiliary_coverage_metadata(write=True)", updater)
+        self.assertNotIn("update_promo_events.refresh_auxiliary_coverage_metadata(write=True)", recovery)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

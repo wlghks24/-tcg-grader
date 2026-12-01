@@ -871,7 +871,22 @@ def preserve_reviewed_v634_static_scope(
     if not target.is_file() or target.is_symlink():
         return visible
     if hashlib.sha256(target.read_bytes()).hexdigest() != V634_STATIC_SHA256:
-        return visible
+        # V1040 changes only the separately reviewed auxiliary persistence path.
+        # Keep V634's original pins and earlier-change boundary intact.
+        try:
+            from execution import registry_cycle_successor_20261128 as proof
+            baseline = proof.AUX_EXPECTED["baseline"][path]
+            if baseline["sha256"] != V634_STATIC_SHA256:
+                return visible
+            proof.pinned(V634_STATIC_CANDIDATE, path, baseline)
+            proof.git("merge-base", "--is-ancestor", V634_STATIC_CANDIDATE,
+                      proof.AUX_EXPECTED["baseline_commit"])
+            if not proof.validate_registry_cycle_successor(
+                proof.EXPECTED["baseline"]["auto_update_all.py"]["sha256"]
+            ):
+                return visible
+        except (AssertionError, OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+            return visible
     for commit in (V634_STATIC_BASE, V634_STATIC_CANDIDATE):
         ancestry = _git_validation_run(
             ["git", "merge-base", "--is-ancestor", commit, "HEAD"],

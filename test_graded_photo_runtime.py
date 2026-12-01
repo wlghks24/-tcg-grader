@@ -10,7 +10,14 @@ from unittest import mock
 
 import tcg_updater
 import tcg_updater_v135
-from execution.tests.test_precollect_boundary_20261129 import PrecollectBoundaryTests
+from execution.tests import (
+    test_precollect_boundary_20261129,
+    test_precollect_scope_refactor_20261129,
+)
+
+# Keep named TestCase exports for unittest discovery and direct invocation.
+PrecollectBoundaryTests = test_precollect_boundary_20261129.PrecollectBoundaryTests
+PrecollectScopeRefactorTests = test_precollect_scope_refactor_20261129.PrecollectScopeRefactorTests
 
 
 ROOT=Path(__file__).resolve().parent
