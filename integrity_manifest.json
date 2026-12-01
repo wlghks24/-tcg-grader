@@ -4003,10 +4003,6 @@
       "sha256": "fda68e41936984552e55a7699a0ab62fb421c83cb36bbfde7f7d4f726224b80e",
       "bytes": 2166
     },
-    "execution/tests/test_promo_event_date_ranges_v1040.py": {
-      "sha256": "4df7af16af14af08dfbcd8b10ee38fec020eacd88ceb61a7f2ef75b67699734b",
-      "bytes": 3619
-    },
     "execution/tests/test_provider_wait_v657.py": {
       "sha256": "4962980f38cf0263f2e0a329f0ac1c536e4567a8036ede0598f8bcb29314baff",
       "bytes": 2920
@@ -7652,8 +7648,8 @@
       "bytes": 9483
     },
     "update_promo_events.py": {
-      "sha256": "d0c4d92e0c3c800893a7a3b23dc8bc4de963f296b4579d52992c57a60af5e05b",
-      "bytes": 78017
+      "sha256": "50d6ef03e6aab4f27a623a2dc5718b8622cb06ead80cd4fd1f7cc0e60115e2c7",
+      "bytes": 78247
     },
     "update_purchase_sources.py": {
       "sha256": "0052e38b22da417811a1d5391c9ccf9449c58509528f264587b53813c831ce22",
