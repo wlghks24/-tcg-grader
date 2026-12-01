@@ -131,6 +131,49 @@ def _validate_promo_date_successor(previous, current):
     return True
 
 
+
+# Only the five sync checkpoints whose historical event blob was verified.
+PROMO_SYNC_SOURCES = frozenset((
+    'ebe077c18aee08b8466f4cd7f2b41216f3b3d813',  # V1034
+    'cbf53671310d0181e2aa35667fe9d51ff2d33781',  # V1035
+    'd31254c5ee1f82dcd14727bb94a6b1b53074ac00',  # V1036
+    'f52be0e193c161f6e9d8fa44da27a23b85eff8b0',  # V1037
+    '0389a135840e8ecb168716e11d81554f03a12d66',  # V1039
+))
+
+
+@head_validation_request()
+@live_request
+def reviewed_promo_date_paths(paths, *, source, reader, current):
+    """Cover the exact event successor only; never hide another watched path."""
+    import json
+    name = 'update_promo_events.py'
+    paths = list(paths)
+    if name not in paths:
+        return set()
+    assert paths.count(name) == 1, 'duplicate watched event path'
+    assert source in PROMO_SYNC_SOURCES, 'unreviewed event sync source'
+    e = PROMO_DATE_EXPECTED
+    base = e['baseline_commit']
+    pin = e['baseline'][name]
+    reader('merge-base', '--is-ancestor', source, base)
+    assert not reader('diff', '--no-renames', '--name-only', '-z', source, base, '--', name)
+    entry = ('100644 blob ' + pin['blob'] + '\\t' + name + '\\0').encode()
+    assert reader('ls-tree', '-z', source, '--', name) == entry
+    previous = reader('show', source + ':' + name)
+    assert len(previous) == pin['bytes'] and hashlib.sha256(previous).hexdigest() == pin['sha256']
+    raw = current(name)
+    assert raw == reader('show', 'HEAD:' + name)
+    assert _validate_promo_date_successor(previous, raw)
+    manifest_raw = current('integrity_manifest.json')
+    assert manifest_raw == reader('show', 'HEAD:integrity_manifest.json')
+    manifest = json.loads(manifest_raw)['files']
+    for path in (name, 'execution/tests/test_promo_event_date_ranges_v1040.py'):
+        reviewed = e['files'][path]
+        assert manifest[path] == {'sha256': reviewed['sha256'], 'bytes': reviewed['bytes']}
+    return {name}
+
+
 @head_validation_request()
 @live_request
 def validate_events_collection_successor(name,prior_digest):

@@ -73,7 +73,10 @@ def validate_v1039():
         git('merge-base', '--is-ancestor', a, z)
     require(watched(c, BASE, CANDIDATE) == sorted(PINS), 'exact cumulative scope')
     require(watched(c, PREVIOUS, CANDIDATE) == TRANSITION, 'exact prior transition')
-    require(watched(c, CANDIDATE, 'HEAD') == [], 'unreviewed watched change')
+    post = watched(c, CANDIDATE, 'HEAD')
+    from execution.events_collection_successor_20261123 import reviewed_promo_date_paths
+    exact_promo = reviewed_promo_date_paths(post, source=CANDIDATE, reader=git, current=live)
+    require([name for name in post if name not in exact_promo] == [], 'unreviewed watched change')
     require(validate_v1037() == sorted(PREVIOUS_PINS), 'previous source proof')
     require(reviewed_precollect_paths(TRANSITION, source=PREVIOUS) == set(TRANSITION), 'precollect proof')
     for n, pin in PINS.items():
