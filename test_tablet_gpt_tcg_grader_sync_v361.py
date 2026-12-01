@@ -77,7 +77,8 @@ class TabletGptTcgGraderSyncV361(unittest.TestCase):
             self.assertEqual(files,set(sc["generation_files"]))
             self.assertEqual(sc["base_main_sha"],d["source_main_sha"])
             self.assertEqual(sorted(sc["watched_paths"]),watched_paths(s,sc["base_main_sha"],sc["candidate_commit"]))
-            self.assertEqual([],watched_paths(s,sc["candidate_commit"]),"latest successor has uncovered watched changes")
+            from execution.tests.test_tablet_sync_successor_v1039 import assert_latest_reviewed_scope
+            assert_latest_reviewed_scope(self, version, sc["candidate_commit"], watched_paths(s,sc["candidate_commit"]))
             subprocess.run(["git","merge-base","--is-ancestor",sc["base_main_sha"],"HEAD"],check=True)
             subprocess.run(["git","merge-base","--is-ancestor",sc["candidate_commit"],"HEAD"],check=True)
             return

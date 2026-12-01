@@ -89,7 +89,40 @@ def validate_v1039():
         require(manifest[n] == {'sha256': pin['sha256'], 'bytes': pin['bytes']}, 'source manifest: ' + n)
     return sorted(PINS)
 
+def assert_latest_reviewed_scope(testcase, version, candidate_commit, post):
+    """Keep legacy scopes strict, delegate only the exact reviewed V1039 date change."""
+    if post and version == 1039:
+        testcase.assertEqual(CANDIDATE, candidate_commit)
+        testcase.assertEqual(["update_promo_events.py"], post)
+        testcase.assertEqual(sorted(PINS), validate_v1039())
+    else:
+        testcase.assertEqual([], post, "latest successor has uncovered watched changes")
+
+
 class TabletSyncV1039Tests(unittest.TestCase):
+    def test_legacy_scope_bridge(self):
+        with patch(__name__ + '.validate_v1039', return_value=sorted(PINS)) as proof:
+            assert_latest_reviewed_scope(self, 1039, CANDIDATE, [])
+            proof.assert_not_called()
+            assert_latest_reviewed_scope(self, 1039, CANDIDATE, ['update_promo_events.py'])
+            proof.assert_called_once_with()
+            for version, commit, paths in (
+                    (1038, CANDIDATE, ['update_promo_events.py']),
+                    (1039, '0'*40, ['update_promo_events.py']),
+                    (1039, CANDIDATE, ['unknown.py']),
+                    (1039, CANDIDATE, ['update_promo_events.py', 'unknown.py']),
+                    (1039, CANDIDATE, ['update_promo_events.py']*2)):
+                with self.subTest(version=version, paths=paths), self.assertRaises(AssertionError):
+                    assert_latest_reviewed_scope(self, version, commit, paths)
+            proof.assert_called_once_with()
+
+    def test_legacy_scope_bridge_rejects_failed_proof(self):
+        for failure in ([], ['unknown.py']):
+            with patch(__name__ + '.validate_v1039', return_value=failure), self.assertRaises(AssertionError):
+                assert_latest_reviewed_scope(self, 1039, CANDIDATE, ['update_promo_events.py'])
+        with patch(__name__ + '.validate_v1039', side_effect=AssertionError('proof failed')), self.assertRaises(AssertionError):
+            assert_latest_reviewed_scope(self, 1039, CANDIDATE, ['update_promo_events.py'])
+
     def test_exact(self):
         self.assertEqual(sorted(PINS), validate_v1039())
 

@@ -49,14 +49,8 @@ class TabletGptTcgGraderSyncV367(unittest.TestCase):
             self.assertEqual(files,set(candidate["generation_files"])); self.assertEqual(candidate["base_main_sha"],d["source_main_sha"])
             base=candidate["base_main_sha"]; head=candidate["candidate_commit"]
             self.assertEqual(sorted(candidate["watched_paths"]),watched_paths(s,base,head))
-            post = watched_paths(s,head)
-            if post and version == 1039:
-                from execution.tests.test_tablet_sync_successor_v1039 import CANDIDATE, PINS, validate_v1039
-                self.assertEqual(CANDIDATE, head)
-                self.assertEqual(["update_promo_events.py"], post)
-                self.assertEqual(sorted(PINS), validate_v1039())
-            else:
-                self.assertEqual([],post,"latest successor has uncovered watched changes")
+            from execution.tests.test_tablet_sync_successor_v1039 import assert_latest_reviewed_scope
+            assert_latest_reviewed_scope(self, version, head, watched_paths(s,head))
             subprocess.run(["git","merge-base","--is-ancestor",base,"HEAD"],check=True); subprocess.run(["git","merge-base","--is-ancestor",head,"HEAD"],check=True)
             return
         self.assertTrue(s["rules"].get("post_merge_checkpoint_must_anchor_future_pr_freshness"),f"v{version} must be an exact candidate or verified post-merge checkpoint")
