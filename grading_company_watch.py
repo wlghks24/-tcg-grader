@@ -255,7 +255,41 @@ def _availability(window: str) -> str:
     return "unknown"
 
 
+def _tag_primary_services(text: str, source: str) -> list[dict]:
+    """Accept a complete US grading card table; reject dynamic shells and partial tables.
+
+    Prices must be immediately attached to their own tier and explicitly per card.
+    Coverage amounts, accessories and names mentioned in feature descriptions cannot
+    become grading fees. Do not infer availability from a select button.
+    """
+    labels = ("Value", "Base", "Standard", "Priority", "Express", "Premier")
+    if not re.search(r"\bChoose your service\b", text, re.I):
+        return []
+    pattern = re.compile(
+        r"\b(Value|Base|Standard|Priority|Express|Premier)\s+"
+        r"\$\s*([0-9][0-9,]*)(?:\s*\.\s*([0-9]{2}))?\s*/\s*card\b"
+        r"\s+Grade\s*(?:only|\+\s*Score)\b", re.I)
+    matches = list(pattern.finditer(text))
+    if tuple(m.group(1).title() for m in matches) != labels:
+        return []
+    rows = []
+    for m in matches:
+        fee = float(m.group(2).replace(",", "") + "." + (m.group(3) or "00"))
+        if not 5 <= fee <= 50000:
+            return []
+        rows.append({
+            "name": m.group(1).title(), "observed_label": m.group(1),
+            "currency": "USD", "fee": fee, "availability": "unknown",
+            "source": source, "verified_official_source": True,
+            "parser_version": PARSER_VERSION,
+        })
+    return rows
+
+
 def parse_services(company: str, market: str, currency: str, text: str, source: str) -> list[dict]:
+    if (company, market, currency) == ("TAG", "US", "USD") and source == "https://taggrading.com/pages/pricing":
+        # The redesigned pricing funnel needs tier-local evidence, not generic windows.
+        return _tag_primary_services(text, source)
     rows: list[dict] = []
     for canonical, aliases in SERVICE_ALIASES.get((company, market), {}).items():
         best: tuple[str, str] | None = None

@@ -129,6 +129,36 @@ class GradingCompanyWatchV215Tests(unittest.TestCase):
         self.assertIn("zero verified services", source["last_error"])
         self.assertFalse(source["verified_official_source"])
 
+    def test_tag_redesigned_pricing_tier_local_fees(self):
+        source = "https://taggrading.com/pages/pricing"
+        text = ("Score & Rank Standard+ 360 Slab View Priority+ Choose your service "
+                "Value $29 .95 / card Grade only Protection $250 / card "
+                "Base $39.95 / card Grade only Protection $500 / card "
+                "Standard $59.95 / card Grade + Score Protection $1000 / card "
+                "Priority $79.95 / card Grade + Score Protection $1500 / card "
+                "Express $149.95 / card Grade + Score Protection $2500 / card "
+                "Premier $299.95 / card Grade + Score Protection $5000 / card "
+                "TAG Slab Stands $19.95 per 10-pack")
+        rows = watch.parse_services("TAG", "US", "USD", text, source)
+        self.assertEqual([29.95, 39.95, 59.95, 79.95, 149.95, 299.95],
+                         [row["fee"] for row in rows])
+        self.assertEqual(["Value", "Base", "Standard", "Priority", "Express", "Premier"],
+                         [row["name"] for row in rows])
+        self.assertTrue(all(row["availability"] == "unknown" for row in rows))
+        for invalid in (text.replace("Base $39.95 / card Grade only", "Base"),
+                        text.replace("Premier $299.95 / card Grade + Score", "Premier"),
+                        text + " Standard $59.95 / card Grade + Score",
+                        text.replace("Value $29 .95 / card", "Value $0 / card"),
+                        text.replace("Choose your service", "Features")):
+            with self.subTest(invalid=invalid):
+                self.assertEqual([], watch.parse_services("TAG", "US", "USD", invalid, source))
+
+    def test_tag_pricing_shell_never_promotes_accessory_or_coverage(self):
+        source = "https://taggrading.com/pages/pricing"
+        shell = ("Choose your service Standard+ Premium Imaging Priority+ Slab View "
+                 "TAG Slab Stands $19.95 per 10-pack Protection $1000 / card")
+        self.assertEqual([], watch.parse_services("TAG", "US", "USD", shell, source))
+
     def test_initial_baseline_does_not_claim_every_current_service_changed(self):
         specs = ({"id": "psa-jp-pricing", "kind": "pricing", "market": "JP", "currency": "JPY",
                   "url": "https://www.psacard.com/ja-JP/services/tradingcardgrading/grading"},)
