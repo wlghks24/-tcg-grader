@@ -2,6 +2,7 @@
 import hashlib,json
 from pathlib import Path
 from execution.git_validation_cache import head_validation_request
+from execution.event_validation_reads_20261123 import live_request, read_live
 from execution.successor_git_reads_20261122 import read, immutable_source_evidence
 ROOT=Path(__file__).resolve().parents[1]
 EXPECTED=json.loads(r'''{"baseline_commit": "0f37a466e6b57aa68c600159eb733aea081c7471", "candidate_commit": "9887b8387c002e33cfe87b93d341d55213c8d8c0", "baseline": {"auto_update_all.py": {"blob": "97c710bc13987f55a179954f596c39b3972f075a", "sha256": "0c294e1bb1d41c51448f6e0b94fb2f33f6dff1866ae7eea4ed440d165abe8ba7", "bytes": 79767}}, "files": {"auto_update_all.py": {"blob": "8fcf51686dde7ec05fe23329fdb4ebdccdbe5a62", "sha256": "d99eb90a5b617d6eb0e8eca0c144c0d53be320c525cf22d363faddb4b3148da1", "bytes": 80176}, "execution/tests/test_registry_cycle_boundary_20261128.py": {"blob": "0d58961619d401b8e3c0c62e51072265cec02ff3", "sha256": "4f410a4f187e8f65b78d779b5cc6839e43c556ae7c64a219688b9e14eac189ee", "bytes": 2889}, "integrity_manifest.json": {"blob": "e95bd141bf569f4f2aa64585925607d7a7c32d7f", "sha256": "8d5fa35a43fb8f121b252c4971928b682cdee9107ba4a0b8f685e7d83ff602ba", "bytes": 324110}, "test_grading_self_learning.py": {"blob": "b1700ba66756fbd4dc5e4f281122a2f6fb50e8b7", "sha256": "ac3c9cd257b72fe15cf8d2bb18b55ddf93efae624d6c6caae08a336e18cac6a5", "bytes": 10262}}}''')
@@ -14,6 +15,7 @@ DIAGNOSTIC_EXPECTED=json.loads(r'''{"baseline_commit":"4f4d4dd0c4952f5a15cdcfcdc
 SCOPE_LIVE_PINS={**SCOPE_EXPECTED['files'], **DIAGNOSTIC_EXPECTED['files']}
 
 
+@live_request
 def scope_successor_evidence(root, reader, pinning, name, previous_pin, previous_commit):
     """Verify exact ancestry, both manifest deltas and current tracked/live bytes."""
     assert root == ROOT
@@ -39,7 +41,7 @@ def scope_successor_evidence(root, reader, pinning, name, previous_pin, previous
         combined.update(rows)
     manifest_path=root/'integrity_manifest.json'
     assert manifest_path.is_file() and not manifest_path.is_symlink()
-    raw=manifest_path.read_bytes()
+    raw=read_live(manifest_path)
     assert raw==reader('show','HEAD:integrity_manifest.json')
     current_manifest=json.loads(raw)['files']
     for path,pin in SCOPE_LIVE_PINS.items():
@@ -49,7 +51,7 @@ def scope_successor_evidence(root, reader, pinning, name, previous_pin, previous
         for part in (target,*target.parents):
             assert not part.is_symlink(),path
             if part==root: break
-        assert target.read_bytes()==combined[path]==pinning('HEAD',path,pin),path
+        assert read_live(target)==combined[path]==pinning('HEAD',path,pin),path
         assert current_manifest[path]=={'bytes':pin['bytes'],'sha256':pin['sha256']},path
     return combined[name],SCOPE_LIVE_PINS[name]
 
@@ -62,6 +64,7 @@ def pinned(ref,name,pin, *, reader=None):
     assert len(raw)==pin['bytes'] and hashlib.sha256(raw).hexdigest()==pin['sha256'],name
     return raw
 @head_validation_request(share_objects=True)
+@live_request
 def validate_registry_cycle_successor(prior_digest):
     e=EXPECTED
     assert prior_digest==e['baseline']['auto_update_all.py']['sha256'],'wrong historical source'
@@ -74,7 +77,7 @@ def validate_registry_cycle_successor(prior_digest):
     git('merge-base','--is-ancestor',aux['candidate_commit'],'HEAD')
     manifest_path=ROOT/'integrity_manifest.json'
     assert not manifest_path.is_symlink()
-    raw=manifest_path.read_bytes()
+    raw=read_live(manifest_path)
     assert git('show','HEAD:integrity_manifest.json')==raw,'uncommitted manifest'
     manifest=json.loads(raw)['files']
     # Only the separately pinned auxiliary transition can replace the old source.
@@ -90,7 +93,7 @@ def validate_registry_cycle_successor(prior_digest):
         for part in (p,*p.parents):
             assert not part.is_symlink(),name
             if part==ROOT: break
-        assert p.read_bytes()==live_rows[name],name
+        assert read_live(p)==live_rows[name],name
         assert pinned('HEAD',name,pin)==live_rows[name],name
         assert manifest[name]=={'bytes':pin['bytes'],'sha256':pin['sha256']},name
     name='execution/registry_cycle_successor_20261128.py'
