@@ -38,6 +38,29 @@ class RegistryCycleSuccessorTests(unittest.TestCase):
         with patch.object(proof,'git',side_effect=changed):
             with self.assertRaises(AssertionError): proof.validate_registry_cycle_successor(prior)
 
+    def test_publication_successor_rejects_new_helper_and_workflow_tamper(self):
+        prior=proof.EXPECTED['baseline']['auto_update_all.py']['sha256']
+        self.assertTrue(proof.validate_registry_cycle_successor(prior))
+        original=Path.read_bytes
+        for name in proof.PUBLISH_CHECK_EXPECTED['files']:
+            if name=='integrity_manifest.json': continue
+            with self.subTest(path=name),patch.object(Path,'read_bytes',
+                    lambda p: original(p)+b' unreviewed' if p==proof.ROOT/name else original(p)):
+                with self.assertRaises((AssertionError,ValueError)):
+                    proof.validate_registry_cycle_successor(prior)
+
+    def test_publication_integration_ancestry_cannot_be_bypassed(self):
+        import subprocess
+        native=proof.git
+        commit=proof.PUBLISH_CHECK_INTEGRATION['commit']
+        def changed(*args):
+            if args==('merge-base','--is-ancestor',commit,'HEAD'):
+                raise subprocess.CalledProcessError(1,['git',*args])
+            return native(*args)
+        with patch.object(proof,'git',side_effect=changed):
+            with self.assertRaises(subprocess.CalledProcessError):
+                proof.publish_check_successor_evidence()
+
     def test_legacy_static_scope_delegates_only_exact_auxiliary_successor(self):
         import sync_v376_successor_test_support as legacy
         path = legacy.V546_PUBLISH_WORKFLOW
