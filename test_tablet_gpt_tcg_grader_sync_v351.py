@@ -119,7 +119,8 @@ class TabletGptTcgGraderSyncV351(unittest.TestCase):
             candidate_commit = candidate["candidate_commit"]
             successor_relevant = watched_paths(successor, base, candidate_commit)
             self.assertEqual(sorted(candidate["watched_paths"]), successor_relevant)
-            self.assertEqual([], watched_paths(successor, candidate_commit), "latest successor has uncovered watched changes")
+            from execution.tests.test_tablet_sync_successor_v1039 import assert_latest_reviewed_scope
+            assert_latest_reviewed_scope(self, version, candidate_commit, watched_paths(successor, candidate_commit))
             subprocess.run(["git", "merge-base", "--is-ancestor", base, "HEAD"], check=True)
             subprocess.run(
                 ["git", "merge-base", "--is-ancestor", candidate_commit, "HEAD"], check=True

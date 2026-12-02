@@ -83,6 +83,8 @@ def validate_v1034_sync():
     exact_precollect = reviewed_precollect_paths(post, source=CANDIDATE)
     post = [name for name in post if name not in exact_precollect]
     delegated = reviewed_tool_descendants(post, PINS, repo=ROOT, reader=git, current=current_bytes)
+    from execution.events_collection_successor_20261123 import reviewed_promo_date_paths
+    delegated |= reviewed_promo_date_paths(post, source=CANDIDATE, reader=git, current=current_bytes)
     remaining = [name for name in post if name not in delegated]
     assert remaining in ([], [NAME]), 'new watched changes require a successor'
     assert candidate['reviewed_sha256'] == {name: pin['sha256'] for name, pin in PINS.items()}

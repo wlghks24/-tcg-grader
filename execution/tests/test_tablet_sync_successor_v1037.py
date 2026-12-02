@@ -77,7 +77,9 @@ def validate_v1037():
     post = watched(c, CANDIDATE, 'HEAD')
     from execution.precollect_boundary_successor_20261129 import reviewed_precollect_paths
     exact_precollect = reviewed_precollect_paths(post, source=CANDIDATE)
-    require([name for name in post if name not in exact_precollect] == [], 'unreviewed watched change')
+    from execution.events_collection_successor_20261123 import reviewed_promo_date_paths
+    exact_promo = reviewed_promo_date_paths(post, source=CANDIDATE, reader=git, current=live)
+    require([name for name in post if name not in exact_precollect | exact_promo] == [], 'unreviewed watched change')
     for name, pin in PINS.items():
         raw = git('show', CANDIDATE + ':' + name)
         entry = ('100644 blob ' + pin['blob'] + '\t' + name + '\0').encode()

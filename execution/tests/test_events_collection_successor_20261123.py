@@ -60,3 +60,47 @@ class EventsCollectionSuccessorTests(unittest.TestCase):
             raw=original(path)
             return raw+b'x' if path==proof.ROOT/'index.html' else raw
         with patch.object(Path,'read_bytes',changed),self.assertRaises(AssertionError):validate_workspace_review_v1018('index.html')
+
+    def test_date_successor_regression_test_live_mutation_rejected(self):
+        name = 'execution/tests/test_promo_event_date_ranges_v1040.py'
+        self.assertTrue(self.run_proof('update_promo_events.py'))
+        original = Path.read_bytes
+        def changed(path):
+            raw = original(path)
+            return raw+b'x' if path == proof.ROOT/name else raw
+        with patch.object(Path, 'read_bytes', changed), self.assertRaises(AssertionError):
+            self.run_proof('update_promo_events.py')
+
+    def test_date_successor_unreviewed_ancestry_rejected(self):
+        import subprocess
+        original = proof.git
+        candidate = proof.PROMO_DATE_EXPECTED['candidate_commit']
+        def changed(*args):
+            if args == ('merge-base', '--is-ancestor', candidate, 'HEAD'):
+                raise subprocess.CalledProcessError(1, ['git', *args])
+            return original(*args)
+        with patch.object(proof, 'git', changed), self.assertRaises(subprocess.CalledProcessError):
+            self.run_proof('update_promo_events.py')
+
+    def test_sync_date_scope_preserves_unrelated_and_duplicate_paths(self):
+        source = '0389a135840e8ecb168716e11d81554f03a12d66'
+        name = 'update_promo_events.py'
+        current = lambda p: (proof.ROOT/p).read_bytes()
+        check = lambda paths: proof.reviewed_promo_date_paths(
+            paths, source=source, reader=proof.git, current=current)
+        self.assertEqual(check(['unknown.py']), set())
+        self.assertEqual(check([name, 'unknown.py']), {name})
+        with self.assertRaises(AssertionError):
+            check([name, name])
+
+    def test_sync_date_scope_rejects_wrong_source_and_dirty_manifest(self):
+        name = 'update_promo_events.py'
+        current = lambda p: (proof.ROOT/p).read_bytes()
+        with self.assertRaises(AssertionError):
+            proof.reviewed_promo_date_paths([name], source='0'*40,
+                                          reader=proof.git, current=current)
+        dirty = lambda p: current(p)+(b' ' if p == 'integrity_manifest.json' else b'')
+        with self.assertRaises(AssertionError):
+            proof.reviewed_promo_date_paths(
+                [name], source='0389a135840e8ecb168716e11d81554f03a12d66',
+                reader=proof.git, current=dirty)

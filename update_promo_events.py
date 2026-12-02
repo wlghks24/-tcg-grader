@@ -530,41 +530,55 @@ class AnchorParser(HTMLParser):
             self.parts = []
 
 
-def explicit_local_date_range(text: str) -> tuple[str, str] | None:
-    """Parse ranges where the year/month are written only once.
+_LOCAL_RANGE_START = re.compile(
+    r"(?<!\d)(20\d{2})\s*[./년年-]\s*(\d{1,2})\s*[./월月-]\s*(\d{1,2})"
+    r"\s*[일日]?\s*(?:\([^)]*\))?\s*[-–~〜～]\s*"
+)
+_LOCAL_RANGE_END = re.compile(
+    r"(?:(20\d{2})\s*[./년年-]\s*)?(?:(\d{1,2})\s*[./월月-]\s*)?"
+    r"(\d{1,2})(?!\d|\s*[일日]?\s*[./:\-~〜～–]\s*\d|\s*[년年월月]|\s*[일日]\s*\d+(?!\d)\s*[일日])\s*[일日]?"
+)
 
-    Examples: 2026년 8월 22일 ~ 9월 4일, 2026.8.22 - 9.4
-    """
+
+def explicit_local_date_range(text: str) -> tuple[str, str] | None:
+    """Parse full or abbreviated Korean, Japanese and numeric date ranges."""
     cleaned = plain(text)
-    patterns = (
-        r"(20\d{2})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일?\s*(?:\([^)]*\))?\s*[-–~〜～]\s*(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일?",
-        r"(20\d{2})[./-](\d{1,2})[./-](\d{1,2})\s*[-–~〜～]\s*(?:(\d{1,2})[./-])?(\d{1,2})",
-    )
-    for pattern in patterns:
-        m = re.search(pattern, cleaned)
-        if not m:
-            continue
-        year, month, start_day, end_month, end_day = m.groups()
-        try:
-            start = dt.date(int(year), int(month), int(start_day))
-            end = dt.date(int(year), int(end_month or month), int(end_day))
-            if end < start:
-                if not end_month or int(end_month)>=int(month):return None
-                end = dt.date(int(year)+1,int(end_month),int(end_day))
-            return start.isoformat(), end.isoformat()
-        except ValueError:
-            continue
-    return None
+    first = _LOCAL_RANGE_START.search(cleaned)
+    if first is None:
+        return None
+    last = _LOCAL_RANGE_END.match(cleaned, first.end())
+    if last is None:
+        return None
+    year, month, start_day = map(int, first.groups())
+    end_year, end_month, end_day = last.groups()
+    if end_year is not None and end_month is None:
+        return None
+    final_year = int(end_year) if end_year is not None else year
+    final_month = int(end_month) if end_month is not None else month
+    if end_year is None and end_month is not None and final_month < month:
+        final_year += 1
+    try:
+        start = dt.date(year, month, start_day)
+        end = dt.date(final_year, final_month, int(end_day))
+    except ValueError:
+        return None
+    if end < start:
+        return None
+    return start.isoformat(), end.isoformat()
+
+
+def _within_event_window(dates: tuple[str, str]) -> bool:
+    start, end = map(dt.date.fromisoformat, dates)
+    today = event_today()
+    return (today <= end and start <= end and
+            start <= today + dt.timedelta(days=550) and (end - start).days <= 370)
 
 
 def date_range(text: str) -> tuple[str, str] | None:
     explicit = explicit_local_date_range(text)
     if explicit:
-        start, end = map(dt.date.fromisoformat, explicit)
-        today = event_today()
-        if end >= today and start <= today + dt.timedelta(days=550) and (end - start).days <= 370:
-            return explicit
-    if re.search(r'20\d{2}(?:\s*년|[./-])\s*\d{1,2}(?:\s*월|[./-])\s*\d{1,2}\s*일?\s*[-–~〜～]',plain(text)):
+        return explicit if _within_event_window(explicit) else None
+    if _LOCAL_RANGE_START.search(plain(text)):
         return None
     dates = []
     patterns = (
@@ -596,12 +610,8 @@ def date_range(text: str) -> tuple[str, str] | None:
     if not dates:
         return None
     start, end = min(dates), max(dates)
-    today = event_today()
-    if end < today or start > today + dt.timedelta(days=550):
-        return None
-    if (end - start).days > 370:
-        return None
-    return start.isoformat(), end.isoformat()
+    result = start.isoformat(), end.isoformat()
+    return result if _within_event_window(result) else None
 
 
 def detail_date_range(text: str) -> tuple[str, str] | None:
@@ -610,7 +620,8 @@ def detail_date_range(text: str) -> tuple[str, str] | None:
     if explicit:
         return explicit
     cleaned = plain(text)
-    if re.search(r'20\d{2}(?:\s*년|[./-])\s*\d{1,2}(?:\s*월|[./-])\s*\d{1,2}\s*일?\s*[-–~〜～]',cleaned):return None
+    if _LOCAL_RANGE_START.search(cleaned):
+        return None
     cross_month = re.search(
         r"(?:Event\s+Dates?|(?:Event|Distribution)\s+Period|Period|Date)\s*:?\s*"
         r"(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s+)?"
@@ -643,15 +654,6 @@ def detail_date_range(text: str) -> tuple[str, str] | None:
         try:
             value = dt.datetime.strptime(f"{month} {day} {year}", "%B %d %Y").date()
             return value.isoformat(), value.isoformat()
-        except ValueError:
-            pass
-    m = re.search(r"(20\d{2})[./年](\d{1,2})[./月](\d{1,2})\s*(?:日)?\s*[-–~〜～]\s*(?:(\d{1,2})[./月])?(\d{1,2})\s*(?:日)?", cleaned)
-    if m:
-        year, month, start_day, end_month, end_day = m.groups()
-        try:
-            start = dt.date(int(year), int(month), int(start_day))
-            end = dt.date(int(year), int(end_month or month), int(end_day))
-            return start.isoformat(), end.isoformat()
         except ValueError:
             pass
     return None
@@ -1076,6 +1078,8 @@ def discover(index: tuple[str, str, str]) -> tuple[list[dict], list[str]]:
                 try:
                     detail_text = fetch(target)
                     dates = detail_date_range(detail_text)
+                    if dates is not None and not _within_event_window(dates):
+                        dates = None
                 except (urllib.error.URLError, TimeoutError, OSError, ValueError, UnicodeDecodeError) as exc:
                     errors.append(f'{region} {game} 상세 확인: {diagnostic_exception(exc)}')
                     dates = None

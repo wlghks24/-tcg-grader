@@ -61,6 +61,8 @@ def validate_v1036():
     exact_precollect = reviewed_precollect_paths(post, source=CANDIDATE)
     post = [name for name in post if name not in exact_precollect]
     delegated = reviewed_tool_descendants(post, PINS, repo=ROOT, reader=git, current=live)
+    from execution.events_collection_successor_20261123 import reviewed_promo_date_paths
+    delegated |= reviewed_promo_date_paths(post, source=CANDIDATE, reader=git, current=live)
     require([name for name in post if name not in delegated]==[], 'unreviewed watched change')
     for name,pin in PINS.items():
         entry=('100644 blob '+pin['blob']+'\t'+name+'\0').encode()

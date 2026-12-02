@@ -17,6 +17,12 @@ BASE_HASHES = {
     ALIGN: '00000c8f9c1495fd1d1f2e316658ab2e082e30889d8249c1b290d57ea6079701',
     EXHAUSTIVE: 'a629a6d455591be263fbe3b97a4a00f8e44f2fcd61b42f78df428aaaaa921aa6',
 }
+# Append-only V1040 final freshness proof; historical capacity/margin pins stay fixed.
+FRESHNESS_BASE = 'f6a048a1f9e3eb3e17316f7d3ef01b2d12cd5630'
+FRESHNESS_CANDIDATE = '6f220ce07adb01134d96f68a537b65c3b121dea1'
+FRESHNESS_OLD = '7b43d7e4f26e88b4fa87f5de623b8edb999096679a16ef257f52d65e69ac9429'
+FRESHNESS_NEW = '79a13b9976c57e1bbf062e05329769237bbcbb968aef8a5ef9c4e1abd3a55bee'
+FRESHNESS_BLOB = '517933c75d6c95d3a6e889f5f0e02562de3ec32f'
 MATRIX = b'        shard: [' + b', '.join(str(i).encode() for i in range(16)) + b']\n'
 
 
@@ -55,7 +61,20 @@ def margin_bytes(path, original):
     return before.replace(old, b'    timeout-minutes: 75\n') + boundary + final
 
 
-def _verify(root, base, candidate, pins, *, margin=None):
+def _freshness_bytes(original, updated, old_pin, new_pin):
+    """Permit only the pinned insertion before the original stale rejection."""
+    require(hashlib.sha256(original).hexdigest() == old_pin, 'freshness baseline pin')
+    require(hashlib.sha256(updated).hexdigest() == new_pin, 'freshness candidate pin')
+    start = b'          # V1039 already has an immutable, exact V1040 promo-date successor proof.\n'
+    end = b"          if relevant:\n              print('TABLET_GPT_SYNC_STALE', flush=True)"
+    require(updated.count(start) == updated.count(end) == original.count(end) == 1,
+            'freshness boundary')
+    a, z = updated.index(start), updated.index(end)
+    require(a < z and updated[:a] + updated[z:] == original, 'non-insertion freshness edit')
+    return updated
+
+
+def _verify(root, base, candidate, pins, *, margin=None, freshness=None):
     root = Path(root).resolve()
     require(set(pins) == set(BASE_HASHES), 'wrong pin inventory')
     require(all(re.fullmatch(r'[0-9a-f]{40}', x) for x in (base, candidate)), 'unbound commit')
@@ -94,6 +113,30 @@ def _verify(root, base, candidate, pins, *, margin=None):
             updated = margin_bytes(name, expected)
             require(git('show', successor + ':' + name) == updated, 'non-margin candidate edit')
             expected_current[name] = updated
+    if freshness is not None:
+        parent, successor, old_pin, new_pin, blob = freshness
+        require(margin is not None, 'freshness requires margin lineage')
+        require(all(re.fullmatch(r'[0-9a-f]{40}', x) for x in (parent, successor, blob)),
+                'unbound freshness commit')
+        git('merge-base', '--is-ancestor', margin[1], parent)
+        require(git('rev-list', '--parents', '-n', '1', successor).decode().split() ==
+                [successor, parent], 'freshness parent mismatch')
+        git('merge-base', '--is-ancestor', successor, 'HEAD')
+        changed = git('diff', '--no-renames', '--name-only', '-z', parent, successor).decode().split('\0')
+        require(changed[-1:] == [''] and set(changed[:-1]) == {ALIGN, 'integrity_manifest.json'}
+                and len(changed) == 3, 'unexpected freshness paths')
+        for name, expected in expected_current.items():
+            require(git('show', parent + ':' + name) == expected, 'unreviewed freshness baseline')
+            for revision in (parent, successor, 'HEAD'):
+                require(git('ls-tree', revision, '--', name).startswith(b'100644 blob '),
+                        'unexpected freshness workflow mode')
+        updated = git('show', successor + ':' + ALIGN)
+        require(git('rev-parse', successor + ':' + ALIGN).decode().strip() == blob,
+                'freshness blob mismatch')
+        expected_current[ALIGN] = _freshness_bytes(expected_current[ALIGN], updated, old_pin, new_pin)
+        require(git('show', successor + ':' + EXHAUSTIVE) == expected_current[EXHAUSTIVE]
+                and git('show', successor + ':' + V1025) == expected_current[V1025],
+                'unreviewed other workflow')
     for name, expected in expected_current.items():
         target = root / name
         require(all(not (root / Path(*Path(name).parts[:i])).is_symlink() for i in range(1,len(Path(name).parts)+1)), 'symlink workflow path')
@@ -105,4 +148,6 @@ def _verify(root, base, candidate, pins, *, margin=None):
 def validate_capacity():
     """Return historical bytes only after proving exact successor and current live files."""
     return _verify(ROOT, BASE, CANDIDATE, BASE_HASHES,
-                   margin=(MARGIN_BASE, MARGIN_CANDIDATE, V1025_BASE_HASH))
+                   margin=(MARGIN_BASE, MARGIN_CANDIDATE, V1025_BASE_HASH),
+                   freshness=(FRESHNESS_BASE, FRESHNESS_CANDIDATE, FRESHNESS_OLD,
+                              FRESHNESS_NEW, FRESHNESS_BLOB))
