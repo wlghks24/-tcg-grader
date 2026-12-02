@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import auto_update_all as updater
+import static_data_publish_gate as publish_gate
 import tcg_game_registry as registry
 import update_promo_events as promo
 import update_purchase_sources as purchase
@@ -51,6 +52,35 @@ class RegistryValidationScopeTests(unittest.TestCase):
                     updater.validate_json("purchase_sources.json", payload)
                 self.assertEqual(before[0], promo.GAMES)
                 self.assertEqual(old_purchase, purchase.GAMES)
+
+    def test_publish_diagnostics_follow_explicit_root_after_review(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "tcg_game_registry.json").write_bytes(subprocess.check_output(
+                ["git", "show", BASE + ":tcg_game_registry.json"], cwd=ROOT))
+            (root / "promo_events.json").write_text('{"items": []}', encoding="utf-8")
+            events = {"items": [EVENT], "archive_items": []}
+            shops = {"sources": [SHOP]}
+            before = promo.current_validation_scope(root)
+            old_purchase = purchase.current_validation_games(root)
+            with patch.object(promo, "GAMES", before[0]), \
+                    patch.object(promo, "EVENT_REGIONS", before[1]), \
+                    patch.object(promo, "FETCH_ALLOWED", before[2]), \
+                    patch.object(purchase, "GAMES", old_purchase):
+                self.assertEqual({}, publish_gate.first_invalid_public_row(
+                    "promo_events.json", events, root=root))
+                self.assertEqual({}, publish_gate.first_invalid_public_row(
+                    "purchase_sources.json", shops, root=root))
+                updater.validate_json("promo_events.json", events, root=root)
+                registry.review_registry(root, now=datetime(2026, 11, 28, tzinfo=timezone.utc), persist=True)
+                with self.assertRaisesRegex(ValueError, "행사 #1"):
+                    updater.validate_json("promo_events.json", events, root=root)
+                for name, payload in (("promo_events.json", events), ("purchase_sources.json", shops)):
+                    diagnostic = publish_gate.first_invalid_public_row(name, payload, root=root)
+                    self.assertEqual(1, diagnostic["invalid_record_index"])
+                    self.assertNotIn("https://", str(diagnostic))
+                self.assertTrue(promo.valid(EVENT))
+                purchase.normalize_source(SHOP)
 
     def test_missing_registry_fails_closed_for_auxiliary_games(self):
         with tempfile.TemporaryDirectory() as folder:

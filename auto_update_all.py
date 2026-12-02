@@ -615,7 +615,8 @@ def _contextualize_collection_warning(filename: str, value: object) -> str:
     return f"{text}: {context}"
 
 
-def validate_json(name: str, data: dict) -> None:
+def validate_json(name: str, data: dict, *, root: Path | None = None) -> None:
+    validation_root = ROOT if root is None else root
     if not isinstance(data, dict):
         raise ValueError("최상위 JSON 형식 오류")
     if name == "releases.json":
@@ -643,7 +644,7 @@ def validate_json(name: str, data: dict) -> None:
         if not isinstance(data.get("items"), list) or not isinstance(data.get("archive_items", []), list):
             raise ValueError("행사목록 items/archive_items 누락")
         import update_promo_events
-        scope = update_promo_events.current_validation_scope(ROOT)
+        scope = update_promo_events.current_validation_scope(validation_root)
         for index,item in enumerate([*data["items"], *data.get("archive_items", [])]):
             if not update_promo_events.valid(item, scope=scope):
                 label=(item.get("name_ko") or item.get("name_native") or "이름 없음") if isinstance(item,dict) else "객체 아님"
@@ -655,7 +656,7 @@ def validate_json(name: str, data: dict) -> None:
         if not {"KR", "JP", "US"}.issubset({row.get("region") for row in sources}):
             raise ValueError("구매처 국가 정보 누락")
         import update_purchase_sources
-        allowed_games = update_purchase_sources.current_validation_games(ROOT)
+        allowed_games = update_purchase_sources.current_validation_games(validation_root)
         seen = set()
         categories = set()
         for source in sources:

@@ -2952,8 +2952,8 @@
       "bytes": 143470
     },
     "auto_update_all.py": {
-      "sha256": "37ba9bf09fadb79553edd822328b86ce5a30a8151672fe0d6afe3f362ab1cae3",
-      "bytes": 80451
+      "sha256": "b8159ab1b6bdb671a0716a6edd81dd4682e9d7d8979685ad48a5c274625f42dc",
+      "bytes": 80555
     },
     "auto_validation_flow.js": {
       "sha256": "264280b17ce3306b92e3a46821d05d18f9f92b2757c84924222119601b32aa81",
@@ -4028,8 +4028,8 @@
       "bytes": 8435
     },
     "execution/tests/test_registry_validation_scope_20261202.py": {
-      "sha256": "845135553ea90055fc11da3f251bc9f56c0b760ab89abac353ea9e5297797d5a",
-      "bytes": 5106
+      "sha256": "13632bd0148c0982ea602966d33760e4666410a65d43862a8eb77caa56ba5c0d",
+      "bytes": 7118
     },
     "execution/tests/test_registry_cycle_boundary_20261128.py": {
       "sha256": "4f410a4f187e8f65b78d779b5cc6839e43c556ae7c64a219688b9e14eac189ee",
@@ -5316,8 +5316,8 @@
       "bytes": 1578
     },
     "static_data_publish_gate.py": {
-      "sha256": "2530eaabdcb2b6530ee63e155a5b95653ec37f9e6a86781b94091b6cced8f2c1",
-      "bytes": 16097
+      "sha256": "966fa7b9f6dd078eb3ff7a1b65e8ca06e03c93f9f32b84882dbe852b209ab55f",
+      "bytes": 16411
     },
     "static_integrity_manifest.py": {
       "sha256": "49a1133449f31e63630ae9fb9413b39faae9a58ce4f3c7954f743df35357c8d6",
