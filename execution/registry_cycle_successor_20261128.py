@@ -21,6 +21,8 @@ PUBLISH_REVIEW_GATE_EXPECTED=json.loads(r'''{"baseline_commit":"4b8f11fceb8fb695
 
 PUBLISH_STAGED_GATE_EXPECTED=json.loads(r'''{"baseline_commit":"40570c306aa742398642aabde0659606248e3887","candidate_commit":"f32162a6785c635e50679a27c8168678c7c8241a","baseline":{".github/workflows/grading-company-watch.yml":{"blob":"21342feaff7dba238cfd3256c6f2363b6a96f438","sha256":"564cc31f24c5089a9488967c54e807652480cb46b6425eab61b5b531861bec0e","bytes":15732},"test_grading_company_watch_protected_publish_v335.py":{"blob":"761b31983e3677fda7ebbbfcd4453fd80274ff64","sha256":"ca67c56e2f43f499bd5f433e15b8bc47874d014d3027678cd12ea0d712cdb18d","bytes":8231},"integrity_manifest.json":{"blob":"e233d88ad7d727b189e2e2b6ef71a94ce23dc9d8","sha256":"b8c6745e2f9a0aeb71311c3ad263d65ec07bdfddd650a8810379df3ed701244a","bytes":327098}},"files":{".github/workflows/grading-company-watch.yml":{"blob":"2437f10f7cda6bb02d2c8500a67d488ff173da2f","sha256":"bae90c5991a6ad1855022d71ceeb7cef89232238098c0820c918b4c35fc97cd3","bytes":16808},"test_grading_company_watch_protected_publish_v335.py":{"blob":"364c07b4833626857086c56caf8ee6f6abfc3653","sha256":"7be51d9ebf60e334784e44ce4cb9d07851ded6309448da8e2133d2239094d017","bytes":9782},"integrity_manifest.json":{"blob":"dd15a850cbf45a7656ffab4ac9794a99925163e0","sha256":"eae6461ffc1abc30d16f8935e0350bd7bc2d86a373dfc1d4d98db974dacf7525","bytes":327098}}}''')
 
+PUBLISH_STATIC_REVIEW_GATE_EXPECTED=json.loads(r'''{"baseline_commit":"e940e56015e3e48cdd31aa48ab9c278b6fca210d","candidate_commit":"586dca232b29e75da21f1d6dc1a4f23a21001585","baseline":{".github/workflows/tcg-static-data-refresh.yml":{"blob":"611f209cd1743cafd6723e673d46b694eaad49ea","sha256":"2786fa97d29ed05f723078fc01707b943438835d90d30581d5a85760ee0f1b7e","bytes":24672},"test_workflow_publish_safety_v363.py":{"blob":"46ecddc2bbe9a4a4447bcc1a02ce69de317c4c7b","sha256":"6e930a78f137d10e44e7f41d17766c4fce9b2a59b7e79844f64556084fd1a342","bytes":8146},"integrity_manifest.json":{"blob":"248bf44c2654fba32c6bd48c5eb14f3066eda9ec","sha256":"ff6cce4ab018ec5e7431e7589db086db0e3298161b22fe9e6202c80ccb025b85","bytes":327098}},"files":{".github/workflows/tcg-static-data-refresh.yml":{"blob":"72f1aef3ee2d520a131a315fa0dae9d885377581","sha256":"1e6146d6adcc968e55426004e2f2dd2c02354482de5d7c72aa0d821a22070511","bytes":26199},"test_workflow_publish_safety_v363.py":{"blob":"e4212463be81d940207be6496e7fec1ba6cfe333","sha256":"aeff60089b9997b1b8f07383266397c4a518483e15742e3bd0bc9f4bf2bbbaa5","bytes":11339},"integrity_manifest.json":{"blob":"0c90440946ba027f5982eeb0a7f2f13d64ebba4f","sha256":"26b24f29cca4fb0099e9898987416a52953b11b0ef1c5d20d20497ddb396230e","bytes":327099}}}''')
+
 @live_request
 def scope_successor_evidence(root, reader, pinning, name, previous_pin, previous_commit):
     """Verify exact ancestry, both manifest deltas and current tracked/live bytes."""
@@ -137,7 +139,24 @@ def publish_check_successor_evidence():
             staged_before['files'][path]={'bytes':pin['bytes'],'sha256':pin['sha256']}
     assert staged_before==json.loads(staged_rows[manifest_name]), 'staged gate manifest delta'
     rows.update(staged_rows)
-    current_pins={**e['files'],**gate['files'],**staged['files']}
+    static=PUBLISH_STATIC_REVIEW_GATE_EXPECTED
+    static_base,static_candidate=static['baseline_commit'],static['candidate_commit']
+    git('merge-base','--is-ancestor',staged_candidate,static_base)
+    assert git('rev-list','--parents','-n','1',static_candidate).decode().split()==[
+        static_candidate,static_base]
+    for path in static['baseline']:
+        if path!=manifest_name:
+            assert static['baseline'][path]==e['files'][path],path
+            assert pinned(static_base,path,static['baseline'][path])==rows[path],path
+    static_rows=immutable_source_evidence(ROOT,static,git,pinned)
+    git('merge-base','--is-ancestor',static_candidate,'HEAD')
+    static_before=json.loads(pinned(static_base,manifest_name,static['baseline'][manifest_name]))
+    for path,pin in static['files'].items():
+        if path!=manifest_name:
+            static_before['files'][path]={'bytes':pin['bytes'],'sha256':pin['sha256']}
+    assert static_before==json.loads(static_rows[manifest_name]), 'static review gate manifest delta'
+    rows.update(static_rows)
+    current_pins={**e['files'],**gate['files'],**staged['files'],**static['files']}
     target=ROOT/manifest_name
     assert target.is_file() and not target.is_symlink()
     raw=read_live(target)
