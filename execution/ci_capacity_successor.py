@@ -31,6 +31,39 @@ def require(condition, message):
         raise AssertionError(message)
 
 
+# V1040 exact sync capacity partition: preserve all original assignments except V372.
+def partition_sync_generations(names):
+    from collections import Counter
+    names = [str(name) for name in names]
+    pattern = re.compile(r'test_tablet_gpt_tcg_grader_sync_v([0-9]+)\.py')
+    matches = [pattern.fullmatch(name) for name in names]
+    if not all(matches):
+        raise ValueError('invalid sync generation filename')
+    versions = [int(m.group(1)) for m in matches]
+    if len(set(versions)) != len(versions):
+        raise ValueError('duplicate sync generation')
+    tests = [name for _, name in sorted(zip(versions, names))]
+    groups = [tests[i::16] for i in range(16)]
+    heavy = 'test_tablet_gpt_tcg_grader_sync_v372.py'
+    if tests.count(heavy) != 1:
+        raise ValueError('missing exact V372 test module')
+    groups = [[name for name in group if name != heavy] for group in groups] + [[heavy]]
+    if not all(groups) or Counter(name for group in groups for name in group) != Counter(tests):
+        raise ValueError('incomplete sync partition')
+    return groups
+
+
+def sync_inventory(root):
+    root = Path(root)
+    raw = subprocess.check_output(['git', '--no-replace-objects', 'ls-files', '-z', '--',
+                                   'test_tablet_gpt_tcg_grader_sync_v*.py'], cwd=root, timeout=30)
+    tracked = [name for name in raw.decode('utf-8').split('\0') if name and '/' not in name]
+    found = list(root.glob('test_tablet_gpt_tcg_grader_sync_v*.py'))
+    if set(tracked) != {p.name for p in found} or any(not p.is_file() or p.is_symlink() for p in found):
+        raise ValueError('sync inventory differs from tracked regular files')
+    return tracked
+
+
 def capacity_bytes(path, original):
     require(path in BASE_HASHES, 'unknown capacity path')
     boundary = b'  alignment:\n' if path == ALIGN else b'  exhaustive:\n'
