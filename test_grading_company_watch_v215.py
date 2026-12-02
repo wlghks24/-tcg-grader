@@ -67,6 +67,43 @@ class GradingCompanyWatchV215Tests(unittest.TestCase):
         self.assertEqual(rows[0]["announced_date"], "2026-09-10")
         self.assertTrue(rows[0]["url"].startswith("https://www.psacard.com/"))
 
+    def test_observed_navigation_links_are_not_announcements(self):
+        cases = (
+            ("TAG", "tag-home", "https://taggrading.com/",
+             "/pages/submit", "Start my submission →", "LIMITED REOPENING IS HERE"),
+            ("BRG", "brg-pricing-news", "https://break.co.kr/",
+             "/notice", "이벤트 &amp; 공지", "12월 등급 접수 이벤트"),
+        )
+        for company, source_id, base, route, menu, genuine in cases:
+            with self.subTest(company=company):
+                raw = (f'<a href="{route}/?menu=1#top">{menu}</a>'
+                       f'<a href="{route}">{genuine}</a>'
+                       f'<a href="https://example.com/fake">{genuine}</a>')
+                rows = watch.extract_announcements(raw, base, company, source_id)
+                self.assertEqual([genuine], [r["title"] for r in rows])
+                self.assertTrue(rows[0]["verified_official_source"])
+
+    def test_degraded_fetch_preserves_real_notice_without_new_change(self):
+        spec = {"id": "tag-home", "kind": "news", "market": "GLOBAL",
+                "currency": "USD", "url": "https://taggrading.com/"}
+        common = {"company": "TAG", "source_id": "tag-home",
+                  "url": "https://taggrading.com/pages/submit",
+                  "verified_official_source": True}
+        menu = dict(common, title="Start my submission →")
+        genuine = dict(common, title="LIMITED REOPENING IS HERE")
+        old_change = dict(menu, type="official_announcement", detected_at="2026-12-01T00:00:00Z")
+        previous = {"sources": {"tag-home": dict(spec, signal_fingerprint="old",
+                    verified_official_source=True, announcements=[menu, genuine], services=[])},
+                    "announcements": [menu], "history": [old_change]}
+        with mock.patch.object(watch, "WATCH_SOURCES", {"TAG": (spec,)}):
+            data = watch.collect(previous, fetcher=mock.Mock(side_effect=OSError("fixture")))
+        self.assertEqual("degraded", data["sources"]["tag-home"]["status"])
+        self.assertEqual([genuine], data["sources"]["tag-home"]["announcements"])
+        self.assertEqual([genuine], data["announcements"])
+        self.assertEqual([], data["recent_changes"])
+        self.assertEqual([old_change], data["history"])  # retain old audit evidence
+        self.assertEqual([menu, genuine], previous["sources"]["tag-home"]["announcements"])
+
     def test_cgc_fee_is_not_confused_with_max_declared_value(self):
         sample = (
             "Bulk Cards 25-card minimum Max. Value per Card (USD) $500 Fee Per Card (USD) $17 "

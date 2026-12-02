@@ -359,6 +359,35 @@ def _relevant_fingerprint(text: str) -> str:
     return sha256(material.encode("utf-8")).hexdigest()
 
 
+# Exact navigation false positives observed in the official snapshot candidates
+# of 2026-12-01/02. Match provider, host, route AND title, never route alone:
+# a real reopening announcement may legitimately link to the submission page.
+_NAVIGATION_ANNOUNCEMENTS = frozenset({
+    ("TAG", "taggrading.com", "/pages/submit", "start my submission"),
+    ("BRG", "break.co.kr", "/notice", "이벤트 & 공지"),
+})
+
+
+def _is_navigation_announcement(company: str, title: str, url: str) -> bool:
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").lower()
+    except (TypeError, ValueError):
+        return False
+    if host.startswith("www."):
+        host = host[4:]
+    label = re.sub(r"\s+", " ", unescape(title)).strip().casefold()
+    label = label.rstrip(" →›»>").strip()
+    return (company, host, parts.path.rstrip("/"), label) in _NAVIGATION_ANNOUNCEMENTS
+
+
+def _without_navigation(rows: list[dict]) -> list[dict]:
+    """Filter only the two known menu/button patterns from active display."""
+    return [row for row in rows if isinstance(row, dict) and not
+            _is_navigation_announcement(str(row.get("company") or ""),
+                str(row.get("title") or ""), str(row.get("url") or ""))]
+
+
 def extract_announcements(raw: str, base_url: str, company: str, source_id: str) -> list[dict]:
     parser = _Links()
     try:
@@ -376,7 +405,7 @@ def extract_announcements(raw: str, base_url: str, company: str, source_id: str)
             continue
         host = (urlsplit(url).hostname or "").lower()
         aliases = {base_host, base_host[4:] if base_host.startswith("www.") else "www." + base_host}
-        if host not in aliases:
+        if host not in aliases or _is_navigation_announcement(company, title, url):
             continue
         key = (url.split("#", 1)[0], title.casefold())
         if key in seen:
@@ -514,6 +543,7 @@ def collect(previous: dict | None = None, fetcher=_fetch_raw) -> dict:
                     "status": "degraded", "checked_at": checked_at,
                     "last_error": diagnostic_exception(exc), "verified_official_source": old_verified,
                 })
+                retained["announcements"] = _without_navigation(retained.get("announcements") or [])
                 sources[source_id] = retained
                 if old_verified and retained.get("services"):
                     markets[spec["market"]] = {
@@ -530,12 +560,17 @@ def collect(previous: dict | None = None, fetcher=_fetch_raw) -> dict:
         companies[company] = {"markets": markets, "source_health": health}
 
     previous_announcements = previous.get("announcements", []) if isinstance(previous.get("announcements"), list) else []
-    old_keys = {_announcement_key(row) for row in previous_announcements if isinstance(row, dict)}
+    previous_announcements = _without_navigation(previous_announcements)
+    old_keys = {_announcement_key(row) for row in previous_announcements}
     for row in announcements:
         prior_source = prev_sources.get(str(row.get("source_id", "")), {})
         # A newly introduced official source is baseline inventory even when the
         # repository already has snapshots for other companies/sources.
         if not (isinstance(prior_source, dict) and prior_source.get("verified_official_source") is True):
+            continue
+        # A degraded fetch may retain a genuine old announcement for display,
+        # but it cannot establish a newly observed announcement.
+        if sources.get(str(row.get("source_id", "")), {}).get("status") != "ok":
             continue
         if _announcement_key(row) not in old_keys:
             changes.append({

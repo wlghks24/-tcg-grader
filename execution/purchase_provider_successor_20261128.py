@@ -19,6 +19,8 @@ FOLLOWUP = json.loads(r'''{"baseline_commit":"6b2ffadb4036285b8d1b18806f7a177eb6
 TAG_FOLLOWUP = json.loads(r'''{"baseline_commit":"f6a048a1f9e3eb3e17316f7d3ef01b2d12cd5630","candidate_commit":"bb700b16388f2b0193594acfa999a6677e6282e8","baseline":{"grading_company_watch.py":{"blob":"c16d9baf56909af9030dca3cda83d85c7ec6d23e","sha256":"fa34030989e8a2a9815997f2ef235a350f5c4514f5b199497dbb9f3546def788","bytes":25114},"test_grading_company_watch_v215.py":{"blob":"cf53d8c31bbcd67c7b76227cdd25b156104aea08","sha256":"d54c61847df9605d4f63a8388e4e83a20c8ddcd211c3d4405546e1636f8367fa","bytes":10723}},"files":{"grading_company_watch.py":{"blob":"d4fbc049a055eff0cd0de43735759c95bb7d7d8d","sha256":"80108c3bb52f05bdbfae9a61bb63d2aace069a2c9f3834c903372dfaa907c5b3","bytes":28162},"test_grading_company_watch_v215.py":{"blob":"2c65c66208c4dc47911814a2daa9d8042f69f34e","sha256":"a524a7840257510038b23543a0ef1ab319b1f4aaba6fe2b1dc63b32b17d4a66a","bytes":14870},"integrity_manifest.json":{"blob":"f61ae9c53b1d58bd0763edf04423cdbb8cbdb724","sha256":"357bada61aff2feb4767f47449a56db287afe5eff153dbc3999aa27524451b43","bytes":326584}}}''')
 TAG_INTEGRATION = '1029aa267e7f88550e268d3357abcc00fbd35450'
 TAG_INTEGRATION_BASE = 'aea22df21c434d384053060a9343d91819755c15'
+# Preserve the exact TAG parser proof and append the observed navigation repair.
+NAVIGATION_FOLLOWUP = json.loads(r'''{"baseline_commit":"ea0095db5211674d16860f8f3d2e1fbc5b5552e0","candidate_commit":"b6bb792f4c38aa1a557cf1a619005667f57e0d21","baseline":{"grading_company_watch.py":{"blob":"d4fbc049a055eff0cd0de43735759c95bb7d7d8d","sha256":"80108c3bb52f05bdbfae9a61bb63d2aace069a2c9f3834c903372dfaa907c5b3","bytes":28162},"test_grading_company_watch_v215.py":{"blob":"2c65c66208c4dc47911814a2daa9d8042f69f34e","sha256":"a524a7840257510038b23543a0ef1ab319b1f4aaba6fe2b1dc63b32b17d4a66a","bytes":14870},"integrity_manifest.json":{"blob":"62ed59ccf923c0970e29fabd5968b9371c0731c6","sha256":"f1ef5a6f97996c3c4ed540b12da1e0635727f641dcaf7b9ec7c654422da79f49","bytes":326946}},"files":{"grading_company_watch.py":{"blob":"06b5e83605a339eb0adcab16b90cc12dc2f39836","sha256":"e0518ba44af3eb8064cc41a18ba57ba45c47e2659004fac83263a259477f1098","bytes":29846},"test_grading_company_watch_v215.py":{"blob":"24d88a45e2c7d74eb930827a8d7a1beede69d99a","sha256":"d08ab2363bde4343a23d3467d98460b716f436ff1d93dd8af44a5ca774dea611","bytes":17283},"integrity_manifest.json":{"blob":"75c9c98c4280ffc6513766fffd7869ec4d76df75","sha256":"a314e00801fe6070e6568ad50cf8a40585616bc0c0baf6f34e6182e419670f33","bytes":326946}}}''')
 NAMES = frozenset(EXPECTED['baseline'])
 SELF = 'execution/purchase_provider_successor_20261128.py'
 TEST = 'execution/tests/test_purchase_provider_successor_20261128.py'
@@ -95,6 +97,23 @@ def validate_boundary_successor(name, prior_digest, *, repo=ROOT):
     current_rows.update(newer_rows)
     current_pins.update(tag['files'])
     current_rows.update(tag_rows)
+    navigation = NAVIGATION_FOLLOWUP
+    reader('merge-base', '--is-ancestor', TAG_INTEGRATION, navigation['baseline_commit'])
+    assert reader('rev-list', '--parents', '-n', '1', navigation['candidate_commit']).decode().split() == [
+        navigation['candidate_commit'], navigation['baseline_commit']], 'navigation exact parent'
+    for path in ('grading_company_watch.py', 'test_grading_company_watch_v215.py'):
+        assert navigation['baseline'][path] == tag['files'][path], path
+        assert pinned(navigation['baseline_commit'], path, navigation['baseline'][path]) == tag_rows[path]
+    navigation_rows = immutable_source_evidence(root, navigation, reader, pinned)
+    reader('merge-base', '--is-ancestor', navigation['candidate_commit'], 'HEAD')
+    before = json.loads(pinned(navigation['baseline_commit'], 'integrity_manifest.json',
+                              navigation['baseline']['integrity_manifest.json']))
+    for path in ('grading_company_watch.py', 'test_grading_company_watch_v215.py'):
+        pin = navigation['files'][path]
+        before['files'][path] = {'bytes': pin['bytes'], 'sha256': pin['sha256']}
+    assert before == json.loads(navigation_rows['integrity_manifest.json']), 'navigation manifest widened'
+    current_pins.update(navigation['files'])
+    current_rows.update(navigation_rows)
     from execution.registry_cycle_successor_20261128 import scope_successor_evidence
     path = 'update_purchase_sources.py'
     current_rows[path], current_pins[path] = scope_successor_evidence(
