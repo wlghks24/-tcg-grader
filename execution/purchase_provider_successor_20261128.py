@@ -95,6 +95,10 @@ def validate_boundary_successor(name, prior_digest, *, repo=ROOT):
     current_rows.update(newer_rows)
     current_pins.update(tag['files'])
     current_rows.update(tag_rows)
+    from execution.registry_cycle_successor_20261128 import scope_successor_evidence
+    path = 'update_purchase_sources.py'
+    current_rows[path], current_pins[path] = scope_successor_evidence(
+        root, reader, pinned, path, follow['files'][path], follow['candidate_commit'])
     for path, pin in current_pins.items():
         if path == 'integrity_manifest.json':
             continue

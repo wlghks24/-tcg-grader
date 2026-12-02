@@ -3328,8 +3328,8 @@
       "bytes": 910
     },
     "execution/events_collection_successor_20261123.py": {
-      "sha256": "efd78c0b0ae13cdeced2699384dbd7bec86000730c68bf833f4810f4831db687",
-      "bytes": 15046
+      "sha256": "84346db8067814721a48d30c18c69f18b83be24e405628cfaf7b7ef1ae91ec1c",
+      "bytes": 15351
     },
     "execution/external_tool_pilot_v1.py": {
       "sha256": "a44db834fc610e4ef67f4c32c989491887f580ea8057bd674c0c384913b19c4f",
@@ -3400,12 +3400,12 @@
       "bytes": 8343
     },
     "execution/purchase_provider_successor_20261128.py": {
-      "sha256": "5e8a02f046cfd14a7eb88ef4b18a0290b9b7d23fbbacb62c4f638fc7c526a280",
-      "bytes": 10602
+      "sha256": "3ba7727eb261fc01d71410cab429af0a04c82be09a198e9a97d83a0172851615",
+      "bytes": 10885
     },
     "execution/registry_cycle_successor_20261128.py": {
-      "sha256": "c002ac35f158ea340e106bfe62690f59b2953b9261f378d7e889cfce3c87feb1",
-      "bytes": 5232
+      "sha256": "d494a75db4e367c28900e06fd11c583161fae367c7c3bc1e2b35c55684a29488",
+      "bytes": 11000
     },
     "execution/retention_future_marker_successor_20261125.py": {
       "sha256": "5abebfa2254e2e4589cbc080338c2e226b13739442627b929a8fd1c93fddda5b",
@@ -3776,8 +3776,8 @@
       "bytes": 3055
     },
     "execution/tests/test_events_collection_successor_20261123.py": {
-      "sha256": "ccbdb0892bfe9eb8383cc8651b397d20238f45571e2e3a010718a5e5c928d034",
-      "bytes": 7216
+      "sha256": "6060c523e12ae7d75b5a820924265144bf24e3dd545a2103c5cd1747b5523f06",
+      "bytes": 9016
     },
     "execution/tests/test_external_navigation_bindings.py": {
       "sha256": "8d228f071817432317f0c42a29395bba8d65b19289914fb60b09ddf4c87d5e42",

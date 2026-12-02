@@ -8,6 +8,49 @@ EXPECTED=json.loads(r'''{"baseline_commit": "0f37a466e6b57aa68c600159eb733aea081
 # Separate exact descendant; the original registry-cycle pins above stay immutable.
 AUX_EXPECTED=json.loads(r'''{"baseline_commit":"f3050d991eb3d358200dac7473f344ae9ae9b242","candidate_commit":"ce600810b95371118a1b0b011ea8b86f86434a66","baseline":{".github/workflows/tcg-static-data-refresh.yml":{"blob":"814b33535f9a7996f30d19849753c4405e302f54","sha256":"1c7fe216c22376b58ab5528b83e8ca7b196f9b15ad810a87830cf78b8c48a1d1","bytes":24778},"auto_update_all.py":{"blob":"8fcf51686dde7ec05fe23329fdb4ebdccdbe5a62","sha256":"d99eb90a5b617d6eb0e8eca0c144c0d53be320c525cf22d363faddb4b3148da1","bytes":80176},"integrity_manifest.json":{"blob":"c45de2385dff78ef5eac227db2ef4d0759478a01","sha256":"31b53166c0a113d100de511165c07bb3d6cad9f37b208e40dddc3c27c540eb5f","bytes":326408},"test_auxiliary_freshness_coordination_v367.py":{"blob":"dc1105427694ab0301872fceca933ba1844ff9a5","sha256":"15f3c0968bae03264c667a708dbe11517455f13797a4a05db50b7a4a27fe8796","bytes":5010}},"files":{".github/workflows/tcg-static-data-refresh.yml":{"blob":"7301732d618f736f0ccdb59434d9b82f5864ab21","sha256":"cc405d93e55e1343f951e8fd208d0afd4301b307c20cc87a389416e077a6551f","bytes":24867},"auto_update_all.py":{"blob":"a266f6549d3ca0934fca39a44203d025c6c14bbc","sha256":"5683b6da1a59213a1aba83ab8a3f426ea32caed783264d0c97aaa8a87449be9b","bytes":80263},"integrity_manifest.json":{"blob":"ef8214c6feed0ffdfc532d20ea685bb636bbbde7","sha256":"f82ef5fba1f1ac958006d95097ba1fdae0f4ab049dacf7e9dffb7d64d30e29bd","bytes":326408},"test_auxiliary_freshness_coordination_v367.py":{"blob":"980e90c5be086980e7aa83b34b4aef2b26b69bde","sha256":"c181d36418601a71efc1662d5c365d5cfc5547f2d13bcfe8ca4de8ebb5a4cb28","bytes":6321}}}''')
 
+# Two immutable, narrowly scoped transitions; do not change the older review pins.
+SCOPE_EXPECTED=json.loads(r'''{"baseline_commit":"6c4a24cdfab94254aa26cd2d3c81847f978f1c74","candidate_commit":"4f4d4dd0c4952f5a15cdcfcdc16589a797be119f","baseline":{"auto_update_all.py":{"blob":"a266f6549d3ca0934fca39a44203d025c6c14bbc","sha256":"5683b6da1a59213a1aba83ab8a3f426ea32caed783264d0c97aaa8a87449be9b","bytes":80263},"update_promo_events.py":{"blob":"1b290b3852988659d0caf09d36c4f4945ef0d33d","sha256":"bd6ee6dfdb415b23c51e05be8aec10929768a50b333f6cac408b26b8845b2e68","bytes":78689},"update_purchase_sources.py":{"blob":"d0735836abd00e55d31f1b2e2de804f1acf06f33","sha256":"0052e38b22da417811a1d5391c9ccf9449c58509528f264587b53813c831ce22","bytes":37289},"integrity_manifest.json":{"blob":"ea6f91d58fff827a6ac4927605bb367910d1d10e","sha256":"9a156ffc85264557dc0624d40dc2c0e12130200a07063f3f7888bc19a430f5f0","bytes":326765}},"files":{"auto_update_all.py":{"blob":"fc3dd17f34d407b97b2277887e2932182ea71217","sha256":"37ba9bf09fadb79553edd822328b86ce5a30a8151672fe0d6afe3f362ab1cae3","bytes":80451},"update_promo_events.py":{"blob":"70665d8c93adfa65f1fc28b24051561755e024be","sha256":"1b84c3ee2aa16d8fbb9b2e07c7d779da01ae99582c9404b5c6a6119dc3894ed4","bytes":79745},"update_purchase_sources.py":{"blob":"cb6f423528f449dfc704eebea4e0f8b3df6c5282","sha256":"8538ee95280bb8b376bb14187103ce9a2d78ab480e1130bc0c383d7153584f0f","bytes":37589},"execution/tests/test_registry_validation_scope_20261202.py":{"blob":"aba6fb5f4b8b8af68804b49ba471dcf67651473c","sha256":"845135553ea90055fc11da3f251bc9f56c0b760ab89abac353ea9e5297797d5a","bytes":5106},"integrity_manifest.json":{"blob":"a40b1d400f2e564c36268e73a6806663b55bdfff","sha256":"41ce818dcad795a658e5906f1069e6b4bb4042e3ccb5f792a89f785f1dbcdd0e","bytes":326944}}}''')
+DIAGNOSTIC_EXPECTED=json.loads(r'''{"baseline_commit":"4f4d4dd0c4952f5a15cdcfcdc16589a797be119f","candidate_commit":"bbe659ed6a8051af0a68d9eaa0ade01d8d910563","baseline":{"auto_update_all.py":{"blob":"fc3dd17f34d407b97b2277887e2932182ea71217","sha256":"37ba9bf09fadb79553edd822328b86ce5a30a8151672fe0d6afe3f362ab1cae3","bytes":80451},"static_data_publish_gate.py":{"blob":"e895b62f42786237759e2bb20adfd483f245064f","sha256":"2530eaabdcb2b6530ee63e155a5b95653ec37f9e6a86781b94091b6cced8f2c1","bytes":16097},"execution/tests/test_registry_validation_scope_20261202.py":{"blob":"aba6fb5f4b8b8af68804b49ba471dcf67651473c","sha256":"845135553ea90055fc11da3f251bc9f56c0b760ab89abac353ea9e5297797d5a","bytes":5106},"integrity_manifest.json":{"blob":"a40b1d400f2e564c36268e73a6806663b55bdfff","sha256":"41ce818dcad795a658e5906f1069e6b4bb4042e3ccb5f792a89f785f1dbcdd0e","bytes":326944}},"files":{"auto_update_all.py":{"blob":"eb8c20a66f19c4c6188603383ba2c9b8ffc60e47","sha256":"b8159ab1b6bdb671a0716a6edd81dd4682e9d7d8979685ad48a5c274625f42dc","bytes":80555},"static_data_publish_gate.py":{"blob":"95846e8ffe9226dc9d8fabc942446fe5c0de3772","sha256":"966fa7b9f6dd078eb3ff7a1b65e8ca06e03c93f9f32b84882dbe852b209ab55f","bytes":16411},"execution/tests/test_registry_validation_scope_20261202.py":{"blob":"30bda49dc8432d5ed0d451fe340c5b310af9c47f","sha256":"13632bd0148c0982ea602966d33760e4666410a65d43862a8eb77caa56ba5c0d","bytes":7118},"integrity_manifest.json":{"blob":"dfbe266e5dcc90f2751a1590b7b20f34db679c5e","sha256":"12ecdf8b2af4b913f0df296ec3646bacbed55ea4907f24bab191130186978c61","bytes":326944}}}''')
+SCOPE_LIVE_PINS={**SCOPE_EXPECTED['files'], **DIAGNOSTIC_EXPECTED['files']}
+
+
+def scope_successor_evidence(root, reader, pinning, name, previous_pin, previous_commit):
+    """Verify exact ancestry, both manifest deltas and current tracked/live bytes."""
+    assert root == ROOT and name in SCOPE_EXPECTED['baseline']
+    assert name != 'integrity_manifest.json'
+    assert previous_pin == SCOPE_EXPECTED['baseline'][name], name
+    reader('merge-base','--is-ancestor',previous_commit,SCOPE_EXPECTED['baseline_commit'])
+    assert pinning(previous_commit,name,previous_pin) == pinning(
+        SCOPE_EXPECTED['baseline_commit'],name,previous_pin)
+    combined={}
+    for proof in (SCOPE_EXPECTED, DIAGNOSTIC_EXPECTED):
+        base,candidate=proof['baseline_commit'],proof['candidate_commit']
+        assert reader('rev-list','--parents','-n','1',candidate).decode().split()==[candidate,base]
+        rows=immutable_source_evidence(root,proof,reader,pinning)
+        reader('merge-base','--is-ancestor',candidate,'HEAD')
+        before=json.loads(pinning(base,'integrity_manifest.json',proof['baseline']['integrity_manifest.json']))
+        for path,pin in proof['files'].items():
+            if path!='integrity_manifest.json':
+                before['files'][path]={'bytes':pin['bytes'],'sha256':pin['sha256']}
+        assert before==json.loads(rows['integrity_manifest.json']), 'scope manifest delta'
+        combined.update(rows)
+    manifest_path=root/'integrity_manifest.json'
+    assert manifest_path.is_file() and not manifest_path.is_symlink()
+    raw=manifest_path.read_bytes()
+    assert raw==reader('show','HEAD:integrity_manifest.json')
+    current_manifest=json.loads(raw)['files']
+    for path,pin in SCOPE_LIVE_PINS.items():
+        if path=='integrity_manifest.json': continue
+        target=root/path
+        assert target.is_file()
+        for part in (target,*target.parents):
+            assert not part.is_symlink(),path
+            if part==root: break
+        assert target.read_bytes()==combined[path]==pinning('HEAD',path,pin),path
+        assert current_manifest[path]=={'bytes':pin['bytes'],'sha256':pin['sha256']},path
+    return combined[name],SCOPE_LIVE_PINS[name]
+
+
 def git(*args): return read(ROOT,*args)
 def pinned(ref,name,pin):
     assert git('ls-tree','-z',ref,'--',name)==('100644 blob '+pin['blob']+'\t'+name+'\0').encode(),name
@@ -33,6 +76,9 @@ def validate_registry_cycle_successor(prior_digest):
     # Only the separately pinned auxiliary transition can replace the old source.
     live_rows={**rows,**aux_rows}
     live_pins={**e['files'],**aux['files']}
+    path='auto_update_all.py'
+    live_rows[path],live_pins[path]=scope_successor_evidence(
+        ROOT,git,pinned,path,aux['files'][path],aux['candidate_commit'])
     for name,pin in live_pins.items():
         if name=='integrity_manifest.json': continue
         p=ROOT/name
