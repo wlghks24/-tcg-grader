@@ -1,5 +1,6 @@
 import json
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -82,6 +83,54 @@ class WorkflowPublishSafetyV363Tests(unittest.TestCase):
         self.assertNotIn('HEAD:main', text)
         self.assertNotRegex(text, r'git\s+(?:push|reset)[^\n]*--force')
         self.assertNotIn('--admin', text)
+
+    def test_candidate_checks_use_all_pages_and_reject_inconsistent_results(self):
+        if not shutil.which('bash') or not shutil.which('jq'):
+            self.skipTest('bash and jq required')
+        helper = Path('scripts/candidate_check_runs.sh')
+        for path in (HELPER, WORKFLOW_DIR / 'grading-company-watch.yml',
+                     WORKFLOW_DIR / 'tcg-static-data-refresh.yml'):
+            content = path.read_text(encoding='utf-8')
+            self.assertIn('source scripts/candidate_check_runs.sh', content)
+            self.assertIn('candidate_check_runs ', content)
+            self.assertIn('candidate_check_state ', content)
+        script = r'''
+set -euo pipefail
+source scripts/candidate_check_runs.sh
+gh() { [[ "$*" == *--paginate* ]] || return 9; cat; }
+checks="$(candidate_check_runs owner/repo abc)"
+printf '%s' "$checks" | candidate_check_state required
+'''
+        self.assertTrue(helper.is_file())
+        rows = [dict(id=i, head_sha='abc', name='other', status='completed',
+                     conclusion='success') for i in range(1, 203)]
+        rows[-1]['name'] = 'required'
+
+        def pages(records, total=202):
+            return [dict(total_count=total, check_runs=records[i:i+100])
+                    for i in range(0, len(records), 100)]
+
+        def check(payload, expected=None):
+            result = subprocess.run(['bash', '-c', script],
+                input='\n'.join(json.dumps(page) for page in payload),
+                text=True, capture_output=True, timeout=10)
+            if expected is None:
+                self.assertNotEqual(0, result.returncode, result.stdout)
+            else:
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertEqual(expected, result.stdout.strip())
+
+        check(pages(rows), 'success')
+        rows[-1]['conclusion'] = 'failure'
+        check(pages(rows), 'failure')
+        rows[-1].update(status='queued', conclusion=None)
+        rows[0]['name'] = 'required'
+        check(pages(rows), 'pending')  # old success never hides queued duplicate
+        check(pages(rows[:100]))
+        check(pages(rows[:-1] + [rows[0]]))
+        check(pages(rows[:-1] + [dict(rows[-1], head_sha='wrong')]))
+        check(pages(rows, total=203))
+        check([dict(total_count=0, check_runs=[])], 'missing')
 
     def test_publisher_rejects_noncurrent_or_empty_candidate(self):
         text = HELPER.read_text(encoding='utf-8')
