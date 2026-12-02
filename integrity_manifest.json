@@ -2952,8 +2952,8 @@
       "bytes": 143470
     },
     "auto_update_all.py": {
-      "sha256": "5683b6da1a59213a1aba83ab8a3f426ea32caed783264d0c97aaa8a87449be9b",
-      "bytes": 80263
+      "sha256": "37ba9bf09fadb79553edd822328b86ce5a30a8151672fe0d6afe3f362ab1cae3",
+      "bytes": 80451
     },
     "auto_validation_flow.js": {
       "sha256": "264280b17ce3306b92e3a46821d05d18f9f92b2757c84924222119601b32aa81",
@@ -4026,6 +4026,10 @@
     "execution/tests/test_purchase_provider_successor_20261128.py": {
       "sha256": "690f27dbc53dc30de1f57f4e6d09118bfd03a9ca5a51dda0a45932c7ef0e13f0",
       "bytes": 8435
+    },
+    "execution/tests/test_registry_validation_scope_20261202.py": {
+      "sha256": "845135553ea90055fc11da3f251bc9f56c0b760ab89abac353ea9e5297797d5a",
+      "bytes": 5106
     },
     "execution/tests/test_registry_cycle_boundary_20261128.py": {
       "sha256": "4f410a4f187e8f65b78d779b5cc6839e43c556ae7c64a219688b9e14eac189ee",
@@ -7656,12 +7660,12 @@
       "bytes": 9483
     },
     "update_promo_events.py": {
-      "sha256": "bd6ee6dfdb415b23c51e05be8aec10929768a50b333f6cac408b26b8845b2e68",
-      "bytes": 78689
+      "sha256": "1b84c3ee2aa16d8fbb9b2e07c7d779da01ae99582c9404b5c6a6119dc3894ed4",
+      "bytes": 79745
     },
     "update_purchase_sources.py": {
-      "sha256": "0052e38b22da417811a1d5391c9ccf9449c58509528f264587b53813c831ce22",
-      "bytes": 37289
+      "sha256": "8538ee95280bb8b376bb14187103ce9a2d78ab480e1130bc0c383d7153584f0f",
+      "bytes": 37589
     },
     "update_releases.py": {
       "sha256": "e2f030194b2ea44bee162e0368b45168b586a4ecf6281866e58e1afcef2fbb1e",

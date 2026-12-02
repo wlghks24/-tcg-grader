@@ -20,14 +20,19 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "purchase_sources.json"
 REGIONS = {"KR", "JP", "US"}
 CORE_GAMES = {"Pokemon", "ONE PIECE", "NARUTO"}
-try:
-    GAMES = {
-        str(row["purchase_value"])
-        for row in tcg_game_registry.enabled_games("purchase", root=ROOT)
-        if str(row.get("purchase_value") or "").strip()
-    } or set(CORE_GAMES)
-except ValueError:
-    GAMES = set(CORE_GAMES)
+def current_validation_games(root: Path = ROOT):
+    """Read eligible games once for the current validation batch."""
+    try:
+        return frozenset(
+            str(row["purchase_value"])
+            for row in tcg_game_registry.enabled_games("purchase", root=root)
+            if str(row.get("purchase_value") or "").strip()
+        ) or frozenset(CORE_GAMES)
+    except (OSError, ValueError, TypeError):
+        return frozenset(CORE_GAMES)
+
+
+GAMES = set(current_validation_games())
 TYPES = {"official", "marketplace", "used", "blog", "map", "tracker"}
 RETAILER_CATEGORIES = {
     "general", "convenience", "hypermarket", "stationery", "toy",
@@ -439,7 +444,7 @@ def resolve_public_host(host: str) -> None:
         raise urllib.error.URLError("사용할 수 있는 공개 DNS 주소 없음")
 
 
-def normalize_source(source: dict) -> dict:
+def normalize_source(source: dict, *, allowed_games=None) -> dict:
     if not isinstance(source, dict):
         raise ValueError("구매처 항목 형식 오류")
     clean = dict(source)
@@ -452,7 +457,7 @@ def normalize_source(source: dict) -> dict:
     games = clean.get("games")
     if (not isinstance(games, list) or not games
             or any(not isinstance(game, str) for game in games)
-            or not set(games).issubset(GAMES)):
+            or not set(games).issubset(GAMES if allowed_games is None else allowed_games)):
         raise ValueError("구매처 카드게임 분류 오류")
     channel = clean.get("channel", "online")
     if not isinstance(channel, str) or channel not in {"online", "offline"}:
