@@ -134,6 +134,22 @@ jobs:
             echo '::error::Unexpected staged collector changes; candidate withheld'
             exit 1
           fi
+          # Inspect other tracked worktree changes even when grading data is unchanged.
+          if git diff --quiet HEAD -- . ':(exclude)grading_company_updates.json'; then
+            :
+          else
+            diff_status=$?
+            if [ "${diff_status}" -ne 1 ]; then
+              echo '::error::Could not compare other tracked collector paths with exact main'
+              exit "${diff_status}"
+            fi
+            git diff --name-only HEAD -- . ':(exclude)grading_company_updates.json' > GRADING_COMPANY_WORKTREE_REVIEW_PATHS.txt
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo 'status=REVIEW_REQUIRED' >> "$GITHUB_OUTPUT"
+            echo 'reason=unexpected tracked collector side effects; evidence retained' >> "$GITHUB_OUTPUT"
+            echo '::error::Unexpected tracked collector side effects; candidate withheld'
+            exit 1
+          fi
           if git diff --quiet HEAD -- grading_company_updates.json; then
             :
           else
@@ -312,6 +328,7 @@ jobs:
             GRADING_COMPANY_HEALTH_DIAGNOSTICS.json
             grading_company_updates.json
             GRADING_COMPANY_STAGED_REVIEW_PATHS.txt
+            GRADING_COMPANY_WORKTREE_REVIEW_PATHS.txt
             GRADING_COMPANY_STAGED_REVIEW.patch
           if-no-files-found: error
           retention-days: 30

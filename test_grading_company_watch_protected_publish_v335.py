@@ -84,7 +84,9 @@ class GradingCompanyWatchProtectedPublishV335Tests(unittest.TestCase):
             subprocess.run(['git', 'config', 'user.name', 'CI Test'], cwd=root, check=True)
             snapshot = root / 'grading_company_updates.json'
             snapshot.write_text('{"approved":true}\n', encoding='utf-8')
-            subprocess.run(['git', 'add', '--', snapshot.name], cwd=root, check=True)
+            tracked = root / 'already_tracked.py'
+            tracked.write_text('approved\n', encoding='utf-8')
+            subprocess.run(['git', 'add', '--', snapshot.name, tracked.name], cwd=root, check=True)
             subprocess.run(['git', 'commit', '-qm', 'seed'], cwd=root, check=True)
             output = root / 'outputs'
             env = dict(os.environ, GITHUB_OUTPUT=str(output))
@@ -95,6 +97,17 @@ class GradingCompanyWatchProtectedPublishV335Tests(unittest.TestCase):
             clean = run()
             self.assertEqual(0, clean.returncode, clean.stderr)
             self.assertIn('candidate-stage-reached', clean.stdout)
+            # An unchanged grading snapshot must not hide other tracked edits.
+            tracked.write_text('unreviewed\n', encoding='utf-8')
+            other_dirty = run()
+            self.assertEqual(1, other_dirty.returncode, other_dirty.stderr)
+            self.assertNotIn('candidate-stage-reached', other_dirty.stdout)
+            self.assertIn('status=REVIEW_REQUIRED', output.read_text(encoding='utf-8'))
+            self.assertEqual(tracked.name + '\n',
+                (root / 'GRADING_COMPANY_WORKTREE_REVIEW_PATHS.txt').read_text(encoding='utf-8'))
+            self.assertEqual('unreviewed\n', tracked.read_text(encoding='utf-8'))
+            tracked.write_text('approved\n', encoding='utf-8')
+            self.assertEqual(0, run().returncode)
             for staged in (False, True):
                 snapshot.write_text('{"unreviewed":true}\n', encoding='utf-8')
                 if staged:
@@ -134,6 +147,7 @@ class GradingCompanyWatchProtectedPublishV335Tests(unittest.TestCase):
         self.assertIn('grading_company_updates.json', artifact)
         self.assertIn('if-no-files-found: error', artifact)
         self.assertIn('GRADING_COMPANY_STAGED_REVIEW_PATHS.txt', artifact)
+        self.assertIn('GRADING_COMPANY_WORKTREE_REVIEW_PATHS.txt', artifact)
         self.assertIn('GRADING_COMPANY_STAGED_REVIEW.patch', artifact)
 
     def test_all_protected_checks_gate_merge(self):

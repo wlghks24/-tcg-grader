@@ -368,8 +368,8 @@
       "bytes": 12547
     },
     ".github/workflows/grading-company-watch.yml": {
-      "sha256": "bae90c5991a6ad1855022d71ceeb7cef89232238098c0820c918b4c35fc97cd3",
-      "bytes": 16808
+      "sha256": "82fc8c8ff4bcfe1aac1beec4751b01e354d14ca443cb29d5cc429782f0abe7a0",
+      "bytes": 17758
     },
     ".github/workflows/grading-vision-selfrefine-guard.yml": {
       "sha256": "caf6d4f0b2f45874d7ef27c26d787f0a43d2aba5e6614aa281ae844a70b563ca",
@@ -6084,8 +6084,8 @@
       "bytes": 3509
     },
     "test_grading_company_watch_protected_publish_v335.py": {
-      "sha256": "7be51d9ebf60e334784e44ce4cb9d07851ded6309448da8e2133d2239094d017",
-      "bytes": 9782
+      "sha256": "dbbc23a73dcb1040fa0f3247e1370cc25e43d241b2a59bbf353f70b523291e23",
+      "bytes": 10745
     },
     "test_grading_company_watch_resilient_v257.py": {
       "sha256": "2cbebae7ed0166fa2666ebdbc74b4ad27823d43c3d1354e928c5f19501cac8ca",
