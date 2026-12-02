@@ -116,6 +116,24 @@ jobs:
           # The historic V565/V1040 static-snapshot proof accepts only an
           # explicitly reviewed successor. A new collection alone is not that
           # proof. Retain the complete evidence and withhold automatic PRs.
+          # Check the index independently: a worktree reversal can mask
+          # a staged edit in git diff HEAD. Never publish unrelated staged data.
+          if git diff --cached --quiet HEAD --; then
+            :
+          else
+            diff_status=$?
+            if [ "${diff_status}" -ne 1 ]; then
+              echo '::error::Could not compare staged files with exact main'
+              exit "${diff_status}"
+            fi
+            git diff --cached --name-only HEAD -- > GRADING_COMPANY_STAGED_REVIEW_PATHS.txt
+            git diff --cached --binary HEAD -- grading_company_updates.json > GRADING_COMPANY_STAGED_REVIEW.patch
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo 'status=REVIEW_REQUIRED' >> "$GITHUB_OUTPUT"
+            echo 'reason=unexpected staged collector changes; evidence retained' >> "$GITHUB_OUTPUT"
+            echo '::error::Unexpected staged collector changes; candidate withheld'
+            exit 1
+          fi
           if git diff --quiet HEAD -- grading_company_updates.json; then
             :
           else
@@ -293,6 +311,8 @@ jobs:
           path: |
             GRADING_COMPANY_HEALTH_DIAGNOSTICS.json
             grading_company_updates.json
+            GRADING_COMPANY_STAGED_REVIEW_PATHS.txt
+            GRADING_COMPANY_STAGED_REVIEW.patch
           if-no-files-found: error
           retention-days: 30
 
