@@ -4076,8 +4076,8 @@
       "bytes": 8980
     },
     "execution/tests/test_scope_validation_performance_v1002.py": {
-      "sha256": "1dae28779cc4eee3979a2469619c48d4bc712045e3b9f01084bbe8851c9fc6b1",
-      "bytes": 7945
+      "sha256": "07a41830dbdc791af69b31b1e4a7c7585c9d7d8cb4bd24daa4c013c69b2a46d5",
+      "bytes": 8602
     },
     "execution/tests/test_scoped_lineage_attestation_v989.py": {
       "sha256": "8f14319a0689ca30859264d6e1faca9ece16c960bf13a8b6eabc6391085750bd",

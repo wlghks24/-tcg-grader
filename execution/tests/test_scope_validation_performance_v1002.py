@@ -47,6 +47,16 @@ class ScopeValidationPerformanceV1002Tests(unittest.TestCase):
         name = "static_data_publish_gate.py"
         transition = registry.DIAGNOSTIC_EXPECTED
         pin = transition["baseline"][name]
+        # Use the historical V1001 predecessor, as the production delegate
+        # does. The diagnostic transition's own base is already AFTER the
+        # first scope transition and must not be passed as the predecessor.
+        row = proof.EXPECTED["reviewed_files"][name]
+        self.assertEqual(pin, {"blob": row["candidate_git_blob"],
+                              "bytes": row["candidate_bytes"],
+                              "sha256": row["candidate_sha256"]})
+        with self.assertRaises(subprocess.CalledProcessError):
+            registry.scope_successor_evidence(ROOT, registry.git, registry.pinned,
+                name, pin, transition["baseline_commit"])
         real_read = Path.read_bytes
         counts = {}
         paths = {ROOT / path for path in registry.SCOPE_LIVE_PINS
@@ -61,7 +71,7 @@ class ScopeValidationPerformanceV1002Tests(unittest.TestCase):
         def check_twice():
             for _ in range(2):
                 registry.scope_successor_evidence(ROOT, registry.git, registry.pinned,
-                    name, pin, transition["baseline_commit"])
+                    name, pin, CANDIDATE)
 
         with patch.object(Path, "read_bytes", observed):
             check_twice()
