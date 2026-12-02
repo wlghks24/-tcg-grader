@@ -21,6 +21,10 @@ TAG_INTEGRATION = '1029aa267e7f88550e268d3357abcc00fbd35450'
 TAG_INTEGRATION_BASE = 'aea22df21c434d384053060a9343d91819755c15'
 # Preserve the exact TAG parser proof and append the observed navigation repair.
 NAVIGATION_FOLLOWUP = json.loads(r'''{"baseline_commit":"ea0095db5211674d16860f8f3d2e1fbc5b5552e0","candidate_commit":"b6bb792f4c38aa1a557cf1a619005667f57e0d21","baseline":{"grading_company_watch.py":{"blob":"d4fbc049a055eff0cd0de43735759c95bb7d7d8d","sha256":"80108c3bb52f05bdbfae9a61bb63d2aace069a2c9f3834c903372dfaa907c5b3","bytes":28162},"test_grading_company_watch_v215.py":{"blob":"2c65c66208c4dc47911814a2daa9d8042f69f34e","sha256":"a524a7840257510038b23543a0ef1ab319b1f4aaba6fe2b1dc63b32b17d4a66a","bytes":14870},"integrity_manifest.json":{"blob":"62ed59ccf923c0970e29fabd5968b9371c0731c6","sha256":"f1ef5a6f97996c3c4ed540b12da1e0635727f641dcaf7b9ec7c654422da79f49","bytes":326946}},"files":{"grading_company_watch.py":{"blob":"06b5e83605a339eb0adcab16b90cc12dc2f39836","sha256":"e0518ba44af3eb8064cc41a18ba57ba45c47e2659004fac83263a259477f1098","bytes":29846},"test_grading_company_watch_v215.py":{"blob":"24d88a45e2c7d74eb930827a8d7a1beede69d99a","sha256":"d08ab2363bde4343a23d3467d98460b716f436ff1d93dd8af44a5ca774dea611","bytes":17283},"integrity_manifest.json":{"blob":"75c9c98c4280ffc6513766fffd7869ec4d76df75","sha256":"a314e00801fe6070e6568ad50cf8a40585616bc0c0baf6f34e6182e419670f33","bytes":326946}}}''')
+# Only remove known navigation rows from the original approved V565 snapshot.
+# Never treat this cleanup as fresh collection or approval of a later snapshot.
+MENU_CLEANUP_FOLLOWUP = json.loads(r'''{"baseline_commit":"a16073fcce4e3cdc8fad4e9c941db2c7bb5be939","candidate_commit":"d3f45a9bb0034ea1be141da8cd119d4edfb7762e","baseline":{"grading_company_watch.py":{"blob":"06b5e83605a339eb0adcab16b90cc12dc2f39836","sha256":"e0518ba44af3eb8064cc41a18ba57ba45c47e2659004fac83263a259477f1098","bytes":29846},"test_grading_company_watch_v215.py":{"blob":"24d88a45e2c7d74eb930827a8d7a1beede69d99a","sha256":"d08ab2363bde4343a23d3467d98460b716f436ff1d93dd8af44a5ca774dea611","bytes":17283},"grading_company_updates.json":{"blob":"ded51b805ac5a248d4ed89fdb0dfd55f54c30251","sha256":"330ba080db4cc2fec44f93fadd3ac2e47228891407bc6eaaa3da7ccaaf7eebae","bytes":55250},"integrity_manifest.json":{"blob":"fa24cfb8159de237d550546b67caaa4ea4abf179","sha256":"86eae4c03b71d9df3a421bee9e350dc4c43ec08532db7e1dd646c6bcbf804a65","bytes":327098}},"files":{"grading_company_watch.py":{"blob":"b019cdfefad9157b22dcaf855e3c5cf6e30edcc4","sha256":"4b7f9ccf569a27029d5ad0a23a48ee065fde8260551ace039279460acc3aba2d","bytes":32856},"test_grading_company_watch_v215.py":{"blob":"0a1c08dd15f31d423154c1b8fec580be813dd187","sha256":"f43da016713b24d7b136068fdf40b67f0357d89d8c3a24a57c8eea47be6f3987","bytes":18222},"grading_company_updates.json":{"blob":"d9c61a36a95a7f4f9b7d8791e89eed0894c8c6c7","sha256":"8a31b4d3ee07886e7adf7a1362b400bbad0fbfe37a4f6c4cfc04157784ba8ee1","bytes":39554},"integrity_manifest.json":{"blob":"926e630bf71dacabdd6efa837a9e8a8e23f80809","sha256":"1f280c856c19722a98ed0ef222d836c8cdecd285c787ba21d931f2db93f09a6d","bytes":327098}}}''')
+MENU_CLEANUP_ORIGINAL = 'ec7f551071c77484985e9c1af18b20ae20b36de6'
 NAMES = frozenset(EXPECTED['baseline'])
 SELF = 'execution/purchase_provider_successor_20261128.py'
 TEST = 'execution/tests/test_purchase_provider_successor_20261128.py'
@@ -51,6 +55,54 @@ def _pinned(root, ref, name, pin):
     assert len(raw) == pin['bytes'], ('bytes', name)
     assert hashlib.sha256(raw).hexdigest() == pin['sha256'], ('digest', name)
     return raw
+
+
+def _menu_cleanup_evidence(root, reader, pinned):
+    e = MENU_CLEANUP_FOLLOWUP
+    name = 'grading_company_updates.json'
+    base, candidate = e['baseline_commit'], e['candidate_commit']
+    assert root == ROOT
+    reader('merge-base', '--is-ancestor', NAVIGATION_FOLLOWUP['candidate_commit'], base)
+    reader('merge-base', '--is-ancestor', MENU_CLEANUP_ORIGINAL, base)
+    assert reader('rev-list', '--parents', '-n', '1', candidate).decode().split() == [candidate, base]
+    assert not reader('diff', '--no-renames', '--name-only', '-z',
+                      MENU_CLEANUP_ORIGINAL, base, '--', name)
+    historical = pinned(MENU_CLEANUP_ORIGINAL, name, e['baseline'][name])
+    assert historical == pinned(base, name, e['baseline'][name])
+    for path in ('grading_company_watch.py', 'test_grading_company_watch_v215.py'):
+        assert e['baseline'][path] == NAVIGATION_FOLLOWUP['files'][path], path
+    rows = immutable_source_evidence(root, e, reader, pinned)
+    reader('merge-base', '--is-ancestor', candidate, 'HEAD')
+    before = json.loads(pinned(base, 'integrity_manifest.json', e['baseline']['integrity_manifest.json']))
+    manifest = json.loads(_live(root, 'integrity_manifest.json'))
+    assert _live(root, 'integrity_manifest.json') == reader('show', 'HEAD:integrity_manifest.json')
+    for path, pin in e['files'].items():
+        if path == 'integrity_manifest.json':
+            continue
+        entry = {'bytes': pin['bytes'], 'sha256': pin['sha256']}
+        before['files'][path] = entry
+        assert manifest['files'][path] == entry, path
+        assert _live(root, path) == rows[path] == pinned('HEAD', path, pin), path
+    assert before == json.loads(rows['integrity_manifest.json']), 'menu cleanup manifest widened'
+    # Exact source bytes have now been checked. Recompute the only allowed
+    # semantic change, including every source-local announcement list.
+    from grading_company_watch import _without_navigation
+    old = json.loads(historical)
+    old['announcements'] = _without_navigation(old['announcements'])
+    for source in old['sources'].values():
+        source['announcements'] = _without_navigation(source['announcements'])
+    assert old == json.loads(rows[name]), 'menu cleanup altered non-announcement evidence'
+    return rows
+
+
+@head_validation_request(share_objects=True)
+def validate_grading_menu_cleanup(*, repo=ROOT):
+    root = Path(repo)
+    assert root == ROOT
+    reader = lambda *args: _git(root, *args)
+    pinned = lambda ref, path, pin: _pinned(root, ref, path, pin)
+    _menu_cleanup_evidence(root, reader, pinned)
+    return MENU_CLEANUP_FOLLOWUP['files']['grading_company_updates.json']['blob']
 
 
 @head_validation_request(share_objects=True)
@@ -114,6 +166,9 @@ def validate_boundary_successor(name, prior_digest, *, repo=ROOT):
     assert before == json.loads(navigation_rows['integrity_manifest.json']), 'navigation manifest widened'
     current_pins.update(navigation['files'])
     current_rows.update(navigation_rows)
+    cleanup_rows = _menu_cleanup_evidence(root, reader, pinned)
+    current_pins.update(MENU_CLEANUP_FOLLOWUP['files'])
+    current_rows.update(cleanup_rows)
     from execution.registry_cycle_successor_20261128 import scope_successor_evidence
     path = 'update_purchase_sources.py'
     current_rows[path], current_pins[path] = scope_successor_evidence(

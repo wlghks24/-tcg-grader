@@ -3400,8 +3400,8 @@
       "bytes": 8343
     },
     "execution/purchase_provider_successor_20261128.py": {
-      "sha256": "92b97b1a2d72fc62341a8796880054814cd232fc8bbf0ed1f3ca9b2a37014079",
-      "bytes": 13518
+      "sha256": "15b711bf1667210f451b5ac2a01d2f98c10a521a47acf7ef469dfc199ad79786",
+      "bytes": 18141
     },
     "execution/registry_cycle_successor_20261128.py": {
       "sha256": "3c9ee4ec7824db6e8f38ddad516085b1dc766d1f6cf398dcebaa83963e767b9b",
@@ -5344,8 +5344,8 @@
       "bytes": 13747
     },
     "sync_v376_successor_test_support.py": {
-      "sha256": "be321c86357283e9379029bd60227d2378e6ef2819afba3265e5c69f91eec13b",
-      "bytes": 347405
+      "sha256": "9689832e714ef216c1db784edc61d0e97f6e19b46563b71945dae1d6a7a7bb49",
+      "bytes": 347895
     },
     "tablet_autonomous_evolution_v371.py": {
       "sha256": "cb794bc11ca5c9518a1f37a23e379f9dc192ac417829a70d9d9ce9b50468111b",
@@ -6656,8 +6656,8 @@
       "bytes": 4842
     },
     "test_static_snapshot_successor_v565.py": {
-      "sha256": "4f9334dbbc0faf1f4c26819075f9a747fc78f1e5ead3267ba63796d77c297765",
-      "bytes": 4505
+      "sha256": "69aab15a23c896903f96b114ac2823b268422ae42d933f94a05401ff494d3b98",
+      "bytes": 6113
     },
     "test_tablet_app_dock_v275.py": {
       "sha256": "a4ec08da9231ccc1aa25fbf435b15369fc986bbbd6d8f5939f6ba4ed847b1891",
