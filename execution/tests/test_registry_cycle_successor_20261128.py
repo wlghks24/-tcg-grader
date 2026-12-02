@@ -95,6 +95,18 @@ class RegistryCycleSuccessorTests(unittest.TestCase):
             with self.assertRaises(subprocess.CalledProcessError):
                 proof.publish_check_successor_evidence()
 
+    def test_static_diff_gate_lineage_cannot_be_bypassed(self):
+        import subprocess
+        native=proof.git
+        candidate=proof.PUBLISH_STATIC_DIFF_GATE_EXPECTED['candidate_commit']
+        def changed(*args):
+            if args==('merge-base','--is-ancestor',candidate,'HEAD'):
+                raise subprocess.CalledProcessError(1,['git',*args])
+            return native(*args)
+        with patch.object(proof,'git',side_effect=changed):
+            with self.assertRaises(subprocess.CalledProcessError):
+                proof.publish_check_successor_evidence()
+
     def test_publication_integration_ancestry_cannot_be_bypassed(self):
         import subprocess
         native=proof.git

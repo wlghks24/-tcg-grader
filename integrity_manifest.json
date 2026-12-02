@@ -3404,8 +3404,8 @@
       "bytes": 18141
     },
     "execution/registry_cycle_successor_20261128.py": {
-      "sha256": "20b32e02de46773ad819f582b95edbd35b7fd7bd5f707e7c1f19af7781b212e8",
-      "bytes": 26599
+      "sha256": "3cc3aa1bc1a3555d2115b4bd2dc2e8474a9ce6211a014f17ec102384b6d287f9",
+      "bytes": 29016
     },
     "execution/retention_future_marker_successor_20261125.py": {
       "sha256": "5abebfa2254e2e4589cbc080338c2e226b13739442627b929a8fd1c93fddda5b",
@@ -4036,8 +4036,8 @@
       "bytes": 2889
     },
     "execution/tests/test_registry_cycle_successor_20261128.py": {
-      "sha256": "725995989131d9c0e10a1ce54124abb8907a7922dd4e2c549edf046120104603",
-      "bytes": 7830
+      "sha256": "a3adab9737371300a25a0b3dcab1fd13bc5375e6fd40751dd0cbbe9fd1455942",
+      "bytes": 8408
     },
     "execution/tests/test_registry_release_quarantine_v865.py": {
       "sha256": "b2060341c11082fdc83f0ed1e6d5d1983c9d9f145a77618fd7b2699b1592d271",
