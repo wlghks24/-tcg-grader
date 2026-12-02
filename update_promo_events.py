@@ -1272,6 +1272,14 @@ def refresh_auxiliary_coverage_metadata(data: dict | None = None, *, write: bool
     # retention horizon. Only event-news lists are affected.
     from execution.event_retention_20261123 import apply_retention
     data = apply_retention(data, today=event_today())
+    # A restored last-good snapshot may cross the five-day archive boundary
+    # without reaching the fourteen-day deletion boundary. Reuse the exact
+    # collector lifecycle policy and the same KST day used by retention.
+    today = dt.date.fromisoformat(data["retention_checked_on"])
+    data["items"], data["archive_items"] = partition_event_lifecycle(
+        [*data["items"], *data.get("archive_items", [])], today=today)
+    data["archive_event_count"] = data["expired_event_count"] = len(data["archive_items"])
+    data["expired_event_names"] = [row["name_ko"] for row in data["archive_items"]][:50]
     retained = data["items"]
     data["coverage"] = coverage_summary(retained)
     data["kr_movie_tracking_count"] = sum(row.get("region") == "KR" and row.get("category") == "movie" for row in retained)
