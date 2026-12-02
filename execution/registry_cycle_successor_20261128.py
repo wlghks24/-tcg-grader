@@ -23,6 +23,8 @@ PUBLISH_STAGED_GATE_EXPECTED=json.loads(r'''{"baseline_commit":"40570c306aa74239
 
 PUBLISH_STATIC_REVIEW_GATE_EXPECTED=json.loads(r'''{"baseline_commit":"e940e56015e3e48cdd31aa48ab9c278b6fca210d","candidate_commit":"586dca232b29e75da21f1d6dc1a4f23a21001585","baseline":{".github/workflows/tcg-static-data-refresh.yml":{"blob":"611f209cd1743cafd6723e673d46b694eaad49ea","sha256":"2786fa97d29ed05f723078fc01707b943438835d90d30581d5a85760ee0f1b7e","bytes":24672},"test_workflow_publish_safety_v363.py":{"blob":"46ecddc2bbe9a4a4447bcc1a02ce69de317c4c7b","sha256":"6e930a78f137d10e44e7f41d17766c4fce9b2a59b7e79844f64556084fd1a342","bytes":8146},"integrity_manifest.json":{"blob":"248bf44c2654fba32c6bd48c5eb14f3066eda9ec","sha256":"ff6cce4ab018ec5e7431e7589db086db0e3298161b22fe9e6202c80ccb025b85","bytes":327098}},"files":{".github/workflows/tcg-static-data-refresh.yml":{"blob":"72f1aef3ee2d520a131a315fa0dae9d885377581","sha256":"1e6146d6adcc968e55426004e2f2dd2c02354482de5d7c72aa0d821a22070511","bytes":26199},"test_workflow_publish_safety_v363.py":{"blob":"e4212463be81d940207be6496e7fec1ba6cfe333","sha256":"aeff60089b9997b1b8f07383266397c4a518483e15742e3bd0bc9f4bf2bbbaa5","bytes":11339},"integrity_manifest.json":{"blob":"0c90440946ba027f5982eeb0a7f2f13d64ebba4f","sha256":"26b24f29cca4fb0099e9898987416a52953b11b0ef1c5d20d20497ddb396230e","bytes":327099}}}''')
 
+PUBLISH_WORKTREE_GATE_EXPECTED=json.loads(r'''{"baseline_commit":"78c20f8c0c6605e18c93a3bb26b67ad2a24f8a69","candidate_commit":"b55611699c9c8f21f6729a5b248e08e85c391e63","baseline":{".github/workflows/grading-company-watch.yml":{"blob":"2437f10f7cda6bb02d2c8500a67d488ff173da2f","sha256":"bae90c5991a6ad1855022d71ceeb7cef89232238098c0820c918b4c35fc97cd3","bytes":16808},"test_grading_company_watch_protected_publish_v335.py":{"blob":"364c07b4833626857086c56caf8ee6f6abfc3653","sha256":"7be51d9ebf60e334784e44ce4cb9d07851ded6309448da8e2133d2239094d017","bytes":9782},"integrity_manifest.json":{"blob":"fa1e6d6fced4a51105fa70fafcee891a88ed3d1b","sha256":"34dcd15054eacf067655885c419b5421d69c5c6218e8e6d120dcbca328a47c53","bytes":327099}},"files":{".github/workflows/grading-company-watch.yml":{"blob":"5062518a3ff904b5f746e21447e1830bb6a9e6e8","sha256":"82fc8c8ff4bcfe1aac1beec4751b01e354d14ca443cb29d5cc429782f0abe7a0","bytes":17758},"test_grading_company_watch_protected_publish_v335.py":{"blob":"63bd0d677ff33f1bdc3cf743a388aecd5e290279","sha256":"dbbc23a73dcb1040fa0f3247e1370cc25e43d241b2a59bbf353f70b523291e23","bytes":10745},"integrity_manifest.json":{"blob":"d36f72c275886af145ad0e5dc910f41158eeb4a5","sha256":"72e3f21d452dfb43ba808a197f3b06c6d2404a49f493879fcd596f3677de428f","bytes":327100}}}''')
+
 @live_request
 def scope_successor_evidence(root, reader, pinning, name, previous_pin, previous_commit):
     """Verify exact ancestry, both manifest deltas and current tracked/live bytes."""
@@ -156,7 +158,24 @@ def publish_check_successor_evidence():
             static_before['files'][path]={'bytes':pin['bytes'],'sha256':pin['sha256']}
     assert static_before==json.loads(static_rows[manifest_name]), 'static review gate manifest delta'
     rows.update(static_rows)
-    current_pins={**e['files'],**gate['files'],**staged['files'],**static['files']}
+    worktree=PUBLISH_WORKTREE_GATE_EXPECTED
+    worktree_base,worktree_candidate=worktree['baseline_commit'],worktree['candidate_commit']
+    git('merge-base','--is-ancestor',static_candidate,worktree_base)
+    assert git('rev-list','--parents','-n','1',worktree_candidate).decode().split()==[
+        worktree_candidate,worktree_base]
+    for path in worktree['baseline']:
+        if path!=manifest_name:
+            assert worktree['baseline'][path]==staged['files'][path],path
+            assert pinned(worktree_base,path,worktree['baseline'][path])==rows[path],path
+    worktree_rows=immutable_source_evidence(ROOT,worktree,git,pinned)
+    git('merge-base','--is-ancestor',worktree_candidate,'HEAD')
+    worktree_before=json.loads(pinned(worktree_base,manifest_name,worktree['baseline'][manifest_name]))
+    for path,pin in worktree['files'].items():
+        if path!=manifest_name:
+            worktree_before['files'][path]={'bytes':pin['bytes'],'sha256':pin['sha256']}
+    assert worktree_before==json.loads(worktree_rows[manifest_name]), 'worktree gate manifest delta'
+    rows.update(worktree_rows)
+    current_pins={**e['files'],**gate['files'],**staged['files'],**static['files'],**worktree['files']}
     target=ROOT/manifest_name
     assert target.is_file() and not target.is_symlink()
     raw=read_live(target)
