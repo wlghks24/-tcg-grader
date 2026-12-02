@@ -150,6 +150,54 @@ class GradingCompanyWatchProtectedPublishV335Tests(unittest.TestCase):
         self.assertIn('GRADING_COMPANY_WORKTREE_REVIEW_PATHS.txt', artifact)
         self.assertIn('GRADING_COMPANY_STAGED_REVIEW.patch', artifact)
 
+    def test_final_index_gate_withholds_errors_and_late_staging(self):
+        import os
+        start = self.source.index('          if git diff --cached --quiet; then')
+        end = self.source.index('\n      - name: Build protected-main candidate branch', start)
+        snippet = '\n'.join(line[10:] for line in self.source[start:end].splitlines())
+        for scenario, expected in (('clean', 0), ('error128', 128), ('error2', 2),
+                                   ('late_grading', 1), ('late_other', 1)):
+            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                subprocess.run(['git', 'init', '-q'], cwd=root, check=True)
+                subprocess.run(['git', 'config', 'user.email', 'ci@example.invalid'], cwd=root, check=True)
+                subprocess.run(['git', 'config', 'user.name', 'CI Test'], cwd=root, check=True)
+                snapshot = root / 'grading_company_updates.json'
+                other = root / 'other.txt'
+                snapshot.write_text('approved\n', encoding='utf-8')
+                other.write_text('approved\n', encoding='utf-8')
+                subprocess.run(['git', 'add', '--', snapshot.name, other.name], cwd=root, check=True)
+                subprocess.run(['git', 'commit', '-qm', 'seed'], cwd=root, check=True)
+                prefix = ''
+                if scenario.startswith('error'):
+                    prefix = 'git() { return ' + scenario[5:] + '; }\n'
+                if scenario.startswith('late'):
+                    target = snapshot if scenario == 'late_grading' else other
+                    target.write_text('unreviewed-private-marker\n', encoding='utf-8')
+                    subprocess.run(['git', 'add', '--', target.name], cwd=root, check=True)
+                before = subprocess.check_output(['git', 'diff', '--cached', '--binary'], cwd=root)
+                output = root / 'outputs'
+                output.touch()
+                result = subprocess.run(['bash', '-euo', 'pipefail', '-c', prefix + snippet],
+                    cwd=root, env=dict(os.environ, GITHUB_OUTPUT=str(output)),
+                    capture_output=True, text=True, check=False)
+                self.assertEqual(expected, result.returncode, result.stderr + result.stdout)
+                self.assertNotIn('changed=true', output.read_text())
+                self.assertEqual(before, subprocess.check_output(['git', 'diff', '--cached', '--binary'], cwd=root))
+                if scenario == 'clean':
+                    self.assertIn('changed=false', output.read_text())
+                elif scenario.startswith('error'):
+                    self.assertEqual('', output.read_text())
+                else:
+                    self.assertIn('status=REVIEW_REQUIRED', output.read_text())
+                    self.assertEqual(target.name + '\n', (root / 'GRADING_COMPANY_STAGED_REVIEW_PATHS.txt').read_text())
+                    self.assertEqual('unreviewed-private-marker\n', target.read_text())
+                    patch_text = (root / 'GRADING_COMPANY_STAGED_REVIEW.patch').read_text()
+                    if scenario == 'late_grading':
+                        self.assertIn('unreviewed-private-marker', patch_text)
+                    else:
+                        self.assertEqual('', patch_text)
+
     def test_all_protected_checks_gate_merge(self):
         checks={
             'Tablet GPT TCG Grader Main Alignment','Repository Integrity Guard','Main SELFREFINE',

@@ -169,8 +169,18 @@ jobs:
             echo 'changed=false' >> "$GITHUB_OUTPUT"
             echo 'reason=no verified grading-company changes' >> "$GITHUB_OUTPUT"
           else
-            echo 'changed=true' >> "$GITHUB_OUTPUT"
-            echo 'reason=official grading-company snapshot changed' >> "$GITHUB_OUTPUT"
+            diff_status=$?
+            if [ "${diff_status}" -ne 1 ]; then
+              echo '::error::Could not compare final staged watcher snapshot' >&2
+              exit "${diff_status}"
+            fi
+            git diff --cached --name-only HEAD -- > GRADING_COMPANY_STAGED_REVIEW_PATHS.txt
+            git diff --cached --binary HEAD -- grading_company_updates.json > GRADING_COMPANY_STAGED_REVIEW.patch
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo 'status=REVIEW_REQUIRED' >> "$GITHUB_OUTPUT"
+            echo 'reason=unexpected staged changes after preflight; evidence retained' >> "$GITHUB_OUTPUT"
+            echo '::error::Unreviewed staged changes after preflight; candidate withheld'
+            exit 1
           fi
 
       - name: Build protected-main candidate branch
