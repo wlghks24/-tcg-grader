@@ -49,6 +49,16 @@ class RegistryCycleSuccessorTests(unittest.TestCase):
                 with self.assertRaises((AssertionError,ValueError)):
                     proof.validate_registry_cycle_successor(prior)
 
+    def test_review_gate_successor_rejects_tampered_workflow_and_test(self):
+        native=Path.read_bytes
+        proof.publish_check_successor_evidence()
+        for name in proof.PUBLISH_REVIEW_GATE_EXPECTED['files']:
+            if name=='integrity_manifest.json': continue
+            with self.subTest(path=name),patch.object(Path,'read_bytes',
+                    lambda p: native(p)+b' unreviewed' if p==proof.ROOT/name else native(p)):
+                with self.assertRaises((AssertionError,ValueError)):
+                    proof.publish_check_successor_evidence()
+
     def test_publication_integration_ancestry_cannot_be_bypassed(self):
         import subprocess
         native=proof.git

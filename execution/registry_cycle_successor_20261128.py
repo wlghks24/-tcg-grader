@@ -17,6 +17,7 @@ SCOPE_LIVE_PINS={**SCOPE_EXPECTED['files'], **DIAGNOSTIC_EXPECTED['files']}
 PUBLISH_CHECK_EXPECTED=json.loads(r'''{"baseline_commit":"d6e1700b2150abb3d657abde8c0dc7472c30a6a6","candidate_commit":"f47a250efc15eabfb9af326469d621fcd63bf376","baseline":{".github/workflows/grading-company-watch.yml":{"blob":"a2fb33cc7c02cc8df4ef3dc638fc26bca1131fed","sha256":"4ff015d1bba90958a3a9f2b5e7f38bdcf03924bf6457a52ac74a6a8d3c8ce5ef","bytes":14842},".github/workflows/tcg-static-data-refresh.yml":{"blob":"7301732d618f736f0ccdb59434d9b82f5864ab21","sha256":"cc405d93e55e1343f951e8fd208d0afd4301b307c20cc87a389416e077a6551f","bytes":24867},"scripts/publish_candidate_pr.sh":{"blob":"15c7290e3ed942eece53fc4e31feb6b6804ee0ca","sha256":"eed93ba71d8c553c75490f94ed88dcc50d2fa5693db7dc9f3352f3b380b4f585","bytes":5036},"test_workflow_publish_safety_v363.py":{"blob":"34a4b22efb9b4e120b95e663754c70fbe3605ebc","sha256":"4bfc423ad835de49fbd8b34b389b8920ade58f55e0d42befbbda381c22b9b86e","bytes":5810},"integrity_manifest.json":{"blob":"abf11153958461c13ed0e7f3728f9ed6827c2f76","sha256":"5be1ccbca98ee935df78a74849d9d39a4f50f839835dacf78c09f240f7814d7c","bytes":326945}},"files":{".github/workflows/grading-company-watch.yml":{"blob":"ef31223c493f6ece27f6e6b2125c7213368cbae1","sha256":"3e3d913f424e3fc58a7a3c3d03d7c5aeaf84ceffbfe44a0dfc5e6b445a0c5369","bytes":14647},".github/workflows/tcg-static-data-refresh.yml":{"blob":"611f209cd1743cafd6723e673d46b694eaad49ea","sha256":"2786fa97d29ed05f723078fc01707b943438835d90d30581d5a85760ee0f1b7e","bytes":24672},"scripts/publish_candidate_pr.sh":{"blob":"c4dc72a514b88b5d4379a00d275ea02258a0a53a","sha256":"6aaa8fedfa40845943f829324cdae505a0b6558220668b755bb1a9fd248f01d1","bytes":4817},"test_workflow_publish_safety_v363.py":{"blob":"46ecddc2bbe9a4a4447bcc1a02ce69de317c4c7b","sha256":"6e930a78f137d10e44e7f41d17766c4fce9b2a59b7e79844f64556084fd1a342","bytes":8146},"scripts/candidate_check_runs.sh":{"blob":"631bf0761d77b29c221508f2a5807ad4d20015b8","sha256":"0fbae2213ab2b563f6f9eac76ebfef46a4a1c9971e3633e38d8814aec77f8487","bytes":1307},"integrity_manifest.json":{"blob":"c4185aedf6812018ca10214e71af75ac4150079c","sha256":"57df90a5f65827c9568f151afe5f37bacd1d6e350ca5005b2f6bf799024b183f","bytes":327097}}}''')
 PUBLISH_CHECK_INTEGRATION=json.loads(r'''{"base":"e8bebc6b9d00eaec377dedb892bbe7be470d9c13","commit":"a69898bfd72a5bfb7f6050a21ae2ed76817156cd","base_manifest":{"blob":"caf5e7de1070127d7585f94e54e3519c3ca689d7","sha256":"c1160bae62eb873ce9bc2aa8d4a709b17544398e0de0a1b267047babaec5102d","bytes":326946},"manifest":{"blob":"8a6e4c8254e94ef929fa7c25296f6a118a277c2b","sha256":"f1cb2f0785afb0ac0a507911d036b1978d02ed92144c1fa62f38509416c1c50e","bytes":327098}}''')
 
+PUBLISH_REVIEW_GATE_EXPECTED=json.loads(r'''{"baseline_commit":"4b8f11fceb8fb695c8c3cea058d4ec7bb4a7f76b","candidate_commit":"9307180f0fa3cd29370079fa3417248e6101cca2","baseline":{".github/workflows/grading-company-watch.yml":{"blob":"ef31223c493f6ece27f6e6b2125c7213368cbae1","sha256":"3e3d913f424e3fc58a7a3c3d03d7c5aeaf84ceffbfe44a0dfc5e6b445a0c5369","bytes":14647},"test_grading_company_watch_protected_publish_v335.py":{"blob":"4c4fabc64b700704538a7dc7a68e1edafcfc961f","sha256":"ff7725e1488ddd762a8942b0f5890dd0042e59fdcba31b237ab6d5bd1bba85ed","bytes":5486},"integrity_manifest.json":{"blob":"0723bf7cb518ae9a6bc1b369744f2138bbf695b6","sha256":"1bfe70ad44a3430ddb1a60a105568f4f04502e1892d9283ce01089cd2982011e","bytes":327098}},"files":{".github/workflows/grading-company-watch.yml":{"blob":"21342feaff7dba238cfd3256c6f2363b6a96f438","sha256":"564cc31f24c5089a9488967c54e807652480cb46b6425eab61b5b531861bec0e","bytes":15732},"test_grading_company_watch_protected_publish_v335.py":{"blob":"761b31983e3677fda7ebbbfcd4453fd80274ff64","sha256":"ca67c56e2f43f499bd5f433e15b8bc47874d014d3027678cd12ea0d712cdb18d","bytes":8231},"integrity_manifest.json":{"blob":"c96b4723e6f582403f8ca98ec6cad67e6c6db519","sha256":"e6a9451c487d12815e3041281c9e9b482bcea148e2453a410991d1eb0f5b406f","bytes":327098}}}''')
 
 @live_request
 def scope_successor_evidence(root, reader, pinning, name, previous_pin, previous_commit):
@@ -99,12 +100,31 @@ def publish_check_successor_evidence():
         merged['files'][path]=entry
     assert before==json.loads(rows[manifest_name]), 'publication source manifest delta'
     assert merged==json.loads(pinned(integrated['commit'],manifest_name,integrated['manifest'])), 'publication integration manifest delta'
+    # Exact successor: collection remains active, but an unreviewed snapshot
+    # is retained as evidence before opening a predictably failing PR.
+    gate=PUBLISH_REVIEW_GATE_EXPECTED
+    gate_base,gate_candidate=gate['baseline_commit'],gate['candidate_commit']
+    git('merge-base','--is-ancestor',integrated['commit'],gate_base)
+    assert git('rev-list','--parents','-n','1',gate_candidate).decode().split()==[
+        gate_candidate,gate_base]
+    workflow='.github/workflows/grading-company-watch.yml'
+    assert gate['baseline'][workflow]==e['files'][workflow]
+    assert pinned(gate_base,workflow,gate['baseline'][workflow])==rows[workflow]
+    gate_rows=immutable_source_evidence(ROOT,gate,git,pinned)
+    git('merge-base','--is-ancestor',gate_candidate,'HEAD')
+    gate_before=json.loads(pinned(gate_base,manifest_name,gate['baseline'][manifest_name]))
+    for path,pin in gate['files'].items():
+        if path!=manifest_name:
+            gate_before['files'][path]={'bytes':pin['bytes'],'sha256':pin['sha256']}
+    assert gate_before==json.loads(gate_rows[manifest_name]), 'review gate manifest delta'
+    rows.update(gate_rows)
+    current_pins={**e['files'],**gate['files']}
     target=ROOT/manifest_name
     assert target.is_file() and not target.is_symlink()
     raw=read_live(target)
     assert raw==git('show','HEAD:'+manifest_name)
     manifest=json.loads(raw)['files']
-    for path,pin in e['files'].items():
+    for path,pin in current_pins.items():
         if path==manifest_name: continue
         target=ROOT/path
         assert target.is_file()
@@ -113,7 +133,7 @@ def publish_check_successor_evidence():
             if part==ROOT: break
         assert read_live(target)==rows[path]==pinned('HEAD',path,pin),path
         assert manifest[path]=={'bytes':pin['bytes'],'sha256':pin['sha256']},path
-    return rows,e['files']
+    return rows,current_pins
 
 
 @head_validation_request(share_objects=True)
