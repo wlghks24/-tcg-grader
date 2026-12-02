@@ -101,6 +101,8 @@ class PurchaseProviderSuccessorTests(unittest.TestCase):
             ('merge-base', '--is-ancestor', proof.TAG_INTEGRATION, 'HEAD'),
             ('rev-list', '--parents', '-n', '1', proof.TAG_INTEGRATION),
             ('diff', '--no-renames', '--name-only', '-z', proof.TAG_INTEGRATION_BASE, proof.TAG_INTEGRATION),
+            ('merge-base', '--is-ancestor', proof.NAVIGATION_FOLLOWUP['candidate_commit'], 'HEAD'),
+            ('rev-list', '--parents', '-n', '1', proof.NAVIGATION_FOLLOWUP['candidate_commit']),
         ):
             def altered(root, *args):
                 if args == edge:
