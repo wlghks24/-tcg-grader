@@ -91,5 +91,30 @@ class PurchaseProviderSuccessorTests(unittest.TestCase):
             self.assertEqual(b'', proof._git(proof.ROOT, 'diff'))
 
 
+    def test_tag_exact_descendant_and_negative_proofs(self):
+        name = 'grading_company_watch.py'
+        digest = proof.EXPECTED['baseline'][name]['sha256']
+        self.assertTrue(proof.validate_boundary_successor(name, digest))
+        original = proof._git
+        for edge in (
+            ('merge-base', '--is-ancestor', proof.TAG_FOLLOWUP['candidate_commit'], 'HEAD'),
+            ('merge-base', '--is-ancestor', proof.TAG_INTEGRATION, 'HEAD'),
+            ('rev-list', '--parents', '-n', '1', proof.TAG_INTEGRATION),
+            ('diff', '--no-renames', '--name-only', '-z', proof.TAG_INTEGRATION_BASE, proof.TAG_INTEGRATION),
+        ):
+            def altered(root, *args):
+                if args == edge:
+                    raise AssertionError('invalid TAG history')
+                return original(root, *args)
+            with self.subTest(edge=edge), patch.object(proof, '_git', side_effect=altered):
+                with self.assertRaises(AssertionError):
+                    proof.validate_boundary_successor(name, digest)
+        original_bytes = Path.read_bytes
+        with patch.object(Path, 'read_bytes', lambda p: original_bytes(p) + b'x'
+                          if p == proof.ROOT / 'test_grading_company_watch_v215.py' else original_bytes(p)):
+            with self.assertRaises(AssertionError):
+                proof.validate_boundary_successor(name, digest)
+
+
 if __name__ == '__main__':
     unittest.main()

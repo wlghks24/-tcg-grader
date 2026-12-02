@@ -129,6 +129,67 @@ class GradingCompanyWatchV215Tests(unittest.TestCase):
         self.assertIn("zero verified services", source["last_error"])
         self.assertFalse(source["verified_official_source"])
 
+    def test_tag_redesigned_pricing_tier_local_fees(self):
+        source = "https://taggrading.com/pages/pricing"
+        text = ("Score & Rank Standard+ 360 Slab View Priority+ Choose your service "
+                "Value $29 .95 / card Grade only Protection $250 / card "
+                "Base $39.95 / card Grade only Protection $500 / card "
+                "Standard $59.95 / card Grade + Score Protection $1000 / card "
+                "Priority $79.95 / card Grade + Score Protection $1500 / card "
+                "Express $149.95 / card Grade + Score Protection $2500 / card "
+                "Premier $299.95 / card Grade + Score Protection $5000 / card "
+                "TAG Slab Stands $19.95 per 10-pack")
+        rows = watch.parse_services("TAG", "US", "USD", text, source)
+        self.assertEqual([29.95, 39.95, 59.95, 79.95, 149.95, 299.95],
+                         [row["fee"] for row in rows])
+        self.assertEqual(["Value", "Base", "Standard", "Priority", "Express", "Premier"],
+                         [row["name"] for row in rows])
+        self.assertTrue(all(row["availability"] == "unknown" for row in rows))
+        grouped = text.replace("$299.95", "$2,999.95")
+        self.assertEqual(2999.95, watch.parse_services("TAG", "US", "USD", grouped, source)[-1]["fee"])
+        for invalid in (text.replace("Base $39.95 / card Grade only", "Base"),
+                        text.replace("Premier $299.95 / card Grade + Score", "Premier"),
+                        text + " Standard $59.95 / card Grade + Score",
+                        text.replace("Value $29 .95 / card", "Value $0 / card"),
+                        text.replace("$29 .95", "$1,,2.95"),
+                        text.replace("$29 .95", "$12,34.95"),
+                        text.replace("$29 .95", "$12,3.95"),
+                        text.replace("Choose your service", "Features")):
+            with self.subTest(invalid=invalid):
+                self.assertEqual([], watch.parse_services("TAG", "US", "USD", invalid, source))
+
+    def test_tag_pricing_shell_never_promotes_accessory_or_coverage(self):
+        source = "https://taggrading.com/pages/pricing"
+        shell = ("Choose your service Standard+ Premium Imaging Priority+ Slab View "
+                 "TAG Slab Stands $19.95 per 10-pack Protection $1000 / card")
+        self.assertEqual([], watch.parse_services("TAG", "US", "USD", shell, source))
+
+    def test_tag_collection_rejects_cross_product_prices(self):
+        source = "https://taggrading.com/collections/grading-services-official"
+        basic = "GRADING | BASIC From $22.00 USD Sold Out "
+        standard = "GRADING | STANDARD From $39.00 USD Sold Out "
+        priority = "GRADING | PRIORITY From $149.00 USD Available "
+        full = basic + standard + priority
+        rows = watch.parse_services("TAG", "US", "USD", full, source)
+        self.assertEqual([22.0, 39.0, 149.0], [r["fee"] for r in rows])
+        self.assertEqual(["paused", "paused", "open"], [r["availability"] for r in rows])
+        spaced = full.replace("Sold Out", "Sold  Out")
+        self.assertEqual("paused", watch.parse_services("TAG", "US", "USD", spaced, source)[0]["availability"])
+        grouped = full.replace("$149.00", "$2,999.95")
+        self.assertEqual(2999.95, watch.parse_services("TAG", "US", "USD", grouped, source)[-1]["fee"])
+        self.assertEqual(rows, watch.parse_services("TAG", "US", "USD", full + basic, source))
+        for partial in (
+                basic + "VA | REGULAR From $19.95 USD Sold Out Invalid Password",
+                "Basic Standard Priority " + basic + "VA | REGULAR From $19.95 USD",
+                basic + "GRADING | STANDARD " + priority,
+                basic + standard + "GRADING | PRIORITY From $149.00 EUR Available",
+                full + "GRADING | BASIC From $99.00 USD Sold Out",
+                full.replace("$39.00", "$0.00"),
+                full.replace("$22.00", "$12,34.00"),
+                full.replace("$22.00", "$0001,234.00")):
+            with self.subTest(partial=partial):
+                self.assertEqual([], watch.parse_services("TAG", "US", "USD", partial, source))
+
     def test_initial_baseline_does_not_claim_every_current_service_changed(self):
         specs = ({"id": "psa-jp-pricing", "kind": "pricing", "market": "JP", "currency": "JPY",
                   "url": "https://www.psacard.com/ja-JP/services/tradingcardgrading/grading"},)
