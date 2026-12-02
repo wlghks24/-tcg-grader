@@ -72,6 +72,48 @@ class GradingCompanyWatchProtectedPublishV335Tests(unittest.TestCase):
             self.assertEqual('unreviewed collection evidence\n', record.read_text(encoding='utf-8'))
             status = subprocess.check_output(['git', 'status', '--short'], cwd=root, text=True)
             self.assertIn(' M tracked.txt', status)
+    def test_unreviewed_snapshot_is_retained_and_never_reaches_candidate(self):
+        import os
+        start = self.source.index('          if git diff --quiet HEAD -- grading_company_updates.json; then')
+        end = self.source.index('          git add -- grading_company_updates.json', start)
+        snippet = '\n'.join(line[10:] for line in self.source[start:end].splitlines())
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(['git', 'init', '-q'], cwd=root, check=True)
+            subprocess.run(['git', 'config', 'user.email', 'ci@example.invalid'], cwd=root, check=True)
+            subprocess.run(['git', 'config', 'user.name', 'CI Test'], cwd=root, check=True)
+            snapshot = root / 'grading_company_updates.json'
+            snapshot.write_text('{"approved":true}\n', encoding='utf-8')
+            subprocess.run(['git', 'add', '--', snapshot.name], cwd=root, check=True)
+            subprocess.run(['git', 'commit', '-qm', 'seed'], cwd=root, check=True)
+            output = root / 'outputs'
+            env = dict(os.environ, GITHUB_OUTPUT=str(output))
+            def run():
+                return subprocess.run(['bash', '-euo', 'pipefail', '-c',
+                    snippet + '\nprintf "candidate-stage-reached\\n"'],
+                    cwd=root, env=env, capture_output=True, text=True, check=False)
+            clean = run()
+            self.assertEqual(0, clean.returncode, clean.stderr)
+            self.assertIn('candidate-stage-reached', clean.stdout)
+            for staged in (False, True):
+                snapshot.write_text('{"unreviewed":true}\n', encoding='utf-8')
+                if staged:
+                    subprocess.run(['git', 'add', '--', snapshot.name], cwd=root, check=True)
+                result = run()
+                self.assertEqual(1, result.returncode, result.stderr)
+                self.assertNotIn('candidate-stage-reached', result.stdout)
+                self.assertIn('status=REVIEW_REQUIRED', output.read_text(encoding='utf-8'))
+                self.assertEqual('{"unreviewed":true}\n', snapshot.read_text(encoding='utf-8'))
+            # Git comparison errors must never authorize a candidate.
+            broken = subprocess.run(['bash', '-euo', 'pipefail', '-c',
+                'git() { return 128; }\n' + snippet], cwd=root, env=env,
+                capture_output=True, text=True, check=False)
+            self.assertEqual(128, broken.returncode)
+        artifact = self.source.split('      - name: Upload provider RCA diagnostics', 1)[1]
+        self.assertIn('if: always()', artifact)
+        self.assertIn('grading_company_updates.json', artifact)
+        self.assertIn('if-no-files-found: error', artifact)
+
     def test_all_protected_checks_gate_merge(self):
         checks={
             'Tablet GPT TCG Grader Main Alignment','Repository Integrity Guard','Main SELFREFINE',

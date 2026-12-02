@@ -113,6 +113,23 @@ jobs:
             echo 'reason=main advanced during collection; discard stale snapshot' >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # The historic V565/V1040 static-snapshot proof accepts only an
+          # explicitly reviewed successor. A new collection alone is not that
+          # proof. Retain the complete evidence and withhold automatic PRs.
+          if git diff --quiet HEAD -- grading_company_updates.json; then
+            :
+          else
+            diff_status=$?
+            if [ "${diff_status}" -ne 1 ]; then
+              echo '::error::Could not compare grading snapshot with exact main'
+              exit "${diff_status}"
+            fi
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo 'status=REVIEW_REQUIRED' >> "$GITHUB_OUTPUT"
+            echo 'reason=new grading snapshot needs exact reviewed successor; evidence retained' >> "$GITHUB_OUTPUT"
+            echo '::error title=Grading snapshot review required::Collected data retained as artifact; no publication PR or merge attempted.'
+            exit 1
+          fi
           git add -- grading_company_updates.json
           if git diff --cached --quiet; then
             echo 'changed=false' >> "$GITHUB_OUTPUT"
@@ -273,8 +290,10 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: grading-company-health-diagnostics
-          path: GRADING_COMPANY_HEALTH_DIAGNOSTICS.json
-          if-no-files-found: warn
+          path: |
+            GRADING_COMPANY_HEALTH_DIAGNOSTICS.json
+            grading_company_updates.json
+          if-no-files-found: error
           retention-days: 30
 
       - name: Write watcher summary
@@ -291,6 +310,7 @@ jobs:
             echo '- failure policy: preserve last-good structured facts; expose degraded source health'
             echo '- publish policy: protected main via candidate branch + PR + seven required checks; no direct main push'
             echo "- snapshot changed: ${{ steps.stage.outputs.changed || 'not-reached' }}"
+            echo "- stage status: ${{ steps.stage.outputs.status || 'not-reached' }}"
             echo "- stage reason: ${{ steps.stage.outputs.reason || 'not-reached' }}"
             echo "- candidate: ${{ steps.candidate.outputs.reason || 'not-created' }}"
             echo "- promotion: ${{ steps.promote.outputs.status || 'not-run' }}"
