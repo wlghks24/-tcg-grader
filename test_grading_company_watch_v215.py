@@ -83,6 +83,20 @@ class GradingCompanyWatchV215Tests(unittest.TestCase):
                 self.assertEqual([genuine], [r["title"] for r in rows])
                 self.assertTrue(rows[0]["verified_official_source"])
 
+    def test_known_legacy_menu_rows_never_become_announcements(self):
+        for company, host, path, title in watch._NAVIGATION_ANNOUNCEMENTS:
+            with self.subTest(company=company, path=path, title=title):
+                self.assertTrue(watch._is_navigation_announcement(
+                    company, title, 'https://' + host + path))
+                self.assertFalse(watch._is_navigation_announcement(
+                    company, title + ' 2026/12/02', 'https://' + host + path))
+        for company, title, url in (
+                ('CGC', 'New grading scale announced 2026/12/02',
+                 'https://www.cgccards.com/card-grading/grading-scale/'),
+                ('TAG', 'LIMITED REOPENING IS HERE', 'https://taggrading.com/pages/submit'),
+                ('BRG', '12월 등급 접수 이벤트', 'https://break.co.kr/notice')):
+            self.assertFalse(watch._is_navigation_announcement(company, title, url))
+
     def test_degraded_fetch_preserves_real_notice_without_new_change(self):
         spec = {"id": "tag-home", "kind": "news", "market": "GLOBAL",
                 "currency": "USD", "url": "https://taggrading.com/"}

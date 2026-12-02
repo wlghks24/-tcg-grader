@@ -37,10 +37,28 @@ class ReviewedStaticSnapshotV565(unittest.TestCase):
                          frozenset(scope.V545_STATIC_BLOBS))
         new_file = scope.ROOT / scope.V565_GRADING_PATH
         raw = new_file.read_bytes()
-        self.assertEqual(hashlib.sha256(raw).hexdigest(), scope.V565_GRADING_SHA256)
+        original = subprocess.check_output(
+            ["git", "show", f"{scope.V565_GRADING_CANDIDATE}:{scope.V565_GRADING_PATH}"],
+            cwd=scope.ROOT,
+        )
+        self.assertEqual(hashlib.sha256(original).hexdigest(), scope.V565_GRADING_SHA256)
+        from execution.purchase_provider_successor_20261128 import (
+            MENU_CLEANUP_FOLLOWUP, validate_grading_menu_cleanup,
+        )
+        pin = MENU_CLEANUP_FOLLOWUP["files"][scope.V565_GRADING_PATH]
+        self.assertEqual(pin["blob"], validate_grading_menu_cleanup(repo=scope.ROOT))
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), pin["sha256"])
         manifest = json.loads((scope.ROOT / "integrity_manifest.json").read_text())
         self.assertEqual(manifest["files"][scope.V565_GRADING_PATH]["sha256"],
-                         scope.V565_GRADING_SHA256)
+                         pin["sha256"])
+        previous, current = json.loads(original), json.loads(raw)
+        self.assertEqual(42, len(previous["announcements"]))
+        self.assertEqual(1, len(current["announcements"]))
+        self.assertEqual(previous["history"], current["history"])
+        self.assertEqual(previous["checked_at"], current["checked_at"])
+        for source in current["sources"]:
+            self.assertEqual(previous["sources"][source]["services"],
+                             current["sources"][source]["services"])
         self.assertEqual(manifest["files"][scope.V565_GRADING_PATH]["bytes"], len(raw))
         self.assertEqual(
             subprocess.check_output(
@@ -50,6 +68,16 @@ class ReviewedStaticSnapshotV565(unittest.TestCase):
             ).splitlines(),
             ["grading_company_updates.json", "integrity_manifest.json"],
         )
+
+    def test_menu_cleanup_live_tamper_cannot_authorize_snapshot(self):
+        from execution.purchase_provider_successor_20261128 import validate_grading_menu_cleanup
+        native = Path.read_bytes
+        target = scope.ROOT / scope.V565_GRADING_PATH
+        validate_grading_menu_cleanup(repo=scope.ROOT)
+        with mock.patch.object(Path, "read_bytes",
+                lambda path: native(path) + b" " if path == target else native(path)):
+            with self.assertRaises(AssertionError):
+                validate_grading_menu_cleanup(repo=scope.ROOT)
 
     def test_unapproved_future_byte_change_fails_closed(self):
         with tempfile.TemporaryDirectory() as folder:
