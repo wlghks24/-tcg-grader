@@ -4592,8 +4592,8 @@
       "bytes": 55250
     },
     "grading_company_watch.py": {
-      "sha256": "d09810e17c846699b335257b981c71684d42f5629f0ec37ff516c91d74626512",
-      "bytes": 26728
+      "sha256": "c04056d3a1db9d8a277879ce3a055d17a2db5837c0e2c161676e3d1a31840d96",
+      "bytes": 28114
     },
     "grading_company_watch_resilient.py": {
       "sha256": "8deea8d4fb3694b939369a711aa78199581ca061f6517d5ee5ec5d2d95d06a35",
@@ -6080,8 +6080,8 @@
       "bytes": 14687
     },
     "test_grading_company_watch_v215.py": {
-      "sha256": "64e9f652f6b156ec1be157fec3f518ed79a3d0e1a3ab7b98ae9f962a14941094",
-      "bytes": 12788
+      "sha256": "4aa430697b358e9a3e4a1908238383c836a8398867e46df4e3dd81e0eb65cfd6",
+      "bytes": 14092
     },
     "test_grading_costs_live.py": {
       "sha256": "73a736eecfe7cac959e13de52553724a540061cc1d17fa0532eed8421d3c97c0",

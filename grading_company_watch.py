@@ -286,7 +286,36 @@ def _tag_primary_services(text: str, source: str) -> list[dict]:
     return rows
 
 
+def _tag_collection_services(text: str, source: str) -> list[dict]:
+    """Parse only explicit legacy grading-product prices, not other products."""
+    pattern = re.compile(
+        r"\bGRADING\s*\|\s*(Basic|Standard|Express|Priority|Walk\s*through)"
+        r"\s+From\s+\$\s*([0-9]+(?:,[0-9]{3})*)(?:\.([0-9]{2}))?"
+        r"\s+USD\b(?:\s+(Sold\s+Out|Available))?", re.I)
+    rows = {}
+    for m in pattern.finditer(text):
+        name = re.sub(r"\s+", "", m.group(1)).title()
+        fee = float(m.group(2).replace(",", "") + "." + (m.group(3) or "00"))
+        status = (m.group(4) or "").lower()
+        if not 5 <= fee <= 50000:
+            return []
+        row = {
+            "name": name, "observed_label": name, "currency": "USD", "fee": fee,
+            "availability": "paused" if status == "sold out" else "open" if status == "available" else "unknown",
+            "source": source, "verified_official_source": True,
+            "parser_version": PARSER_VERSION,
+        }
+        if name in rows and rows[name] != row:
+            return []
+        rows[name] = row
+    if not {"Basic", "Standard", "Priority"}.issubset(rows):
+        return []
+    return list(rows.values())
+
+
 def parse_services(company: str, market: str, currency: str, text: str, source: str) -> list[dict]:
+    if (company, market, currency) == ("TAG", "US", "USD") and source == "https://taggrading.com/collections/grading-services-official":
+        return _tag_collection_services(text, source)
     if (company, market, currency) == ("TAG", "US", "USD") and source == "https://taggrading.com/pages/pricing":
         # The redesigned pricing funnel needs tier-local evidence, not generic windows.
         return _tag_primary_services(text, source)

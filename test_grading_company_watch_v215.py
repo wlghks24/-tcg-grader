@@ -159,6 +159,26 @@ class GradingCompanyWatchV215Tests(unittest.TestCase):
                  "TAG Slab Stands $19.95 per 10-pack Protection $1000 / card")
         self.assertEqual([], watch.parse_services("TAG", "US", "USD", shell, source))
 
+    def test_tag_collection_rejects_cross_product_prices(self):
+        source = "https://taggrading.com/collections/grading-services-official"
+        basic = "GRADING | BASIC From $22.00 USD Sold Out "
+        standard = "GRADING | STANDARD From $39.00 USD Sold Out "
+        priority = "GRADING | PRIORITY From $149.00 USD Available "
+        full = basic + standard + priority
+        rows = watch.parse_services("TAG", "US", "USD", full, source)
+        self.assertEqual([22.0, 39.0, 149.0], [r["fee"] for r in rows])
+        self.assertEqual(["paused", "paused", "open"], [r["availability"] for r in rows])
+        self.assertEqual(rows, watch.parse_services("TAG", "US", "USD", full + basic, source))
+        for partial in (
+                basic + "VA | REGULAR From $19.95 USD Sold Out Invalid Password",
+                "Basic Standard Priority " + basic + "VA | REGULAR From $19.95 USD",
+                basic + "GRADING | STANDARD " + priority,
+                basic + standard + "GRADING | PRIORITY From $149.00 EUR Available",
+                full + "GRADING | BASIC From $99.00 USD Sold Out",
+                full.replace("$39.00", "$0.00")):
+            with self.subTest(partial=partial):
+                self.assertEqual([], watch.parse_services("TAG", "US", "USD", partial, source))
+
     def test_initial_baseline_does_not_claim_every_current_service_changed(self):
         specs = ({"id": "psa-jp-pricing", "kind": "pricing", "market": "JP", "currency": "JPY",
                   "url": "https://www.psacard.com/ja-JP/services/tradingcardgrading/grading"},)
