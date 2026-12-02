@@ -73,15 +73,14 @@ required_checks=(
   'Android Updater Guard'
 )
 
+source scripts/candidate_check_runs.sh
 deadline=$((SECONDS + 900))
 while (( SECONDS < deadline )); do
-  checks="$(gh api -H 'Accept: application/vnd.github+json' \
-    "repos/${GITHUB_REPOSITORY}/commits/${candidate_sha}/check-runs?per_page=100")"
+  checks="$(candidate_check_runs "${GITHUB_REPOSITORY}" "${candidate_sha}")"
   pending=0
   failed=0
   for name in "${required_checks[@]}"; do
-    state="$(printf '%s' "${checks}" | jq -r --arg name "${name}" \
-      '[.check_runs[] | select(.name == $name)] | sort_by(.started_at // "") | last | if . == null then "missing" elif .status != "completed" then .status else (.conclusion // "unknown") end')"
+    state="$(printf '%s' "${checks}" | candidate_check_state "${name}")"
     printf '%s: %s\n' "${name}" "${state}"
     case "${state}" in
       success) ;;
