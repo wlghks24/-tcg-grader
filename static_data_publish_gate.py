@@ -167,7 +167,7 @@ def audit_topic_contract(promo: dict, social: dict) -> list[dict]:
     return findings
 
 
-def first_invalid_public_row(filename: str, payload: Any) -> dict:
+def first_invalid_public_row(filename: str, payload: Any, *, root: Path | None = None) -> dict:
     """Locate the first rejected row without weakening the publish gate.
 
     Only a bounded display name, row number, and error class are reported.
@@ -175,6 +175,7 @@ def first_invalid_public_row(filename: str, payload: Any) -> dict:
     """
     if not isinstance(payload, dict):
         return {}
+    validation_root = ROOT if root is None else root
 
     def label(row: Any, *, promo: bool) -> str:
         if not isinstance(row, dict):
@@ -188,9 +189,10 @@ def first_invalid_public_row(filename: str, payload: Any) -> dict:
         archive = payload.get("archive_items", [])
         if not isinstance(rows, list) or not isinstance(archive, list):
             return {}
+        scope = update_promo_events.current_validation_scope(validation_root)
         for index, row in enumerate([*rows, *archive], start=1):
             try:
-                eligible = update_promo_events.valid(row)
+                eligible = update_promo_events.valid(row, scope=scope)
             except (TypeError, ValueError, AttributeError):
                 eligible = False
             if not eligible:
@@ -202,9 +204,10 @@ def first_invalid_public_row(filename: str, payload: Any) -> dict:
         rows = payload.get("sources", [])
         if not isinstance(rows, list):
             return {}
+        allowed_games = update_purchase_sources.current_validation_games(validation_root)
         for index, row in enumerate(rows, start=1):
             try:
-                update_purchase_sources.normalize_source(row)
+                update_purchase_sources.normalize_source(row, allowed_games=allowed_games)
             except (TypeError, ValueError) as exc:
                 return {"invalid_record_index": index,
                         "invalid_record_name": label(row, promo=False),
@@ -223,11 +226,11 @@ def verify(root: Path = ROOT, *, now: dt.datetime | None = None,
         payload = None
         try:
             payload = _load(path)
-            auto_update_all.validate_json(filename, payload)
+            auto_update_all.validate_json(filename, payload, root=root)
         except (OSError, ValueError, TypeError) as exc:
             finding = {"severity": "critical", "code": "INVALID_PUBLIC_OUTPUT",
                        "target": filename, "error": f"{type(exc).__name__}: {exc}"}
-            finding.update(first_invalid_public_row(filename, payload))
+            finding.update(first_invalid_public_row(filename, payload, root=root))
             findings.append(finding)
 
     for filename in AUX_OUTPUTS:

@@ -41,6 +41,51 @@ class ScopeValidationPerformanceV1002Tests(unittest.TestCase):
         self.assertEqual(1, checked.call_count)
         self.assertCountEqual([ROOT / name for name in REVIEWED], live_reads)
 
+    def test_registry_scope_reads_once_per_request_and_rechecks_next_request(self):
+        from execution import registry_cycle_successor_20261128 as registry
+        from execution.event_validation_reads_20261123 import live_request
+        name = "static_data_publish_gate.py"
+        transition = registry.DIAGNOSTIC_EXPECTED
+        pin = transition["baseline"][name]
+        # Use the historical V1001 predecessor, as the production delegate
+        # does. The diagnostic transition's own base is already AFTER the
+        # first scope transition and must not be passed as the predecessor.
+        row = proof.EXPECTED["reviewed_files"][name]
+        self.assertEqual(pin, {"blob": row["candidate_git_blob"],
+                              "bytes": row["candidate_bytes"],
+                              "sha256": row["candidate_sha256"]})
+        with self.assertRaises(subprocess.CalledProcessError):
+            registry.scope_successor_evidence(ROOT, registry.git, registry.pinned,
+                name, pin, transition["baseline_commit"])
+        real_read = Path.read_bytes
+        counts = {}
+        paths = {ROOT / path for path in registry.SCOPE_LIVE_PINS
+                 if path != "integrity_manifest.json"}
+
+        def observed(path):
+            if path in paths:
+                counts[path] = counts.get(path, 0) + 1
+            return real_read(path)
+
+        @live_request
+        def check_twice():
+            for _ in range(2):
+                registry.scope_successor_evidence(ROOT, registry.git, registry.pinned,
+                    name, pin, CANDIDATE)
+
+        with patch.object(Path, "read_bytes", observed):
+            check_twice()
+            self.assertEqual({path: 1 for path in paths}, counts)
+            check_twice()
+            self.assertEqual({path: 2 for path in paths}, counts)
+
+        for path in paths:
+            with self.subTest(path=path), patch.object(
+                    Path, "read_bytes", lambda target: real_read(target) + b"unreviewed"
+                    if target == path else real_read(target)):
+                with self.assertRaises(AssertionError):
+                    check_twice()
+
     def test_mixed_scope_retains_earlier_changes_and_unknown_paths(self):
         self.assertEqual(["index.html"], earlier_paths(EARLIER_UI))
         visible = ["unknown.js", *REVIEWED]

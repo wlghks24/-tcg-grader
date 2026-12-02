@@ -130,10 +130,42 @@ class EventsCollectionSuccessorTests(unittest.TestCase):
         with patch.object(proof, 'git', absent_ancestor), self.assertRaises(subprocess.CalledProcessError):
             self.run_proof('update_promo_events.py')
 
+    def test_scope_successor_rejects_dirty_live_diagnostic_and_wrong_parent(self):
+        from execution import registry_cycle_successor_20261128 as scope
+        import subprocess
+        name = 'update_promo_events.py'
+        self.assertTrue(self.run_proof(name))
+        original_read = Path.read_bytes
+        for path in ('static_data_publish_gate.py', 'execution/tests/test_registry_validation_scope_20261202.py'):
+            with self.subTest(path=path), patch.object(
+                    Path, 'read_bytes', lambda p: original_read(p) + b'x'
+                    if p == proof.ROOT / path else original_read(p)):
+                with self.assertRaises(AssertionError):
+                    self.run_proof(name)
+        original_git = proof.git
+        for transition in (scope.SCOPE_EXPECTED, scope.DIAGNOSTIC_EXPECTED):
+            candidate = transition['candidate_commit']
+            def bad_parent(*args):
+                if args == ('rev-list', '--parents', '-n', '1', candidate):
+                    return b'wrong parent\n'
+                return original_git(*args)
+            with self.subTest(candidate=candidate), patch.object(proof, 'git', bad_parent):
+                with self.assertRaises(AssertionError):
+                    self.run_proof(name)
+            def missing_ancestor(*args):
+                if args == ('merge-base', '--is-ancestor', candidate, 'HEAD'):
+                    raise subprocess.CalledProcessError(1, ['git', *args])
+                return original_git(*args)
+            with patch.object(proof, 'git', missing_ancestor):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    self.run_proof(name)
+
 
 def load_tests(loader, tests, pattern):
     # The existing root test_grading_self_learning loader already loads this
     # module. Keep the new regression in that exact CI route, not a new shard.
     tests.addTests(loader.loadTestsFromName(
         "execution.tests.test_event_repartition_recovery_20261202"))
+    tests.addTests(loader.loadTestsFromName(
+        "execution.tests.test_registry_validation_scope_20261202"))
     return tests

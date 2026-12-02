@@ -53,11 +53,12 @@ ALLOWED = {
     "id.portal-pokemon.com", "pokemongo.com", "www.pokemongo.com",
 }
 
-def _registry_official_hosts() -> set[str]:
-    try:
-        registry = tcg_game_registry.load_registry(ROOT)
-    except (OSError, ValueError, TypeError, json.JSONDecodeError):
-        return set()
+def _registry_official_hosts(registry=None) -> set[str]:
+    if registry is None:
+        try:
+            registry = tcg_game_registry.load_registry(ROOT)
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            return set()
     hosts: set[str] = set()
     for row in registry.get("games", []):
         if not isinstance(row, dict):
@@ -70,6 +71,7 @@ def _registry_official_hosts() -> set[str]:
         hosts.add(host[4:] if host.startswith("www.") else "www." + host)
     return hosts
 
+_CORE_ALLOWED = frozenset(ALLOWED)
 ALLOWED.update(_registry_official_hosts())
 OFFICIAL_SOCIAL_HOSTS = {"x.com", "www.x.com"}
 OFFICIAL_SOCIAL_POSTS = {("smg_comic", "2081560207646441942")}
@@ -114,17 +116,19 @@ REGIONS = CORE_REGIONS
 EVENT_REGIONS = CORE_REGIONS + ("ASIA",)
 EVENT_SCOPE_PAIRS = tuple((game, region) for game in GAMES for region in CORE_REGIONS) + (("포켓몬 카드", "ASIA"),)
 
-def _registry_event_config():
+def _registry_event_config(registry=None, allowed=None):
     """Return safe official discovery roots for non-core registry games.
 
     A multi-region publisher root is recorded as GLOBAL instead of duplicating
     one page into several country buckets. Only direct official HTTPS roots from
     the reviewed registry are added.
     """
-    try:
-        registry = tcg_game_registry.load_registry(ROOT)
-    except (OSError, ValueError, TypeError, json.JSONDecodeError):
-        return (), (), ()
+    if registry is None:
+        try:
+            registry = tcg_game_registry.load_registry(ROOT)
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            return (), (), ()
+    allowed = ALLOWED if allowed is None else allowed
     indexes = []
     games = []
     regions = []
@@ -142,7 +146,7 @@ def _registry_event_config():
         source = str(row.get("official_source") or "").strip()
         parsed = urllib.parse.urlsplit(source)
         host = (parsed.hostname or "").lower()
-        if not game or parsed.scheme != "https" or host not in ALLOWED:
+        if not game or parsed.scheme != "https" or host not in allowed:
             continue
         # Event discovery starts from the official site root, not a products-only
         # URL, so navigation links can expose event/tournament/promo pages.
@@ -158,6 +162,23 @@ def _registry_event_config():
         games.append(game)
         regions.append(region)
     return tuple(indexes), tuple(games), tuple(regions)
+
+_CORE_EVENT_GAMES = GAMES
+_CORE_EVENT_REGIONS = EVENT_REGIONS
+
+
+def current_validation_scope(root: Path = ROOT):
+    """Read one current registry for a batch; never mutate collector globals."""
+    try:
+        registry = tcg_game_registry.load_registry(root)
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        registry = {}
+    hosts = _CORE_ALLOWED | _registry_official_hosts(registry)
+    _, games, regions = _registry_event_config(registry, hosts)
+    return (frozenset((*_CORE_EVENT_GAMES, *games)),
+            frozenset((*_CORE_EVENT_REGIONS, *regions)),
+            frozenset(hosts | OFFICIAL_SOCIAL_HOSTS))
+
 
 _REGISTRY_INDEXES, _REGISTRY_GAMES, _REGISTRY_REGIONS = _registry_event_config()
 INDEXES = tuple(dict.fromkeys((*INDEXES, *_REGISTRY_INDEXES)))
@@ -470,8 +491,8 @@ def classify_information_category(text: str) -> str:
     return "event"
 
 
-def approved_url(url: str) -> str:
-    value = validate_public_https_url(url, FETCH_ALLOWED)
+def approved_url(url: str, *, allowed_hosts=None) -> str:
+    value = validate_public_https_url(url, FETCH_ALLOWED if allowed_hosts is None else allowed_hosts)
     parsed = urllib.parse.urlsplit(value)
     host = (parsed.hostname or "").lower()
     if host in OFFICIAL_SOCIAL_HOSTS:
@@ -962,20 +983,21 @@ def purge_expired(items: list[dict], today: dt.date | None = None) -> tuple[list
     return partition_event_lifecycle(items, today)
 
 
-def valid(item: dict) -> bool:
+def valid(item: dict, *, scope=None) -> bool:
     required = ("game", "region", "name_ko", "start_date", "end_date", "reward", "condition", "source")
     if not isinstance(item, dict) or not all(item.get(key) for key in required):
         return False
-    if item.get("region") not in EVENT_REGIONS or item.get("game") not in GAMES:
+    games, regions, hosts = (GAMES, EVENT_REGIONS, None) if scope is None else scope
+    if item.get("region") not in regions or item.get("game") not in games:
         return False
     if item.get("category", "promo") not in EVENT_CATEGORIES:
         return False
     if item.get("source_grade", "official") != "official":
         return False
     try:
-        approved_url(item["source"])
+        approved_url(item["source"], allowed_hosts=hosts)
         if item.get("verification_source"):
-            approved_url(item["verification_source"])
+            approved_url(item["verification_source"], allowed_hosts=hosts)
         start = dt.date.fromisoformat(item["start_date"])
         end = dt.date.fromisoformat(item["end_date"])
         claim = _parse_date(item.get("claim_deadline"))

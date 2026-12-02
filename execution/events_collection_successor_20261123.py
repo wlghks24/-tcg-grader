@@ -141,11 +141,14 @@ def _validate_promo_date_successor(previous, current):
         successor['candidate_commit'], successor['baseline_commit']]
     recovered = immutable_source_evidence(ROOT, successor, git, pinned)
     git('merge-base', '--is-ancestor', successor['candidate_commit'], 'HEAD')
-    for path in (name, 'execution/tests/test_event_repartition_recovery_20261202.py'):
-        target = ROOT / path
-        assert target.is_file() and not target.is_symlink()
-        assert pinned('HEAD', path, successor['files'][path]) == recovered[path] == read_live(target)
-    assert current == recovered[name]
+    path = 'execution/tests/test_event_repartition_recovery_20261202.py'
+    target = ROOT / path
+    assert target.is_file() and not target.is_symlink()
+    assert pinned('HEAD', path, successor['files'][path]) == recovered[path] == read_live(target)
+    from execution.registry_cycle_successor_20261128 import scope_successor_evidence
+    latest, _ = scope_successor_evidence(
+        ROOT, git, pinned, name, successor['files'][name], successor['candidate_commit'])
+    assert current == latest
     return True
 
 
@@ -188,6 +191,8 @@ def reviewed_promo_date_paths(paths, *, source, reader, current):
     manifest = json.loads(manifest_raw)['files']
     current_pins = dict(e['files'])
     current_pins.update(EVENT_REPARTITION_EXPECTED['files'])
+    from execution.registry_cycle_successor_20261128 import SCOPE_LIVE_PINS
+    current_pins[name] = SCOPE_LIVE_PINS[name]
     for path in (name, 'execution/tests/test_promo_event_date_ranges_v1040.py',
                  'execution/tests/test_event_repartition_recovery_20261202.py'):
         reviewed = current_pins[path]
