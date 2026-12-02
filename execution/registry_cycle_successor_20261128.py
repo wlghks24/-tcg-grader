@@ -16,12 +16,15 @@ SCOPE_LIVE_PINS={**SCOPE_EXPECTED['files'], **DIAGNOSTIC_EXPECTED['files']}
 
 def scope_successor_evidence(root, reader, pinning, name, previous_pin, previous_commit):
     """Verify exact ancestry, both manifest deltas and current tracked/live bytes."""
-    assert root == ROOT and name in SCOPE_EXPECTED['baseline']
-    assert name != 'integrity_manifest.json'
-    assert previous_pin == SCOPE_EXPECTED['baseline'][name], name
+    assert root == ROOT
+    assert name in ('auto_update_all.py', 'update_promo_events.py',
+                    'update_purchase_sources.py', 'static_data_publish_gate.py')
+    transition = SCOPE_EXPECTED if name in SCOPE_EXPECTED['baseline'] else DIAGNOSTIC_EXPECTED
+    assert previous_pin == transition['baseline'][name], name
     reader('merge-base','--is-ancestor',previous_commit,SCOPE_EXPECTED['baseline_commit'])
-    assert pinning(previous_commit,name,previous_pin) == pinning(
-        SCOPE_EXPECTED['baseline_commit'],name,previous_pin)
+    historical = pinning(previous_commit,name,previous_pin)
+    assert historical == pinning(SCOPE_EXPECTED['baseline_commit'],name,previous_pin)
+    assert historical == pinning(transition['baseline_commit'],name,previous_pin)
     combined={}
     for proof in (SCOPE_EXPECTED, DIAGNOSTIC_EXPECTED):
         base,candidate=proof['baseline_commit'],proof['candidate_commit']
@@ -52,9 +55,10 @@ def scope_successor_evidence(root, reader, pinning, name, previous_pin, previous
 
 
 def git(*args): return read(ROOT,*args)
-def pinned(ref,name,pin):
-    assert git('ls-tree','-z',ref,'--',name)==('100644 blob '+pin['blob']+'\t'+name+'\0').encode(),name
-    raw=git('show',ref+':'+name)
+def pinned(ref,name,pin, *, reader=None):
+    reader = git if reader is None else reader
+    assert reader('ls-tree','-z',ref,'--',name)==('100644 blob '+pin['blob']+'\t'+name+'\0').encode(),name
+    raw=reader('show',ref+':'+name)
     assert len(raw)==pin['bytes'] and hashlib.sha256(raw).hexdigest()==pin['sha256'],name
     return raw
 @head_validation_request(share_objects=True)
