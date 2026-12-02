@@ -104,3 +104,36 @@ class EventsCollectionSuccessorTests(unittest.TestCase):
             proof.reviewed_promo_date_paths(
                 [name], source='0389a135840e8ecb168716e11d81554f03a12d66',
                 reader=proof.git, current=dirty)
+
+    def test_repartition_successor_rejects_mutated_regression_and_history(self):
+        import subprocess
+        name = 'execution/tests/test_event_repartition_recovery_20261202.py'
+        self.assertTrue(self.run_proof('update_promo_events.py'))
+        original_read = Path.read_bytes
+        def changed(path):
+            raw = original_read(path)
+            return raw+b'x' if path == proof.ROOT/name else raw
+        with patch.object(Path, 'read_bytes', changed), self.assertRaises(AssertionError):
+            self.run_proof('update_promo_events.py')
+        original_git = proof.git
+        successor = proof.EVENT_REPARTITION_EXPECTED
+        def wrong_parent(*args):
+            if args == ('rev-list', '--parents', '-n', '1', successor['candidate_commit']):
+                return b'wrong parent\n'
+            return original_git(*args)
+        with patch.object(proof, 'git', wrong_parent), self.assertRaises(AssertionError):
+            self.run_proof('update_promo_events.py')
+        def absent_ancestor(*args):
+            if args == ('merge-base', '--is-ancestor', successor['candidate_commit'], 'HEAD'):
+                raise subprocess.CalledProcessError(1, ['git', *args])
+            return original_git(*args)
+        with patch.object(proof, 'git', absent_ancestor), self.assertRaises(subprocess.CalledProcessError):
+            self.run_proof('update_promo_events.py')
+
+
+def load_tests(loader, tests, pattern):
+    # The existing root test_grading_self_learning loader already loads this
+    # module. Keep the new regression in that exact CI route, not a new shard.
+    tests.addTests(loader.loadTestsFromName(
+        "execution.tests.test_event_repartition_recovery_20261202"))
+    return tests

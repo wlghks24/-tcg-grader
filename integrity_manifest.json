@@ -3776,8 +3776,8 @@
       "bytes": 3055
     },
     "execution/tests/test_events_collection_successor_20261123.py": {
-      "sha256": "2118cd0eeae5253417ed37d765fe579d63762bb54c0f92c628d6fbdc7920074f",
-      "bytes": 5487
+      "sha256": "ccbdb0892bfe9eb8383cc8651b397d20238f45571e2e3a010718a5e5c928d034",
+      "bytes": 7216
     },
     "execution/tests/test_external_navigation_bindings.py": {
       "sha256": "8d228f071817432317f0c42a29395bba8d65b19289914fb60b09ddf4c87d5e42",
