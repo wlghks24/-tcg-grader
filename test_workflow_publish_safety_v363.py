@@ -132,6 +132,61 @@ printf '%s' "$checks" | candidate_check_state required
         check(pages(rows, total=203))
         check([dict(total_count=0, check_runs=[])], 'missing')
 
+    def test_static_refresh_withholds_unreviewed_grading_before_staging(self):
+        import os
+        import textwrap
+        if not shutil.which('bash') or not shutil.which('git'):
+            self.skipTest('bash and git required')
+        source = (WORKFLOW_DIR / 'tcg-static-data-refresh.yml').read_text(encoding='utf-8')
+        marker = '          # Review boundary:'
+        start = source.index(marker)
+        stop = source.index('          git add --', start)
+        guard = textwrap.dedent(source[start:stop])
+        self.assertIn('grading_company_updates.json', guard)
+        self.assertIn('STATIC_DATA_STAGED_REVIEW.patch', source.split('name: Upload publish evidence', 1)[1])
+        cases = (('clean', 0), ('other-unstaged', 0), ('grading-unstaged', 1),
+                 ('grading-staged', 1), ('masked-staged', 1), ('other-staged', 1),
+                 ('git-error', 128))
+        for case, expected in cases:
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                output = root / 'output'
+                output.touch()
+                def git(*args):
+                    subprocess.run(['git', *args], cwd=root, check=True,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                git('init')
+                git('config', 'user.name', 'Test')
+                git('config', 'user.email', 'test@example.invalid')
+                grading = root / 'grading_company_updates.json'
+                other = root / 'other.json'
+                grading.write_text('{}', encoding='utf-8')
+                other.write_text('{}', encoding='utf-8')
+                git('add', '--', grading.name, other.name)
+                git('commit', '-m', 'base')
+                if case.startswith('grading') or case == 'masked-staged':
+                    grading.write_text('{"new":1}', encoding='utf-8')
+                if case in ('grading-staged', 'masked-staged'):
+                    git('add', '--', grading.name)
+                if case == 'masked-staged':
+                    grading.write_text('{}', encoding='utf-8')
+                if case.startswith('other-'):
+                    other.write_text('{"other":1}', encoding='utf-8')
+                if case == 'other-staged':
+                    git('add', '--', other.name)
+                if case == 'git-error':
+                    git('update-ref', '-d', 'HEAD')
+                before = (grading.read_bytes(), other.read_bytes())
+                result = subprocess.run(['bash', '-euo', 'pipefail', '-c', guard],
+                                        cwd=root, env={**os.environ, 'GITHUB_OUTPUT': str(output)},
+                                        capture_output=True, timeout=10)
+                self.assertEqual(expected, result.returncode, result.stderr)
+                self.assertEqual(before, (grading.read_bytes(), other.read_bytes()))
+                if expected == 1:
+                    self.assertIn('status=REVIEW_REQUIRED', output.read_text())
+                if case == 'other-staged':
+                    self.assertEqual(b'', (root / 'STATIC_DATA_STAGED_REVIEW.patch').read_bytes())
+
     def test_publisher_rejects_noncurrent_or_empty_candidate(self):
         text = HELPER.read_text(encoding='utf-8')
         self.assertIn('run_base_sha', text)
