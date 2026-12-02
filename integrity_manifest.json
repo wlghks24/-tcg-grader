@@ -3400,8 +3400,8 @@
       "bytes": 8343
     },
     "execution/purchase_provider_successor_20261128.py": {
-      "sha256": "3ba7727eb261fc01d71410cab429af0a04c82be09a198e9a97d83a0172851615",
-      "bytes": 10885
+      "sha256": "92b97b1a2d72fc62341a8796880054814cd232fc8bbf0ed1f3ca9b2a37014079",
+      "bytes": 13518
     },
     "execution/registry_cycle_successor_20261128.py": {
       "sha256": "f7230c7c1e6e8014b65fa37bc427ec9c32fb18c00e6d74f9be648f1d6a8910c4",
@@ -4024,8 +4024,8 @@
       "bytes": 3892
     },
     "execution/tests/test_purchase_provider_successor_20261128.py": {
-      "sha256": "690f27dbc53dc30de1f57f4e6d09118bfd03a9ca5a51dda0a45932c7ef0e13f0",
-      "bytes": 8435
+      "sha256": "34a0c14585c3c4ba0bad614b6917624bb120330706b08a3b8f7bb0fe03d911c6",
+      "bytes": 8632
     },
     "execution/tests/test_registry_validation_scope_20261202.py": {
       "sha256": "13632bd0148c0982ea602966d33760e4666410a65d43862a8eb77caa56ba5c0d",
@@ -4600,8 +4600,8 @@
       "bytes": 55250
     },
     "grading_company_watch.py": {
-      "sha256": "80108c3bb52f05bdbfae9a61bb63d2aace069a2c9f3834c903372dfaa907c5b3",
-      "bytes": 28162
+      "sha256": "e0518ba44af3eb8064cc41a18ba57ba45c47e2659004fac83263a259477f1098",
+      "bytes": 29846
     },
     "grading_company_watch_resilient.py": {
       "sha256": "8deea8d4fb3694b939369a711aa78199581ca061f6517d5ee5ec5d2d95d06a35",
@@ -6088,8 +6088,8 @@
       "bytes": 14687
     },
     "test_grading_company_watch_v215.py": {
-      "sha256": "a524a7840257510038b23543a0ef1ab319b1f4aaba6fe2b1dc63b32b17d4a66a",
-      "bytes": 14870
+      "sha256": "d08ab2363bde4343a23d3467d98460b716f436ff1d93dd8af44a5ca774dea611",
+      "bytes": 17283
     },
     "test_grading_costs_live.py": {
       "sha256": "73a736eecfe7cac959e13de52553724a540061cc1d17fa0532eed8421d3c97c0",
