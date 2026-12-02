@@ -496,8 +496,8 @@
       "bytes": 2601
     },
     ".github/workflows/tablet-gpt-tcg-grader-main-alignment.yml": {
-      "sha256": "7b43d7e4f26e88b4fa87f5de623b8edb999096679a16ef257f52d65e69ac9429",
-      "bytes": 23138
+      "sha256": "79a13b9976c57e1bbf062e05329769237bbcbb968aef8a5ef9c4e1abd3a55bee",
+      "bytes": 25081
     },
     ".github/workflows/tablet-termux-main-guard.yml": {
       "sha256": "00c8e054f113cb0e25b71e65ae245af341fc6f1590add250b4c3e68f710a7fbc",
