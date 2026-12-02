@@ -267,7 +267,7 @@ def _tag_primary_services(text: str, source: str) -> list[dict]:
         return []
     pattern = re.compile(
         r"\b(Value|Base|Standard|Priority|Express|Premier)\s+"
-        r"\$\s*([0-9][0-9,]*)(?:\s*\.\s*([0-9]{2}))?\s*/\s*card\b"
+        r"\$\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\s*\.\s*([0-9]{2}))?\s*/\s*card\b"
         r"\s+Grade\s*(?:only|\+\s*Score)\b", re.I)
     matches = list(pattern.finditer(text))
     if tuple(m.group(1).title() for m in matches) != labels:
@@ -290,13 +290,13 @@ def _tag_collection_services(text: str, source: str) -> list[dict]:
     """Parse only explicit legacy grading-product prices, not other products."""
     pattern = re.compile(
         r"\bGRADING\s*\|\s*(Basic|Standard|Express|Priority|Walk\s*through)"
-        r"\s+From\s+\$\s*([0-9]+(?:,[0-9]{3})*)(?:\.([0-9]{2}))?"
+        r"\s+From\s+\$\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.([0-9]{2}))?"
         r"\s+USD\b(?:\s+(Sold\s+Out|Available))?", re.I)
     rows = {}
     for m in pattern.finditer(text):
         name = re.sub(r"\s+", "", m.group(1)).title()
         fee = float(m.group(2).replace(",", "") + "." + (m.group(3) or "00"))
-        status = (m.group(4) or "").lower()
+        status = " ".join((m.group(4) or "").lower().split())
         if not 5 <= fee <= 50000:
             return []
         row = {

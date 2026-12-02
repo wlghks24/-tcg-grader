@@ -145,10 +145,15 @@ class GradingCompanyWatchV215Tests(unittest.TestCase):
         self.assertEqual(["Value", "Base", "Standard", "Priority", "Express", "Premier"],
                          [row["name"] for row in rows])
         self.assertTrue(all(row["availability"] == "unknown" for row in rows))
+        grouped = text.replace("$299.95", "$2,999.95")
+        self.assertEqual(2999.95, watch.parse_services("TAG", "US", "USD", grouped, source)[-1]["fee"])
         for invalid in (text.replace("Base $39.95 / card Grade only", "Base"),
                         text.replace("Premier $299.95 / card Grade + Score", "Premier"),
                         text + " Standard $59.95 / card Grade + Score",
                         text.replace("Value $29 .95 / card", "Value $0 / card"),
+                        text.replace("$29 .95", "$1,,2.95"),
+                        text.replace("$29 .95", "$12,34.95"),
+                        text.replace("$29 .95", "$12,3.95"),
                         text.replace("Choose your service", "Features")):
             with self.subTest(invalid=invalid):
                 self.assertEqual([], watch.parse_services("TAG", "US", "USD", invalid, source))
@@ -168,6 +173,10 @@ class GradingCompanyWatchV215Tests(unittest.TestCase):
         rows = watch.parse_services("TAG", "US", "USD", full, source)
         self.assertEqual([22.0, 39.0, 149.0], [r["fee"] for r in rows])
         self.assertEqual(["paused", "paused", "open"], [r["availability"] for r in rows])
+        spaced = full.replace("Sold Out", "Sold  Out")
+        self.assertEqual("paused", watch.parse_services("TAG", "US", "USD", spaced, source)[0]["availability"])
+        grouped = full.replace("$149.00", "$2,999.95")
+        self.assertEqual(2999.95, watch.parse_services("TAG", "US", "USD", grouped, source)[-1]["fee"])
         self.assertEqual(rows, watch.parse_services("TAG", "US", "USD", full + basic, source))
         for partial in (
                 basic + "VA | REGULAR From $19.95 USD Sold Out Invalid Password",
@@ -175,7 +184,9 @@ class GradingCompanyWatchV215Tests(unittest.TestCase):
                 basic + "GRADING | STANDARD " + priority,
                 basic + standard + "GRADING | PRIORITY From $149.00 EUR Available",
                 full + "GRADING | BASIC From $99.00 USD Sold Out",
-                full.replace("$39.00", "$0.00")):
+                full.replace("$39.00", "$0.00"),
+                full.replace("$22.00", "$12,34.00"),
+                full.replace("$22.00", "$0001,234.00")):
             with self.subTest(partial=partial):
                 self.assertEqual([], watch.parse_services("TAG", "US", "USD", partial, source))
 
