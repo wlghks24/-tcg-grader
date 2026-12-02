@@ -38,6 +38,74 @@ REQUIRED_CHECKS = (
 
 
 class WorkflowPublishSafetyV363Tests(unittest.TestCase):
+    def test_main_ref_resolution_errors_are_not_stale_success(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def git(*args):
+                return subprocess.check_output(['git', *args], cwd=root, text=True).strip()
+            git('init', '-q')
+            git('config', 'user.email', 'ci@example.invalid')
+            git('config', 'user.name', 'CI Test')
+            git('commit', '--allow-empty', '-qm', 'base')
+            base = git('rev-parse', 'HEAD')
+            git('commit', '--allow-empty', '-qm', 'next')
+            advanced = git('rev-parse', 'HEAD')
+            git('reset', '--hard', base)
+            prefix = '''git() {
+  if [ "$1" = rev-parse ]; then
+    case "$*" in
+      *HEAD*) if [ "$FAULT" = fault-head ] || [ "$FAULT" = fault-both ]; then return 128; fi ;;
+      *origin/main*) if [ "$FAULT" = fault-main ] || [ "$FAULT" = fault-both ]; then return 128; fi ;;
+    esac
+  fi
+  command git "$@"
+}
+'''
+            for filename in ('grading-company-watch.yml', 'tcg-static-data-refresh.yml'):
+                source = (WORKFLOW_DIR / filename).read_text(encoding='utf-8')
+                starts = [m.start() for m in re.finditer(
+                    r"(?m)^ {10}if current_main_sha=", source)]
+                self.assertEqual(3, len(starts), filename)
+                for phase, start in enumerate(starts):
+                    if phase == 0:
+                        start = source.rindex('          if stage_head_sha=', 0, start)
+                    main_start = starts[phase]
+                    end_main = source.index('\n          fi', main_start) + len('\n          fi')
+                    end = source.index('\n          fi', end_main) + len('\n          fi')
+                    snippet = '\n'.join(line[10:] for line in source[start:end].splitlines())
+                    cases = ('clean', 'advanced', 'missing-main', 'fault-main')
+                    if phase == 0:
+                        cases += ('fault-head', 'fault-both')
+                    for case in cases:
+                        with self.subTest(workflow=filename, phase=phase, case=case):
+                            if case == 'missing-main':
+                                git('update-ref', '-d', 'refs/remotes/origin/main')
+                            else:
+                                git('update-ref', 'refs/remotes/origin/main',
+                                    advanced if case == 'advanced' else base)
+                            output = root / 'output'
+                            output.write_text('', encoding='utf-8')
+                            env = dict(os.environ, FAULT=case, GITHUB_OUTPUT=str(output),
+                                       base_sha=base, BASE_SHA=base)
+                            proc = subprocess.run(
+                                ['bash', '-euo', 'pipefail', '-c', prefix + snippet + '\necho REACHED\n'],
+                                cwd=root, env=env, text=True, capture_output=True)
+                            result = output.read_text(encoding='utf-8')
+                            if case == 'clean':
+                                self.assertEqual(0, proc.returncode, proc.stderr)
+                                self.assertIn('REACHED', proc.stdout)
+                                self.assertEqual('', result)
+                            elif case == 'advanced':
+                                self.assertEqual(0, proc.returncode, proc.stderr)
+                                self.assertNotIn('REACHED', proc.stdout)
+                                self.assertTrue('advanced' in (result + proc.stdout), result)
+                            else:
+                                self.assertEqual(128, proc.returncode, proc.stderr)
+                                self.assertIn('::error::', proc.stderr)
+                                self.assertNotIn('REACHED', proc.stdout)
+                                self.assertEqual('', result)
+
     def test_no_workflow_directly_pushes_main(self):
         offenders = []
         for path in sorted(WORKFLOW_DIR.glob('*.yml')):

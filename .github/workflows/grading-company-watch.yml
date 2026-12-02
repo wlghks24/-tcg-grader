@@ -108,7 +108,21 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin +refs/heads/main:refs/remotes/origin/main
-          if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+          if stage_head_sha="$(git rev-parse --verify 'HEAD^{commit}')"; then
+            :
+          else
+            ref_status=$?
+            echo '::error::Could not resolve checked-out commit' >&2
+            exit "$ref_status"
+          fi
+          if current_main_sha="$(git rev-parse --verify 'origin/main^{commit}')"; then
+            :
+          else
+            ref_status=$?
+            echo '::error::Could not resolve protected main commit' >&2
+            exit "$ref_status"
+          fi
+          if [ "${stage_head_sha}" != "${current_main_sha}" ]; then
             echo 'changed=false' >> "$GITHUB_OUTPUT"
             echo 'reason=main advanced during collection; discard stale snapshot' >> "$GITHUB_OUTPUT"
             exit 0
@@ -213,7 +227,14 @@ jobs:
           candidate_sha="$(git rev-parse HEAD)"
 
           git fetch origin +refs/heads/main:refs/remotes/origin/main
-          if [ "$(git rev-parse origin/main)" != "${base_sha}" ]; then
+          if current_main_sha="$(git rev-parse --verify 'origin/main^{commit}')"; then
+            :
+          else
+            ref_status=$?
+            echo '::error::Could not resolve protected main commit' >&2
+            exit "$ref_status"
+          fi
+          if [ "${current_main_sha}" != "${base_sha}" ]; then
             echo 'published=false' >> "$GITHUB_OUTPUT"
             echo 'reason=main advanced after validation; discard local candidate' >> "$GITHUB_OUTPUT"
             exit 0
@@ -314,7 +335,14 @@ jobs:
           fi
 
           git fetch origin +refs/heads/main:refs/remotes/origin/main
-          if [ "$(git rev-parse origin/main)" != "${BASE_SHA}" ]; then
+          if current_main_sha="$(git rev-parse --verify 'origin/main^{commit}')"; then
+            :
+          else
+            ref_status=$?
+            echo '::error::Could not resolve protected main commit' >&2
+            exit "$ref_status"
+          fi
+          if [ "${current_main_sha}" != "${BASE_SHA}" ]; then
             echo 'status=BASE_ADVANCED' >> "$GITHUB_OUTPUT"
             echo 'reason=protected main advanced before merge; leave PR open for fresh run' >> "$GITHUB_OUTPUT"
             exit 0

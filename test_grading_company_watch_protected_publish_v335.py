@@ -36,9 +36,9 @@ class GradingCompanyWatchProtectedPublishV335Tests(unittest.TestCase):
         refresh='git fetch origin +refs/heads/main:refs/remotes/origin/main'
         self.assertGreaterEqual(self.source.count(refresh),3)
         self.assertNotIn('git fetch origin main\n',self.source)
-        self.assertIn('if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then',self.source)
-        self.assertIn('if [ "$(git rev-parse origin/main)" != "${base_sha}" ]; then',self.source)
-        self.assertIn('if [ "$(git rev-parse origin/main)" != "${BASE_SHA}" ]; then',self.source)
+        self.assertIn('if [ "${stage_head_sha}" != "${current_main_sha}" ]; then',self.source)
+        self.assertIn('if [ "${current_main_sha}" != "${base_sha}" ]; then',self.source)
+        self.assertIn('if [ "${current_main_sha}" != "${BASE_SHA}" ]; then',self.source)
         self.assertNotIn('git restore --worktree -- .', self.source)
         self.assertIn('::error::Unexpected tracked collector side effects; candidate withheld', self.source)
         self.assertIn('if ! git diff --quiet --; then', self.source)
