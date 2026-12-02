@@ -115,7 +115,9 @@ def preserve_base_grading_scope(visible, source, head='HEAD', *, prior_head=None
     try:
         base = EXPECTED['baseline_commit']
         root = Path(repo)
-        assert validate_boundary_successor(name, EXPECTED['baseline'][name]['sha256'], repo=root)
+        assert root == ROOT
+        # An earlier edit or unrelated history can never be hidden by this
+        # successor. Reject it before the expensive composite live proof.
         _git(root, 'merge-base', '--is-ancestor', source, base)
         if _git(root, 'diff', '--no-renames', '--name-only', '-z', source, base, '--', name):
             return visible
@@ -125,6 +127,8 @@ def preserve_base_grading_scope(visible, source, head='HEAD', *, prior_head=None
             _git(root, 'merge-base', '--is-ancestor', prior_head, base)
             if _git(root, 'diff', '--no-renames', '--name-only', '-z', source, prior_head, '--', name):
                 return visible
+        # Every eligible path still needs a fresh, complete exact-byte proof.
+        assert validate_boundary_successor(name, EXPECTED['baseline'][name]['sha256'], repo=root)
         return [path for path in visible if path != name]
     except (AssertionError, OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
         return visible

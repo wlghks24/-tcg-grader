@@ -116,5 +116,40 @@ class PurchaseProviderSuccessorTests(unittest.TestCase):
                 proof.validate_boundary_successor(name, digest)
 
 
+    def test_base_grading_scope_rejects_history_before_composite_proof(self):
+        name = 'grading_company_watch.py'
+        visible = [name, 'unrelated.py']
+        base = proof.EXPECTED['baseline_commit']
+        for reason in ('earlier_diff', 'unrelated_source', 'prior_diff', 'bad_prior'):
+            def read_history(root, *args):
+                if args[0] == 'merge-base':
+                    if reason == 'unrelated_source':
+                        raise AssertionError('unrelated history')
+                    return b''
+                if args[0] == 'diff':
+                    if reason == 'earlier_diff' or (reason == 'prior_diff' and args[5] != base):
+                        return (name + '\\0').encode()
+                    return b''
+                raise AssertionError(args)
+            prior = 'not-a-sha' if reason == 'bad_prior' else ('1' * 40 if reason == 'prior_diff' else None)
+            with self.subTest(reason=reason), patch.object(proof, '_git', side_effect=read_history), \
+                    patch.object(proof, 'validate_boundary_successor') as composite:
+                self.assertEqual(visible, proof.preserve_base_grading_scope(visible, base, prior_head=prior))
+                composite.assert_not_called()
+
+    def test_eligible_base_grading_scope_still_requires_complete_live_proof(self):
+        name = 'grading_company_watch.py'
+        visible = [name, 'unrelated.py']
+        base = proof.EXPECTED['baseline_commit']
+        with patch.object(proof, '_git', return_value=b''), \
+                patch.object(proof, 'validate_boundary_successor', return_value=True) as composite:
+            self.assertEqual(['unrelated.py'], proof.preserve_base_grading_scope(visible, base))
+            composite.assert_called_once_with(name, proof.EXPECTED['baseline'][name]['sha256'], repo=proof.ROOT)
+        with patch.object(proof, '_git', return_value=b''), \
+                patch.object(proof, 'validate_boundary_successor', side_effect=AssertionError('dirty live bytes')) as composite:
+            self.assertEqual(visible, proof.preserve_base_grading_scope(visible, base))
+            composite.assert_called_once()
+
+
 if __name__ == '__main__':
     unittest.main()
