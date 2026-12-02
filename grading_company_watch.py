@@ -359,12 +359,53 @@ def _relevant_fingerprint(text: str) -> str:
     return sha256(material.encode("utf-8")).hexdigest()
 
 
-# Exact navigation false positives observed in the official snapshot candidates
-# of 2026-12-01/02. Match provider, host, route AND title, never route alone:
+# Exact navigation false positives observed in the pinned V565 snapshot and
+# the 2026-12-01/02 candidates. Match provider, host, route AND title:
 # a real reopening announcement may legitimately link to the submission page.
 _NAVIGATION_ANNOUNCEMENTS = frozenset({
-    ("TAG", "taggrading.com", "/pages/submit", "start my submission"),
+    ("BRG", "break.co.kr", "/notice", "공지사항 & 이벤트"),
     ("BRG", "break.co.kr", "/notice", "이벤트 & 공지"),
+    ("CGC", "cgccards.com", "/account/my-submissions", "submission form"),
+    ("CGC", "cgccards.com", "/account/my-submissions/tracking", "submission tracking"),
+    ("CGC", "cgccards.com", "/card-grading/grading-process", "grading process"),
+    ("CGC", "cgccards.com", "/card-grading/grading-scale", "grading scale"),
+    ("CGC", "cgccards.com", "/card-grading/sports-card-grading", "sports card grading"),
+    ("CGC", "cgccards.com", "/card-grading/trading-card-grading", "tcg and non-sports card grading"),
+    ("CGC", "cgccards.com", "/submit/events", "events"),
+    ("CGC", "cgccards.com", "/submit/services-fees", "services & fees"),
+    ("TAG", "taggrading.com", "/en-ca/pages/currently-grading", "currently grading"),
+    ("TAG", "taggrading.com", "/en-ca/pages/currently-grading", "eligible for grading"),
+    ("TAG", "taggrading.com", "/en-ca/pages/events", "events"),
+    ("TAG", "taggrading.com", "/en-ca/pages/glossary", "grading glossary"),
+    ("TAG", "taggrading.com", "/en-ca/pages/grading", "grading"),
+    ("TAG", "taggrading.com", "/en-ca/pages/pricing", "pricing & services"),
+    ("TAG", "taggrading.com", "/en-ca/pages/pricing", "priority grading"),
+    ("TAG", "taggrading.com", "/en-ca/pages/pricing", "purchase grading"),
+    ("TAG", "taggrading.com", "/en-ca/pages/rubric", "grading rubric"),
+    ("TAG", "taggrading.com", "/en-ca/pages/scale", "grading scale"),
+    ("TAG", "taggrading.com", "/en-ca/pages/subkit", "submission kits"),
+    ("TAG", "taggrading.com", "/en-ca/pages/tagvsother", "tag vs manual grading"),
+    ("TAG", "taggrading.com", "/en-ca/pages/terms", "terms of service"),
+    ("TAG", "taggrading.com", "/en-ca/products/tag-deckbox-1", "grading deckbox"),
+    ("TAG", "taggrading.com", "/pages/currently-grading", "currently grading"),
+    ("TAG", "taggrading.com", "/pages/currently-grading", "eligible for grading"),
+    ("TAG", "taggrading.com", "/pages/events", "events / appearances"),
+    ("TAG", "taggrading.com", "/pages/events", "events"),
+    ("TAG", "taggrading.com", "/pages/glossary", "grading glossary"),
+    ("TAG", "taggrading.com", "/pages/grading", "grading"),
+    ("TAG", "taggrading.com", "/pages/pricing", "pricing & services"),
+    ("TAG", "taggrading.com", "/pages/pricing", "priority grading"),
+    ("TAG", "taggrading.com", "/pages/pricing", "purchase grading"),
+    ("TAG", "taggrading.com", "/pages/rubric", "grading rubric"),
+    ("TAG", "taggrading.com", "/pages/scale", "grading scale"),
+    ("TAG", "taggrading.com", "/pages/subkit", "submission kits"),
+    ("TAG", "taggrading.com", "/pages/submit", "grading"),
+    ("TAG", "taggrading.com", "/pages/submit", "purchase grading"),
+    ("TAG", "taggrading.com", "/pages/submit", "start my submission"),
+    ("TAG", "taggrading.com", "/pages/submit", "start your submission"),
+    ("TAG", "taggrading.com", "/pages/tagvsother", "tag vs manual grading"),
+    ("TAG", "taggrading.com", "/pages/terms", "terms of service"),
+    ("TAG", "taggrading.com", "/products/tag-deckbox-1", "grading deckbox"),
 })
 
 
