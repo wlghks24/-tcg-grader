@@ -263,14 +263,31 @@ jobs:
             auto_update_report.json auto_update_issues.json tcg_live_data.json
 
           data_changed=false
-          if ! git diff --cached --quiet; then
+          if git diff --cached --quiet; then
+            :
+          else
+            diff_status=$?
+            if [ "${diff_status}" -ne 1 ]; then
+              echo '::error::Could not inspect staged data changes' >&2
+              exit "${diff_status}"
+            fi
             data_changed=true
           fi
 
           # Collection may update tracked runtime-learning/report files that are not
           # approved static outputs.  Keep the staged allowlist, but restore all
           # remaining tracked working-tree drift before computing fixed hashes.
-          mapfile -d '' -t unstaged_tracked < <(git diff --name-only -z)
+          unstaged_list="$(mktemp)"
+          trap 'rm -f -- "$unstaged_list"' EXIT
+          if git diff --name-only -z > "$unstaged_list"; then
+            mapfile -d '' -t unstaged_tracked < "$unstaged_list"
+          else
+            diff_status=$?
+            echo '::error::Could not enumerate tracked worktree changes' >&2
+            exit "$diff_status"
+          fi
+          rm -f -- "$unstaged_list"
+          trap - EXIT
           if [ "${#unstaged_tracked[@]}" -gt 0 ]; then
             git restore --worktree -- "${unstaged_tracked[@]}"
           fi
@@ -287,6 +304,11 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "reason=no validated data or integrity changes" >> "$GITHUB_OUTPUT"
           else
+            diff_status=$?
+            if [ "${diff_status}" -ne 1 ]; then
+              echo '::error::Could not inspect final staged candidate' >&2
+              exit "${diff_status}"
+            fi
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "reason=validated_data_changed=${data_changed}; integrity_refresh=${integrity_refresh}" >> "$GITHUB_OUTPUT"
           fi

@@ -187,6 +187,79 @@ printf '%s' "$checks" | candidate_check_state required
                 if case == 'other-staged':
                     self.assertEqual(b'', (root / 'STATIC_DATA_STAGED_REVIEW.patch').read_bytes())
 
+    def test_static_refresh_diff_errors_do_not_publish_or_restore_partial_list(self):
+        import os
+        import textwrap
+        if not shutil.which('bash') or not shutil.which('git'):
+            self.skipTest('bash and git required')
+        source = (WORKFLOW_DIR / 'tcg-static-data-refresh.yml').read_text(encoding='utf-8')
+        start = source.index('          data_changed=false')
+        stop = source.index('          integrity_refresh=false', start)
+        end = source.index('          if git diff --cached --quiet; then', stop)
+        final_stop = source.index('      - name: Commit validated static data candidate', end)
+        guard = textwrap.dedent(source[start:stop])
+        final = textwrap.dedent(source[end:final_stop])
+        wrapper = r'''
+git() {
+  if [[ "$*" == 'diff --cached --quiet' ]]; then
+    cached_calls=$((cached_calls+1))
+    if [[ "$MODE" == cached-first && "$cached_calls" == 1 ]] || [[ "$MODE" == cached-final && "$cached_calls" == 2 ]]; then return 128; fi
+  fi
+  if [[ "$*" == 'diff --name-only -z' ]]; then
+    if [[ "$MODE" == list-error ]]; then return 128; fi
+    if [[ "$MODE" == list-partial ]]; then printf '%s\0' "$DRIFT"; return 128; fi
+  fi
+  command git "$@"
+}
+cached_calls=0
+integrity_refresh=false
+'''
+        cases = (
+            ('clean', 'normal', False, False, 0, b'base', 'changed=false'),
+            ('staged', 'normal', False, True, 0, b'base', 'changed=true'),
+            ('dirty-name', 'normal', True, False, 0, b'base', 'changed=false'),
+            ('first-error', 'cached-first', True, False, 128, b'dirty', ''),
+            ('final-error', 'cached-final', False, True, 128, b'base', ''),
+            ('list-error', 'list-error', True, False, 128, b'dirty', ''),
+            ('partial-error', 'list-partial', True, False, 128, b'dirty', ''),
+        )
+        for case, mode, dirty, staged, expected, expected_drift, marker in cases:
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                def git(*args):
+                    return subprocess.run(['git', *args], cwd=root, check=True,
+                                          capture_output=True).stdout
+                git('init')
+                git('config', 'user.name', 'Test')
+                git('config', 'user.email', 'test@example.invalid')
+                drift = root / 'runtime space\nfile'
+                data = root / 'market_prices.json'
+                drift.write_bytes(b'base')
+                data.write_bytes(b'base')
+                git('add', '--', drift.name, data.name)
+                git('commit', '-m', 'base')
+                if dirty:
+                    drift.write_bytes(b'dirty')
+                if staged:
+                    data.write_bytes(b'new')
+                    git('add', '--', data.name)
+                index = git('ls-files', '--stage')
+                output = root / 'output'
+                output.touch()
+                result = subprocess.run(
+                    ['bash', '-euo', 'pipefail', '-c', wrapper + guard + final],
+                    cwd=root, env={**os.environ, 'MODE': mode, 'DRIFT': drift.name,
+                                   'GITHUB_OUTPUT': str(output), 'TMPDIR': tmp},
+                    capture_output=True, timeout=10)
+                self.assertEqual(expected, result.returncode, result.stderr)
+                self.assertEqual(expected_drift, drift.read_bytes())
+                self.assertEqual(index, git('ls-files', '--stage'))
+                self.assertEqual([], list(root.glob('tmp.*')))
+                if marker:
+                    self.assertIn(marker, output.read_text())
+                else:
+                    self.assertEqual('', output.read_text())
+
     def test_publisher_rejects_noncurrent_or_empty_candidate(self):
         text = HELPER.read_text(encoding='utf-8')
         self.assertIn('run_base_sha', text)
