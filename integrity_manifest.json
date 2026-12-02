@@ -3304,8 +3304,8 @@
       "bytes": 1775
     },
     "execution/ci_capacity_successor.py": {
-      "sha256": "727f865d6ca8bd416dee53311d2e2b14dfa79b8df3b7e9555c6fc554b488ba98",
-      "bytes": 6239
+      "sha256": "c16af00b33fcaafcd267663934c3e4dbce13e3435680fee3c504d7d4230536bb",
+      "bytes": 9347
     },
     "execution/csp_validation_cache.py": {
       "sha256": "249036c0cd157908396ff81ec765375435c54ec51c213e3ccbe69720b201d2d8",
@@ -3716,8 +3716,8 @@
       "bytes": 5633
     },
     "execution/tests/test_ci_capacity_successor_20261124.py": {
-      "sha256": "18e51dc2e1a0ecd8de5effab5965ab2842ba2dec545d51567dd0e81d2a1fda33",
-      "bytes": 6890
+      "sha256": "34694dac0a74984ef2ecf6c5930fd8906cf5e483096ec7dc6c9a8ce9d0c8434e",
+      "bytes": 8022
     },
     "execution/tests/test_collection_coverage_completion_v143.py": {
       "sha256": "e1db13ff7997f318b498ebc7e22a732379243cc482f710ad22b035eea9e77551",

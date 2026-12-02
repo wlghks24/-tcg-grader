@@ -106,4 +106,20 @@ class CapacitySuccessorTests(unittest.TestCase):
         self.git('commit','-qam','final tamper','--amend')
         with self.assertRaises(AssertionError):self.verify_margin((parent,self.git('rev-parse','HEAD').decode().strip(),pin))
 
+    def test_freshness_exact_insertion_and_tamper(self):
+        start = b'          # V1039 already has an immutable, exact V1040 promo-date successor proof.\n'
+        end = b"          if relevant:\n              print('TABLET_GPT_SYNC_STALE', flush=True)"
+        original = b'prefix\n' + end + b'\noriginal rejection\n'
+        updated = original.replace(end, start + b'          # proof\n' + end)
+        digest = lambda value: hashlib.sha256(value).hexdigest()
+        self.assertEqual(updated, m._freshness_bytes(original, updated, digest(original), digest(updated)))
+        for bad in (updated + b'# tamper', updated.replace(b'original rejection', b'weakened'),
+                    updated.replace(start, start * 2)):
+            with self.subTest(bad=bad), self.assertRaises(AssertionError):
+                m._freshness_bytes(original, bad, digest(original), digest(bad))
+        with self.assertRaises(AssertionError):
+            m._freshness_bytes(original, updated, '0'*64, digest(updated))
+        with self.assertRaises(AssertionError):
+            m._freshness_bytes(original, updated, digest(original), '0'*64)
+
 if __name__=='__main__':unittest.main()
