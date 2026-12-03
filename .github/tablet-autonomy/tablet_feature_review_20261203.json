@@ -109,5 +109,55 @@
   "physical_tablet_verified": false,
   "deployment_allowed": false,
   "runtime_data_modified": false,
-  "model_training_authorized": false
+  "model_training_authorized": false,
+  "followups": [
+    {
+      "baseline_commit": "ea39a8b3ba59547f6eba092d9f5597b5ac75d483",
+      "candidate_commit": "9ac641b30e8383e416d56f8163b5ca3881ac246b",
+      "baseline": {
+        "auto_validation_flow.js": {
+          "blob": "b3ccb141de345821f3a7f7891befbc530bf5229e",
+          "sha256": "edaa0e8640c60e5dd7ae914aa378bf588c8ea15126da086e9fb31799da52eb23",
+          "bytes": 5222
+        },
+        "index.html": {
+          "blob": "abd27e001ceb3c49780e565c239bb87822699690",
+          "sha256": "be52b3ffa38f160230dda3b936eca7d5f605c683d93e1f228cee8154d408d393",
+          "bytes": 352956
+        },
+        "integrity_manifest.json": {
+          "blob": "dfce162d1190d32e11af5614b6834b5eb95fc49f",
+          "sha256": "0cd4d2ea6aa9b3779b543c914ca5766aefaa961572d5d391a887b4d927eeb76c",
+          "bytes": 327466
+        },
+        "test_grading_hierarchy_v17.py": {
+          "blob": "f23feb319e881607e961d5920d70082dd3e9fc3b",
+          "sha256": "782cfdb919ccc091dc7660d97c1b812a4cb1bf802ec6755a3815d6a613aedcf8",
+          "bytes": 13368
+        }
+      },
+      "files": {
+        "auto_validation_flow.js": {
+          "blob": "79c7eec3c55ebbc01be3c4edd18f9d1e75ff333b",
+          "sha256": "d5638748bf7c44e0f1ce899d2b52efffee4361ddd3950910591e47c43fa92e5e",
+          "bytes": 5516
+        },
+        "index.html": {
+          "blob": "3d259b7f90e459e8583ac4fd218c8b166bbabe47",
+          "sha256": "6f4b6b80cf454a8da6463047ecb3fb338c54b2cda74fb6cca8bdb2ed1d3d7d31",
+          "bytes": 352898
+        },
+        "integrity_manifest.json": {
+          "blob": "b9834bbc5fbe48745d166940723b648bd7ed1dc6",
+          "sha256": "3285c5517ab5bc2fda0a3dfcfd4c69a2af87e84c572c13f09eac89a48ca0ed52",
+          "bytes": 327466
+        },
+        "test_grading_hierarchy_v17.py": {
+          "blob": "38f54841e5f28a0b3a637c206329a57fe16bd4c0",
+          "sha256": "3e0d7e7ad28d7ca757d65d0ebb6dd85970a280e08697e6966193ba6531a6aa6b",
+          "bytes": 16026
+        }
+      }
+    }
+  ]
 }

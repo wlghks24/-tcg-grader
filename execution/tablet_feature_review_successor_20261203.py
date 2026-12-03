@@ -75,7 +75,33 @@ EXPECTED = {'schema': 'tcg-tablet-feature-review/20261203',
  'physical_tablet_verified': False,
  'deployment_allowed': False,
  'runtime_data_modified': False,
- 'model_training_authorized': False}
+ 'model_training_authorized': False,
+ 'followups': [{'baseline_commit': 'ea39a8b3ba59547f6eba092d9f5597b5ac75d483',
+                'candidate_commit': '9ac641b30e8383e416d56f8163b5ca3881ac246b',
+                'baseline': {'auto_validation_flow.js': {'blob': 'b3ccb141de345821f3a7f7891befbc530bf5229e',
+                                                         'sha256': 'edaa0e8640c60e5dd7ae914aa378bf588c8ea15126da086e9fb31799da52eb23',
+                                                         'bytes': 5222},
+                             'index.html': {'blob': 'abd27e001ceb3c49780e565c239bb87822699690',
+                                            'sha256': 'be52b3ffa38f160230dda3b936eca7d5f605c683d93e1f228cee8154d408d393',
+                                            'bytes': 352956},
+                             'integrity_manifest.json': {'blob': 'dfce162d1190d32e11af5614b6834b5eb95fc49f',
+                                                         'sha256': '0cd4d2ea6aa9b3779b543c914ca5766aefaa961572d5d391a887b4d927eeb76c',
+                                                         'bytes': 327466},
+                             'test_grading_hierarchy_v17.py': {'blob': 'f23feb319e881607e961d5920d70082dd3e9fc3b',
+                                                               'sha256': '782cfdb919ccc091dc7660d97c1b812a4cb1bf802ec6755a3815d6a613aedcf8',
+                                                               'bytes': 13368}},
+                'files': {'auto_validation_flow.js': {'blob': '79c7eec3c55ebbc01be3c4edd18f9d1e75ff333b',
+                                                      'sha256': 'd5638748bf7c44e0f1ce899d2b52efffee4361ddd3950910591e47c43fa92e5e',
+                                                      'bytes': 5516},
+                          'index.html': {'blob': '3d259b7f90e459e8583ac4fd218c8b166bbabe47',
+                                         'sha256': '6f4b6b80cf454a8da6463047ecb3fb338c54b2cda74fb6cca8bdb2ed1d3d7d31',
+                                         'bytes': 352898},
+                          'integrity_manifest.json': {'blob': 'b9834bbc5fbe48745d166940723b648bd7ed1dc6',
+                                                      'sha256': '3285c5517ab5bc2fda0a3dfcfd4c69a2af87e84c572c13f09eac89a48ca0ed52',
+                                                      'bytes': 327466},
+                          'test_grading_hierarchy_v17.py': {'blob': '38f54841e5f28a0b3a637c206329a57fe16bd4c0',
+                                                            'sha256': '3e0d7e7ad28d7ca757d65d0ebb6dd85970a280e08697e6966193ba6531a6aa6b',
+                                                            'bytes': 16026}}}]}
 
 
 def git(*args):
@@ -107,14 +133,46 @@ def pinned(ref, name, pin):
     return pin_bytes(git("show", ref + ":" + name), pin)
 
 
+def regular_file(name):
+    parts = name.split("/")
+    assert all(part not in ("", ".", "..") for part in parts), "unsafe feature path"
+    target = ROOT
+    for part in parts:
+        target = target / part
+        assert not target.is_symlink(), "feature path has a linked component"
+    assert target.is_file(), "feature path missing"
+    return target
+
+
 def live(name, reviewed):
-    target = ROOT / name
-    assert target.is_file() and not target.is_symlink(), "review live path missing or linked"
+    target = regular_file(name)
     raw = target.read_bytes()
     assert raw == reviewed == git("show", "HEAD:" + name), "unreviewed review descendant"
     blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
     assert git("ls-tree", "-z", "HEAD", "--", name) == ("100644 blob " + blob + "\t" + name + "\0").encode()
     return raw
+
+
+def reviewed_step(step):
+    base, candidate = step["baseline_commit"], step["candidate_commit"]
+    parents = [line[7:] for line in git("cat-file", "-p", candidate).decode().split("\n\n", 1)[0].splitlines() if line.startswith("parent ")]
+    assert parents == [base], "wrong feature candidate parent"
+    git("merge-base", "--is-ancestor", candidate, "HEAD")
+    changed = git("diff", "--no-renames", "--name-only", "-z", base, candidate).decode().split("\0")
+    assert changed == sorted(step["files"]) + [""], "unexpected feature candidate scope"
+    assert set(step["baseline"]) == set(step["files"]), "feature baseline scope changed"
+    before = {path: pinned(base, path, pin) for path, pin in step["baseline"].items()}
+    reviewed = {path: pinned(candidate, path, pin) for path, pin in step["files"].items()}
+    old_manifest, new_manifest = load(before["integrity_manifest.json"]), load(reviewed["integrity_manifest.json"])
+    assert {k: v for k, v in old_manifest.items() if k != "files"} == {k: v for k, v in new_manifest.items() if k != "files"}, "feature manifest policy changed"
+    expected_changed = set(step["files"]) - {"integrity_manifest.json"}
+    old_files, new_files = old_manifest["files"], new_manifest["files"]
+    actual_changed = {path for path in set(old_files) | set(new_files) if old_files.get(path) != new_files.get(path)}
+    assert actual_changed == expected_changed, "feature manifest scope changed"
+    for path in expected_changed:
+        assert old_files[path] == {key: step["baseline"][path][key] for key in ("sha256", "bytes")}
+        assert new_files[path] == {key: step["files"][path][key] for key in ("sha256", "bytes")}
+    return reviewed
 
 
 @head_validation_request()
@@ -124,32 +182,30 @@ def validate_feature_review(name, prior_digest=None):
     assert prior_digest in (None, e["baseline"][name]["sha256"]), "wrong feature prior digest"
     assert e["physical_tablet_verified"] is False and e["deployment_allowed"] is False
     assert e["runtime_data_modified"] is False and e["model_training_authorized"] is False
-    proof = ROOT / PROOF_PATH
-    assert proof.is_file() and not proof.is_symlink(), "feature proof missing or linked"
+    proof = regular_file(PROOF_PATH)
     assert load(proof.read_bytes()) == e, "feature proof changed"
     live(PROOF_PATH, proof.read_bytes())
-    base, candidate = e["baseline_commit"], e["candidate_commit"]
-    parents = [line[7:] for line in git("cat-file", "-p", candidate).decode().split("\n\n", 1)[0].splitlines() if line.startswith("parent ")]
-    assert parents == [base], "wrong feature candidate parent"
-    git("merge-base", "--is-ancestor", candidate, "HEAD")
-    changed = git("diff", "--no-renames", "--name-only", "-z", base, candidate).decode().split("\0")
-    assert changed == sorted(e["files"]) + [""], "unexpected feature candidate scope"
-    before = {path: pinned(base, path, pin) for path, pin in e["baseline"].items()}
-    reviewed = {path: pinned(candidate, path, pin) for path, pin in e["files"].items()}
-    old_manifest, new_manifest = load(before["integrity_manifest.json"]), load(reviewed["integrity_manifest.json"])
-    assert {k: v for k, v in old_manifest.items() if k != "files"} == {k: v for k, v in new_manifest.items() if k != "files"}, "feature manifest policy changed"
-    expected_changed = set(e["files"]) - {"integrity_manifest.json"}
-    old_files, new_files = old_manifest["files"], new_manifest["files"]
-    actual_changed = {path for path in set(old_files) | set(new_files) if old_files.get(path) != new_files.get(path)}
-    assert actual_changed == expected_changed, "feature manifest scope changed"
-    current = ROOT / "integrity_manifest.json"
-    assert current.is_file() and not current.is_symlink()
+    reviewed = reviewed_step(e)
+    final_pins = dict(e["files"])
+    previous = e["candidate_commit"]
+    for followup in e.get("followups", []):
+        assert set(followup["files"]) <= set(e["files"]), "unreviewed followup path"
+        git("merge-base", "--is-ancestor", previous, followup["baseline_commit"])
+        # Proof-only commits may intervene; none can smuggle a source change
+        # into a later candidate's baseline or erase the original repair pins.
+        for path, pin in final_pins.items():
+            if path != "integrity_manifest.json":
+                assert pinned(followup["baseline_commit"], path, pin) == reviewed[path]
+        reviewed.update(reviewed_step(followup))
+        final_pins.update(followup["files"])
+        previous = followup["candidate_commit"]
+    current = regular_file("integrity_manifest.json")
     current_raw = current.read_bytes()
     assert current_raw == git("show", "HEAD:integrity_manifest.json"), "uncommitted feature manifest"
     current_files = load(current_raw)["files"]
-    for path in sorted(expected_changed):
-        expected_pin = {key: e["files"][path][key] for key in ("sha256", "bytes")}
-        assert new_files[path] == current_files[path] == expected_pin, "feature manifest pin changed"
+    for path in sorted(set(final_pins) - {"integrity_manifest.json"}):
+        expected_pin = {key: final_pins[path][key] for key in ("sha256", "bytes")}
+        assert current_files[path] == expected_pin, "feature manifest pin changed"
         live(path, reviewed[path])
     from execution.csp_validation_cache import assert_csp_bytes
     assert assert_csp_bytes(reviewed["index.html"])
@@ -162,15 +218,16 @@ def reviewed_feature_paths(visible, source, head="HEAD"):
         paths = list(visible)
         if head != "HEAD" or len(paths) != len(set(paths)):
             return set()
+        candidates = set(paths) & (set(EXPECTED["baseline"]) - {"integrity_manifest.json"})
+        if not candidates:
+            return set()
         base = EXPECTED["baseline_commit"]
         git("merge-base", "--is-ancestor", source, base)
-        candidates = set(paths) & (set(EXPECTED["baseline"]) - {"integrity_manifest.json"})
-        result = set()
-        for name in sorted(candidates):
-            if git("diff", "--no-renames", "--name-only", "-z", source, base, "--", name):
-                continue
+        result = {name for name in candidates
+                  if not git("diff", "--no-renames", "--name-only", "-z", source, base, "--", name)}
+        if result:
+            name = sorted(result)[0]
             assert validate_feature_review(name, prior_digest=EXPECTED["baseline"][name]["sha256"])
-            result.add(name)
         return result
     except (AssertionError, KeyError, OSError, TypeError, ValueError, UnicodeError, subprocess.SubprocessError):
         return set()

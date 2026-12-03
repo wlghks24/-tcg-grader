@@ -114,6 +114,15 @@ class FeatureReviewProofTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             self.validate()
 
+    def test_parent_directory_symlink_cannot_redirect_review_proof(self):
+        directory = self.root / ".github/tablet-autonomy"
+        redirected = self.root / "redirected-proof-dir"
+        directory.rename(redirected)
+        directory.symlink_to(redirected, target_is_directory=True)
+        self.assertFalse((directory / Path(proof.PROOF_PATH).name).is_symlink())
+        with self.assertRaisesRegex(AssertionError, "linked component"):
+            self.validate()
+
     def test_unreviewed_committed_runtime_is_rejected(self):
         self.write("auto_validation_flow.js", "const value = 'unreviewed';\n")
         self.manifest()
@@ -172,6 +181,24 @@ class FeatureReviewProofTests(unittest.TestCase):
         self.git("replace", self.candidate, self.base)
         self.assertNotEqual(original, self.git("show", self.candidate + ":index.html"))
         self.assertTrue(self.validate())
+
+    def test_exact_followup_retains_original_candidate_and_all_siblings(self):
+        original = copy.deepcopy(self.expected)
+        base = self.git("rev-parse", "HEAD").decode().strip()
+        self.write("auto_validation_flow.js", "const value = 'reviewed followup';\n")
+        self.manifest()
+        candidate = self.commit("reviewed followup")
+        names = ["auto_validation_flow.js", "integrity_manifest.json"]
+        self.expected["followups"] = [dict(baseline_commit=base, candidate_commit=candidate,
+            baseline={name: self.pin(base, name) for name in names},
+            files={name: self.pin(candidate, name) for name in names})]
+        self.save_proof()
+        self.assertTrue(self.validate())
+        self.assertEqual(original["files"], self.expected["files"])
+        self.write("index.html", self.page("3"))
+        self.commit("unreviewed sibling")
+        with self.assertRaises(AssertionError):
+            self.validate()
 
 
 class CurrentFeatureReviewTests(unittest.TestCase):
