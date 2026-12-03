@@ -5,7 +5,8 @@ EVIDENCE = {'FRESH_OFFICIAL':'공식 출처 최근 확인', 'STALE_OFFICIAL':'�
             'UNVERIFIED':'근거 검증 필요', 'UNKNOWN_FRESHNESS':'출처 확인 시각 미상',
             'INVALID_SOURCE':'출처 확인 필요'}
 CATEGORIES = {'event':'행사', 'promo':'프로모', 'collab':'콜라보', 'collaboration':'콜라보',
-              'movie':'영화·영상 소식', 'merch':'상품 소식', 'release':'출시 소식', 'tournament':'대회'}
+              'movie':'영화·영상 소식', 'merch':'상품 소식', 'release':'출시 소식', 'tournament':'대회',
+              'anniversary':'기념 행사', 'festival':'축제', 'popup':'팝업', 'reprint':'재판·재출시'}
 
 
 def lookup(table, value, fallback):

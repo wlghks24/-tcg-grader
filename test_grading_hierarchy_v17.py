@@ -2,12 +2,163 @@
 from __future__ import annotations
 
 import unittest
+import shutil
+import subprocess
 from pathlib import Path
 
 import vision_calibration
 import verified_grade_learning_v135 as verified
 
 ROOT = Path(__file__).resolve().parent
+
+UI_HARNESS = r'''
+const fs = require('fs'), vm = require('vm'), assert = require('assert/strict');
+const nodes = {}, timeouts = [];
+function element(id) {
+  let value = '';
+  return nodes[id] = {value:'', listeners:{},
+    get textContent(){ return value.replace(/<[^>]*>/g,''); },
+    set textContent(text){ value=String(text); },
+    get innerHTML(){ return value; }, set innerHTML(text){ value=String(text); },
+    querySelector(){return null;}, closest(){return null;},
+    addEventListener(type,handler){(this.listeners[type] ||= []).push(handler);}
+  };
+}
+for (const id of ['qualityStatus','calibrationStatus','v30calibration',
+  'v135VerifiedLearningStatus','saveValidation','recalcCalibration','resetCalibration',
+  'calPSA','calBGS','calCGC','calTAG','calBRG']) element(id);
+const context = {console, window:{}, document:{readyState:'loading', hidden:false,
+  getElementById:id=>nodes[id] || null, addEventListener(){}},
+  localStorage:{getItem(){return null;},setItem(){}},
+  fetch:()=>new Promise(()=>{}),
+  setTimeout:(handler,delay)=>timeouts.push({handler,delay}),
+  setInterval(){return 1;},clearInterval(){},
+  GRADING_COMPANIES:['PSA','BGS','CGC','TAG','BRG'],
+  v30GetCal:()=>({PSA:{correction:-.75}}),
+  v30GetValidation:()=>Array.from({length:10},(_,i)=>({
+    official_result:true,certification_id:String(1000+i),pred:10,actual:9}))};
+vm.createContext(context);
+let guard=fs.readFileSync('grade_learning_guard_v135.js','utf8');
+guard=guard.replace("if(document.readyState==='loading')",
+  "window.__ui={patchLegacyUi,hook,setModel:value=>safeModel=value};if(document.readyState==='loading')");
+vm.runInContext(guard,context);
+const ui=context.window.__ui, api=context.window.TCGVerifiedLearningV135;
+const html=fs.readFileSync('index.html','utf8'), start=html.indexOf('function v30Render(){');
+vm.runInContext(html.slice(start,html.indexOf('window.v30ApplyCalibration=function(company,pred){',start)),context);
+const disabled={ok:true,version:135,companies:{PSA:{n:0,enabled:false,correction:0}}};
+'''
+
+
+@unittest.skipUnless(shutil.which('node'), 'Node is required for actual browser-source regressions')
+class VerifiedLearningUiTests(unittest.TestCase):
+    def run_js(self, script):
+        result = subprocess.run(['node', '-e', UI_HARNESS + script], cwd=ROOT,
+                                text=True, capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_server_disabled_model_replaces_local_correction_and_application_claim(self):
+        self.run_js(r'''
+ui.setModel(disabled); context.v30Render(); ui.patchLegacyUi();
+assert.equal(nodes.calPSA.textContent,'0.00');
+assert.equal(api.apply('PSA',10),10);
+assert(!nodes.qualityStatus.textContent.includes('50%'));
+assert(nodes.qualityStatus.textContent.includes('미적용'));
+assert(nodes.calibrationStatus.textContent.includes('0건'));
+''')
+
+    def test_missing_model_is_unconfirmed_and_does_not_display_local_applied_correction(self):
+        self.run_js(r'''
+context.v30Render(); ui.patchLegacyUi();
+assert.equal(nodes.calPSA.textContent,'-');
+assert.equal(api.apply('PSA',10),10);
+assert(nodes.qualityStatus.textContent.includes('확인 전'));
+assert(nodes.qualityStatus.textContent.includes('미적용'));
+''')
+
+    def test_display_uses_same_bounded_company_and_vision_correction_as_apply(self):
+        self.run_js(r'''
+context.window.tcgVisionSnapshot={frontCenter:{worst:48},backCenter:{worst:48}};
+ui.setModel({ok:true,version:135,companies:{PSA:{n:10,enabled:true,correction:-.75}},
+ vision_profiles:{'PSA|centered|surface-low|q-balanced|single':{enabled:true,correction:-.75}}});
+context.v30Render(); ui.patchLegacyUi();
+assert.equal(nodes.calPSA.textContent,'-1.00');
+assert.equal(api.apply('PSA',10),9);
+assert(nodes.qualityStatus.textContent.includes('PSA'));
+assert(!nodes.qualityStatus.textContent.includes('미적용'));
+''')
+
+    def test_save_recalculate_and_reset_restore_verified_summary_after_legacy_render(self):
+        self.run_js(r'''
+ui.hook(); ui.setModel(disabled);
+for(const id of ['saveValidation','recalcCalibration','resetCalibration']){
+ context.v30Render();
+ for(const handler of nodes[id].listeners.click || [])handler();
+ for(const timer of timeouts.splice(0))if(timer.delay===0)timer.handler();
+ assert.equal(nodes.calPSA.textContent,'0.00',id);
+ assert(nodes.qualityStatus.textContent.includes('미적용'),id);
+}
+''')
+
+    def test_manual_learning_company_and_official_link_survive_repeated_identity_sync(self):
+        self.run_js(r'''
+for(const id of ['actualCompany','econCompany','identityCardName','identityCardNumber',
+ 'identityRegion','learningCardKey','certificationId','autoValidationStatus','autoVerifyOfficialLink'])element(id);
+nodes.actualCompany.value='BGS';nodes.econCompany.value='PSA';
+nodes.certificationId.value='0012345678';nodes.autoVerifyOfficialLink.style={};
+let flow=fs.readFileSync('auto_validation_flow.js','utf8');
+flow=flow.replace("if(document.readyState==='loading')",
+ 'window.__manual={syncManualPanel};if(document.readyState===\'loading\')');
+vm.runInContext(flow,context);
+for(let i=0;i<5;i++)context.window.__manual.syncManualPanel();
+assert.equal(nodes.actualCompany.value,'BGS');
+assert(nodes.autoVerifyOfficialLink.href.startsWith('https://www.beckett.com/'));
+nodes.actualCompany.value='TAG';context.window.__manual.syncManualPanel();
+assert.equal(nodes.actualCompany.value,'TAG');
+assert(nodes.autoVerifyOfficialLink.href.startsWith('https://taggrading.com/'));
+nodes.actualCompany.value='';nodes.econCompany.value='CGC';context.window.__manual.syncManualPanel();
+assert.equal(nodes.actualCompany.value,'CGC');
+''')
+
+    def test_manual_card_key_survives_periodic_sync_and_card_context_change(self):
+        self.run_js(r'''
+for(const id of ['actualCompany','identityCardName','identityCardNumber',
+ 'identityRegion','learningCardKey'])element(id);
+nodes.identityCardName.value='Pikachu';nodes.identityCardNumber.value='001';
+nodes.identityRegion.value='JP';nodes.learningCardKey.value='manual|set|printing|001';
+let flow=fs.readFileSync('auto_validation_flow.js','utf8');
+flow=flow.replace("if(document.readyState==='loading')",
+ 'window.__manual={syncIdentity};if(document.readyState===\'loading\')');
+vm.runInContext(flow,context);
+for(let i=0;i<3;i++)context.window.__manual.syncIdentity();
+assert.equal(nodes.learningCardKey.value,'manual|set|printing|001');
+nodes.identityCardName.value='Different card';nodes.identityRegion.value='KR';
+context.window.tcgIdentityGame='onepiece';context.window.__manual.syncIdentity();
+assert.equal(nodes.learningCardKey.value,'manual|set|printing|001');
+''')
+
+    def test_auto_card_key_updates_only_for_card_identity_and_never_for_empty_identity(self):
+        self.run_js(r'''
+for(const id of ['actualCompany','identityCardName','identityCardNumber',
+ 'identityRegion','learningCardKey'])element(id);
+let flow=fs.readFileSync('auto_validation_flow.js','utf8');
+flow=flow.replace("if(document.readyState==='loading')",
+ 'window.__manual={syncIdentity};if(document.readyState===\'loading\')');
+vm.runInContext(flow,context);
+context.window.__manual.syncIdentity();
+assert.equal(nodes.learningCardKey.value,'');
+nodes.identityCardName.value='Pikachu';nodes.identityCardNumber.value='001';
+nodes.identityRegion.value='JP';context.window.__manual.syncIdentity();
+assert.equal(nodes.learningCardKey.value,'pokemon|JP|Pikachu|001');
+context.window.tcgIdentityGame='onepiece';nodes.identityRegion.value='KR';
+context.window.__manual.syncIdentity();
+assert.equal(nodes.learningCardKey.value,'onepiece|KR|Pikachu|001');
+nodes.learningCardKey.value='';context.window.__manual.syncIdentity();
+assert.equal(nodes.learningCardKey.value,'','unchanged context must not refill a manually cleared key');
+nodes.identityCardNumber.value='002';context.window.__manual.syncIdentity();
+assert.equal(nodes.learningCardKey.value,'onepiece|KR|Pikachu|002');
+nodes.identityCardName.value='';nodes.identityCardNumber.value='';
+context.window.__manual.syncIdentity();assert.equal(nodes.learningCardKey.value,'');
+''')
 
 
 class GradingHierarchyV17Tests(unittest.TestCase):

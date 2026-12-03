@@ -135,10 +135,25 @@ function patchLegacyUi(){
  const total=totalCalibrationRows();
  const summary=document.getElementById('validationSummary');
  if(summary&&total===0&&['검증 기록 없음','보정 비교기록 없음 · 등급사진 공식검증과는 별도 집계'].includes(summary.textContent.trim()))summary.textContent='보정 비교기록 없음 · 등급사진 공식검증과는 별도 집계';
+ // Legacy local rows are reference history, not the server-verified model used
+ // by applyVerifiedCalibration. Keep both the number and application claim on
+ // that same authority, including its current bounded vision adjustment.
+ const applied=[];
+ for(const company of COMPANIES){
+   const correction=safeModel?safeCorrection(company):0;
+   const grade=document.getElementById(`cal${company}`);
+   if(grade)grade.textContent=safeModel?correction.toFixed(2):'-';
+   if(correction<0)applied.push(company);
+ }
  const calibrationStatus=document.getElementById('calibrationStatus');
- if(calibrationStatus&&total===0&&['보정 전','보정 비교기록 0건 · 공식검증 사진과 별도'].includes(calibrationStatus.textContent.trim()))calibrationStatus.textContent='보정 비교기록 0건 · 공식검증 사진과 별도';
+ if(calibrationStatus)calibrationStatus.textContent=safeModel?
+   `서버 검증 RAW 보정비교 ${total}건 · 공식검증 사진은 별도 집계`:
+   '서버 검증모델 확인 전 · 보정 미적용';
  const qualityStatus=document.getElementById('qualityStatus');
- if(qualityStatus&&total===0&&['검증 데이터 없음','공식검증 사진은 참고학습 · RAW 보정비교는 아직 없음'].includes(qualityStatus.textContent.trim()))qualityStatus.textContent='공식검증 사진은 참고학습 · RAW 보정비교는 아직 없음';
+ if(qualityStatus)qualityStatus.textContent=!safeModel?
+   '서버 검증모델 확인 전 · 보정 미적용':
+   applied.length?`${applied.join(' · ')} 서버 검증 하향 보정 적용 · 상향보정 금지`:
+   '현재 하향 보정 미적용 · 공식검증 사진과 RAW 보정비교는 별도 집계';
 }
 
 function decorateCalibrationCards(){
@@ -250,6 +265,11 @@ function hook(){
  refreshModel(true);
  const save=document.getElementById('saveValidation');
  save?.addEventListener('click',()=>setTimeout(submitLatest,220));
+ // Core save/recalculate/reset handlers also render the legacy local model.
+ // Restore the verified summary after those synchronous handlers finish.
+ for(const id of ['saveValidation','recalcCalibration','resetCalibration']){
+   document.getElementById(id)?.addEventListener('click',()=>setTimeout(patchLegacyUi,0));
+ }
  document.getElementById('recalcCalibration')?.addEventListener('click',()=>setTimeout(()=>refreshModel(true),250));
  let checks=0;const timer=setInterval(()=>{checks++;if(window.v30ApplyCalibration!==applyVerifiedCalibration)window.v30ApplyCalibration=applyVerifiedCalibration;patchLegacyUi();if(checks>30)clearInterval(timer)},300);
  setInterval(()=>{if(!document.hidden)refreshModel(false)},30000);
