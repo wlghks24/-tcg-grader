@@ -893,7 +893,7 @@ def learning_payload() -> dict[str, Any]:
 
 
 def match_learning(image_hash: str, game: str, region: str = "UNKNOWN") -> list[dict[str, Any]]:
-    if not HASH_RE.fullmatch(image_hash or ""):
+    if not isinstance(image_hash, str) or not HASH_RE.fullmatch(image_hash):
         return []
     requested_region = normalize_region(region)
 
@@ -901,20 +901,23 @@ def match_learning(image_hash: str, game: str, region: str = "UNKNOWN") -> list[
         row_region = normalize_region(row.get("region"))
         return requested_region == "UNKNOWN" or row_region == requested_region
 
+    confirmed = learning_payload().get("confirmed", [])
+    if not isinstance(confirmed, list):
+        return []
     rows = [
-        row for row in learning_payload().get("confirmed", [])
+        row for row in confirmed
         if isinstance(row, dict) and row.get("game") == game and region_matches(row)
+        and isinstance(row.get("image_hash"), str)
+        and HASH_RE.fullmatch(row["image_hash"])
+        and all(row.get(key) is None or isinstance(row.get(key), str)
+                for key in ("card_name", "card_number", "market_key"))
     ]
-    # Similar-image support is counted inside one exact edition only.
-    identities = Counter(
-        (
-            row.get("card_name"),
-            row.get("card_number"),
-            row.get("market_key"),
-            normalize_region(row.get("region")),
-        )
+    # Only distinct valid image hashes count inside one exact edition.
+    identities = Counter(identity for identity, _ in {
+        ((row.get("card_name"), row.get("card_number"), row.get("market_key"),
+          normalize_region(row.get("region"))), row["image_hash"])
         for row in rows
-    )
+    })
     hits = []
     for row in rows:
         stored = str(row.get("image_hash") or "")

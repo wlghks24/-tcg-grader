@@ -2980,8 +2980,8 @@
       "bytes": 35474
     },
     "card_identity_recognition.py": {
-      "sha256": "da72a75a21e96ef71a21f5d61c8f731803dff293f4df68ec251641f76fe674c1",
-      "bytes": 51969
+      "sha256": "a73ffdb4845106cf0493f4876ce5bb5cd8feba53f907e9d8274336992e442d87",
+      "bytes": 52326
     },
     "card_identity_reference_catalog.json": {
       "sha256": "45a99a4520d2ccca217e196e49db016481105283e8a53b1e7dec2c11bb4a7c04",
@@ -5808,8 +5808,8 @@
       "bytes": 11229
     },
     "test_card_identity_market_precision_v309.py": {
-      "sha256": "e95b10c5828bc57cebf1e129e06527467166ef8a6ea3ee1cefdd7314c9a30c8f",
-      "bytes": 5808
+      "sha256": "b4d2d426182255cfa22656043880e6db9a7c0f7ef50181319244cc9b8e9cc248",
+      "bytes": 7443
     },
     "test_card_market_edition_v297.py": {
       "sha256": "09920e3fec73743095b60191148b206167228baa07e26c87d1909e15ad1d5588",

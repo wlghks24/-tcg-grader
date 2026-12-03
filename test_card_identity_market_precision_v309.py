@@ -69,6 +69,32 @@ class CardIdentityMarketPrecisionV309Tests(unittest.TestCase):
                 self.assertEqual([], identity.match_learning("0000000000000000", "pokemon", "KR"))
                 self.assertTrue(identity.match_learning("0000000000000000", "pokemon", "JP"))
 
+    def test_learning_support_requires_three_distinct_valid_hashes(self) -> None:
+        base = {"game": "pokemon", "card_name": "Pikachu",
+                "card_number": "", "market_key": "", "region": "KR"}
+        def row(value, **fields):
+            return dict(base, image_hash=value, **fields)
+        a = row("0000000000000001")
+        b = row("0000000000000002")
+        c = row("0000000000000004")
+        cases = [
+            ("duplicate", [a, a, a], False),
+            ("invalid", [a, b, row("bad")], False),
+            ("numeric", [a, b, row(1111111111111111)], False),
+            ("unhashable identity", [a, b, row("0000000000000004", card_name=[])], False),
+            ("three valid", [a, b, c], True),
+            ("wrong region", [a, b, row("0000000000000004", region="JP")], False),
+            ("wrong game", [a, b, row("0000000000000004", game="onepiece")], False),
+            ("wrong market key", [a, b, row("0000000000000004", market_key="other")], False),
+            ("malformed container", None, False),
+        ]
+        for label, rows, expected in cases:
+            with self.subTest(label=label), mock.patch.object(identity, "learning_payload", return_value={"confirmed": rows}):
+                self.assertEqual(expected, bool(identity.match_learning("0000000000000000", "pokemon", "KR")))
+        with mock.patch.object(identity, "learning_payload", return_value={"confirmed": [a]}):
+            self.assertEqual([], identity.match_learning(123, "pokemon", "KR"))
+            self.assertEqual("confirmed_exact_image", identity.match_learning(a["image_hash"], "pokemon", "KR")[0]["matched_by"])
+
     def test_learning_transaction_preserves_parallel_distinct_confirmations(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             store = str(Path(tmp) / "identity.json")
