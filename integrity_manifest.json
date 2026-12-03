@@ -5344,8 +5344,8 @@
       "bytes": 13747
     },
     "sync_v376_successor_test_support.py": {
-      "sha256": "9689832e714ef216c1db784edc61d0e97f6e19b46563b71945dae1d6a7a7bb49",
-      "bytes": 347895
+      "sha256": "35a4fdd5cf53be18c2ce1b897f107da913fa0983e3ef5b0f4a1b3066c458ae4f",
+      "bytes": 350934
     },
     "tablet_autonomous_evolution_v371.py": {
       "sha256": "cb794bc11ca5c9518a1f37a23e379f9dc192ac417829a70d9d9ce9b50468111b",
@@ -5808,8 +5808,8 @@
       "bytes": 11229
     },
     "test_card_identity_market_precision_v309.py": {
-      "sha256": "cb51488bafd9c44ac0f81f7dc90b3a8914cafdd97f9f2fa039c8e1c24cda9b54",
-      "bytes": 9790
+      "sha256": "5e08f870c76bec771ac9a6172ac8d7caa1817dea538add6c3367750434cd1ece",
+      "bytes": 11058
     },
     "test_card_market_edition_v297.py": {
       "sha256": "09920e3fec73743095b60191148b206167228baa07e26c87d1909e15ad1d5588",

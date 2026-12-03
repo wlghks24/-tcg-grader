@@ -131,6 +131,25 @@ class CardIdentityMarketPrecisionV309Tests(unittest.TestCase):
                 self.assertTrue(third["similar_image_learning_enabled"])
             self.assertEqual({"keep": True}, json.loads(store.read_text(encoding="utf-8"))["extension"])
 
+    def test_v1040_ocr_successor_preserves_historical_proof(self) -> None:
+        import sync_v376_successor_test_support as support
+        source = support.V1040_OCR_LINEAGE[0][0]
+        path = support.V620_OCR_PATH
+        self.assertTrue(support.validate_v1040_ocr_lineage(source))
+        self.assertEqual(["unrelated.py"], support.preserve_reviewed_v620_ocr_scope([path, "unrelated.py"], source))
+        self.assertFalse(support.validate_v1040_ocr_lineage("HEAD"))
+        self.assertFalse(support.validate_v1040_ocr_lineage(support.V1040_OCR_LINEAGE[-1][0]))
+        original = support._git_validation_run
+        for ref in ("HEAD:" + path, "HEAD:integrity_manifest.json",
+                    support.V1040_OCR_LINEAGE[1][0] + ":" + path):
+            def tampered(args, **kwargs):
+                if args[-1] == ref and "show" in args:
+                    return subprocess.CompletedProcess(args, 0, b"tampered", b"")
+                return original(args, **kwargs)
+            with self.subTest(ref=ref), mock.patch.object(support, "_git_validation_run", side_effect=tampered):
+                self.assertFalse(support.validate_v1040_ocr_lineage(source))
+                self.assertEqual([path], support.preserve_reviewed_v620_ocr_scope([path], source))
+
     def test_learning_transaction_preserves_parallel_distinct_confirmations(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             store = str(Path(tmp) / "identity.json")

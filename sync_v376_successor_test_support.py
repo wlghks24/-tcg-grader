@@ -1535,6 +1535,61 @@ V620_OCR_SHA256 = "da72a75a21e96ef71a21f5d61c8f731803dff293f4df68ec251641f76fe67
 V620_OCR_BASE_SHA256 = "c69fb139151c11fcdc366f845f24bc0cf2188511b0f7c558af40342f997ee8ac"
 
 
+# V1040: preserve the V620 pin; prove both later OCR commits independently.
+V1040_OCR_LINEAGE = (
+    ("f689d26113cb8d7d3c069b372aace26a6c1d6156", V620_OCR_SHA256, 51969),
+    ("243ca132fa15d8adc6e13528a6461cd8ecceadb1", "a73ffdb4845106cf0493f4876ce5bb5cd8feba53f907e9d8274336992e442d87", 52326),
+    ("df99d5a58683a840dc4e89415a41a816ae3bacdf", "98959d119de93fcc4fcd393fa920ce715ba310238ac2bc666c39df264679b520", 53970),
+)
+
+
+def validate_v1040_ocr_lineage(source: str) -> bool:
+    """Fail closed unless historical, successor, HEAD and worktree bytes agree."""
+    path = V620_OCR_PATH
+    manifest = "integrity_manifest.json"
+    base, first, last = V1040_OCR_LINEAGE
+    def git(*args):
+        result = _git_validation_run(
+            ["git", "--no-replace-objects", *args], cwd=ROOT,
+            check=False, capture_output=True, timeout=30,
+        )
+        if result.returncode != 0:
+            raise ValueError("unverified OCR Git lineage")
+        return result.stdout
+    def pin(raw):
+        return {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
+    try:
+        if not isinstance(source, str) or len(source) != 40 or any(c not in "0123456789abcdef" for c in source):
+            return False
+        git("merge-base", "--is-ancestor", source, base[0])
+        git("merge-base", "--is-ancestor", V620_OCR_BASE, V620_OCR_CANDIDATE)
+        git("merge-base", "--is-ancestor", V620_OCR_CANDIDATE, base[0])
+        git("merge-base", "--is-ancestor", last[0], "HEAD")
+        if hashlib.sha256(git("show", V620_OCR_BASE + ":" + path)).hexdigest() != V620_OCR_BASE_SHA256:
+            return False
+        if hashlib.sha256(git("show", V620_OCR_CANDIDATE + ":" + path)).hexdigest() != V620_OCR_SHA256:
+            return False
+        for parent, child in ((base, first), (first, last)):
+            if git("rev-list", "--parents", "-n", "1", child[0]).decode().split() != [child[0], parent[0]]:
+                return False
+        for commit, digest, size in V1040_OCR_LINEAGE:
+            expected = {"sha256": digest, "bytes": size}
+            if pin(git("show", commit + ":" + path)) != expected:
+                return False
+            if json.loads(git("show", commit + ":" + manifest))["files"][path] != expected:
+                return False
+        expected = {"sha256": last[1], "bytes": last[2]}
+        target, manifest_path = ROOT / path, ROOT / manifest
+        if any(p.is_symlink() or not p.is_file() for p in (target, manifest_path)):
+            return False
+        current = git("show", "HEAD:" + path)
+        return (pin(current) == expected and target.read_bytes() == current
+                and json.loads(git("show", "HEAD:" + manifest))["files"][path] == expected
+                and json.loads(manifest_path.read_bytes())["files"][path] == expected)
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+        return False
+
+
 def preserve_reviewed_v620_ocr_scope(
     visible: list[str], source: str, head: str = "HEAD"
 ) -> list[str]:
@@ -1544,8 +1599,10 @@ def preserve_reviewed_v620_ocr_scope(
     target = ROOT / V620_OCR_PATH
     if not target.is_file() or target.is_symlink():
         return visible
-    if hashlib.sha256(target.read_bytes()).hexdigest() != V620_OCR_SHA256:
-        return visible
+    live_digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    if live_digest != V620_OCR_SHA256:
+        if live_digest != V1040_OCR_LINEAGE[-1][1] or not validate_v1040_ocr_lineage(source):
+            return visible
     for commit in (V620_OCR_BASE, V620_OCR_CANDIDATE):
         ancestry = _git_validation_run(
             ["git", "merge-base", "--is-ancestor", commit, "HEAD"],
