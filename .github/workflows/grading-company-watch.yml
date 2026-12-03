@@ -108,7 +108,21 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin +refs/heads/main:refs/remotes/origin/main
-          if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+          if stage_head_sha="$(git rev-parse --verify 'HEAD^{commit}')"; then
+            :
+          else
+            ref_status=$?
+            echo '::error::Could not resolve checked-out commit' >&2
+            exit "$ref_status"
+          fi
+          if current_main_sha="$(git rev-parse --verify 'origin/main^{commit}')"; then
+            :
+          else
+            ref_status=$?
+            echo '::error::Could not resolve protected main commit' >&2
+            exit "$ref_status"
+          fi
+          if [ "${stage_head_sha}" != "${current_main_sha}" ]; then
             echo 'changed=false' >> "$GITHUB_OUTPUT"
             echo 'reason=main advanced during collection; discard stale snapshot' >> "$GITHUB_OUTPUT"
             exit 0
@@ -134,6 +148,22 @@ jobs:
             echo '::error::Unexpected staged collector changes; candidate withheld'
             exit 1
           fi
+          # Inspect other tracked worktree changes even when grading data is unchanged.
+          if git diff --quiet HEAD -- . ':(exclude)grading_company_updates.json'; then
+            :
+          else
+            diff_status=$?
+            if [ "${diff_status}" -ne 1 ]; then
+              echo '::error::Could not compare other tracked collector paths with exact main'
+              exit "${diff_status}"
+            fi
+            git diff --name-only HEAD -- . ':(exclude)grading_company_updates.json' > GRADING_COMPANY_WORKTREE_REVIEW_PATHS.txt
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo 'status=REVIEW_REQUIRED' >> "$GITHUB_OUTPUT"
+            echo 'reason=unexpected tracked collector side effects; evidence retained' >> "$GITHUB_OUTPUT"
+            echo '::error::Unexpected tracked collector side effects; candidate withheld'
+            exit 1
+          fi
           if git diff --quiet HEAD -- grading_company_updates.json; then
             :
           else
@@ -153,8 +183,18 @@ jobs:
             echo 'changed=false' >> "$GITHUB_OUTPUT"
             echo 'reason=no verified grading-company changes' >> "$GITHUB_OUTPUT"
           else
-            echo 'changed=true' >> "$GITHUB_OUTPUT"
-            echo 'reason=official grading-company snapshot changed' >> "$GITHUB_OUTPUT"
+            diff_status=$?
+            if [ "${diff_status}" -ne 1 ]; then
+              echo '::error::Could not compare final staged watcher snapshot' >&2
+              exit "${diff_status}"
+            fi
+            git diff --cached --name-only HEAD -- > GRADING_COMPANY_STAGED_REVIEW_PATHS.txt
+            git diff --cached --binary HEAD -- grading_company_updates.json > GRADING_COMPANY_STAGED_REVIEW.patch
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo 'status=REVIEW_REQUIRED' >> "$GITHUB_OUTPUT"
+            echo 'reason=unexpected staged changes after preflight; evidence retained' >> "$GITHUB_OUTPUT"
+            echo '::error::Unreviewed staged changes after preflight; candidate withheld'
+            exit 1
           fi
 
       - name: Build protected-main candidate branch
@@ -187,7 +227,14 @@ jobs:
           candidate_sha="$(git rev-parse HEAD)"
 
           git fetch origin +refs/heads/main:refs/remotes/origin/main
-          if [ "$(git rev-parse origin/main)" != "${base_sha}" ]; then
+          if current_main_sha="$(git rev-parse --verify 'origin/main^{commit}')"; then
+            :
+          else
+            ref_status=$?
+            echo '::error::Could not resolve protected main commit' >&2
+            exit "$ref_status"
+          fi
+          if [ "${current_main_sha}" != "${base_sha}" ]; then
             echo 'published=false' >> "$GITHUB_OUTPUT"
             echo 'reason=main advanced after validation; discard local candidate' >> "$GITHUB_OUTPUT"
             exit 0
@@ -288,7 +335,14 @@ jobs:
           fi
 
           git fetch origin +refs/heads/main:refs/remotes/origin/main
-          if [ "$(git rev-parse origin/main)" != "${BASE_SHA}" ]; then
+          if current_main_sha="$(git rev-parse --verify 'origin/main^{commit}')"; then
+            :
+          else
+            ref_status=$?
+            echo '::error::Could not resolve protected main commit' >&2
+            exit "$ref_status"
+          fi
+          if [ "${current_main_sha}" != "${BASE_SHA}" ]; then
             echo 'status=BASE_ADVANCED' >> "$GITHUB_OUTPUT"
             echo 'reason=protected main advanced before merge; leave PR open for fresh run' >> "$GITHUB_OUTPUT"
             exit 0
@@ -312,6 +366,7 @@ jobs:
             GRADING_COMPANY_HEALTH_DIAGNOSTICS.json
             grading_company_updates.json
             GRADING_COMPANY_STAGED_REVIEW_PATHS.txt
+            GRADING_COMPANY_WORKTREE_REVIEW_PATHS.txt
             GRADING_COMPANY_STAGED_REVIEW.patch
           if-no-files-found: error
           retention-days: 30

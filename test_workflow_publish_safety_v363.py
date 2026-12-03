@@ -38,6 +38,74 @@ REQUIRED_CHECKS = (
 
 
 class WorkflowPublishSafetyV363Tests(unittest.TestCase):
+    def test_main_ref_resolution_errors_are_not_stale_success(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def git(*args):
+                return subprocess.check_output(['git', *args], cwd=root, text=True).strip()
+            git('init', '-q')
+            git('config', 'user.email', 'ci@example.invalid')
+            git('config', 'user.name', 'CI Test')
+            git('commit', '--allow-empty', '-qm', 'base')
+            base = git('rev-parse', 'HEAD')
+            git('commit', '--allow-empty', '-qm', 'next')
+            advanced = git('rev-parse', 'HEAD')
+            git('reset', '--hard', base)
+            prefix = '''git() {
+  if [ "$1" = rev-parse ]; then
+    case "$*" in
+      *HEAD*) if [ "$FAULT" = fault-head ] || [ "$FAULT" = fault-both ]; then return 128; fi ;;
+      *origin/main*) if [ "$FAULT" = fault-main ] || [ "$FAULT" = fault-both ]; then return 128; fi ;;
+    esac
+  fi
+  command git "$@"
+}
+'''
+            for filename in ('grading-company-watch.yml', 'tcg-static-data-refresh.yml'):
+                source = (WORKFLOW_DIR / filename).read_text(encoding='utf-8')
+                starts = [m.start() for m in re.finditer(
+                    r"(?m)^ {10}if current_main_sha=", source)]
+                self.assertEqual(3, len(starts), filename)
+                for phase, start in enumerate(starts):
+                    if phase == 0:
+                        start = source.rindex('          if stage_head_sha=', 0, start)
+                    main_start = starts[phase]
+                    end_main = source.index('\n          fi', main_start) + len('\n          fi')
+                    end = source.index('\n          fi', end_main) + len('\n          fi')
+                    snippet = '\n'.join(line[10:] for line in source[start:end].splitlines())
+                    cases = ('clean', 'advanced', 'missing-main', 'fault-main')
+                    if phase == 0:
+                        cases += ('fault-head', 'fault-both')
+                    for case in cases:
+                        with self.subTest(workflow=filename, phase=phase, case=case):
+                            if case == 'missing-main':
+                                git('update-ref', '-d', 'refs/remotes/origin/main')
+                            else:
+                                git('update-ref', 'refs/remotes/origin/main',
+                                    advanced if case == 'advanced' else base)
+                            output = root / 'output'
+                            output.write_text('', encoding='utf-8')
+                            env = dict(os.environ, FAULT=case, GITHUB_OUTPUT=str(output),
+                                       base_sha=base, BASE_SHA=base)
+                            proc = subprocess.run(
+                                ['bash', '-euo', 'pipefail', '-c', prefix + snippet + '\necho REACHED\n'],
+                                cwd=root, env=env, text=True, capture_output=True)
+                            result = output.read_text(encoding='utf-8')
+                            if case == 'clean':
+                                self.assertEqual(0, proc.returncode, proc.stderr)
+                                self.assertIn('REACHED', proc.stdout)
+                                self.assertEqual('', result)
+                            elif case == 'advanced':
+                                self.assertEqual(0, proc.returncode, proc.stderr)
+                                self.assertNotIn('REACHED', proc.stdout)
+                                self.assertTrue('advanced' in (result + proc.stdout), result)
+                            else:
+                                self.assertEqual(128, proc.returncode, proc.stderr)
+                                self.assertIn('::error::', proc.stderr)
+                                self.assertNotIn('REACHED', proc.stdout)
+                                self.assertEqual('', result)
+
     def test_no_workflow_directly_pushes_main(self):
         offenders = []
         for path in sorted(WORKFLOW_DIR.glob('*.yml')):
@@ -186,6 +254,79 @@ printf '%s' "$checks" | candidate_check_state required
                     self.assertIn('status=REVIEW_REQUIRED', output.read_text())
                 if case == 'other-staged':
                     self.assertEqual(b'', (root / 'STATIC_DATA_STAGED_REVIEW.patch').read_bytes())
+
+    def test_static_refresh_diff_errors_do_not_publish_or_restore_partial_list(self):
+        import os
+        import textwrap
+        if not shutil.which('bash') or not shutil.which('git'):
+            self.skipTest('bash and git required')
+        source = (WORKFLOW_DIR / 'tcg-static-data-refresh.yml').read_text(encoding='utf-8')
+        start = source.index('          data_changed=false')
+        stop = source.index('          integrity_refresh=false', start)
+        end = source.index('          if git diff --cached --quiet; then', stop)
+        final_stop = source.index('      - name: Commit validated static data candidate', end)
+        guard = textwrap.dedent(source[start:stop])
+        final = textwrap.dedent(source[end:final_stop])
+        wrapper = r'''
+git() {
+  if [[ "$*" == 'diff --cached --quiet' ]]; then
+    cached_calls=$((cached_calls+1))
+    if [[ "$MODE" == cached-first && "$cached_calls" == 1 ]] || [[ "$MODE" == cached-final && "$cached_calls" == 2 ]]; then return 128; fi
+  fi
+  if [[ "$*" == 'diff --name-only -z' ]]; then
+    if [[ "$MODE" == list-error ]]; then return 128; fi
+    if [[ "$MODE" == list-partial ]]; then printf '%s\0' "$DRIFT"; return 128; fi
+  fi
+  command git "$@"
+}
+cached_calls=0
+integrity_refresh=false
+'''
+        cases = (
+            ('clean', 'normal', False, False, 0, b'base', 'changed=false'),
+            ('staged', 'normal', False, True, 0, b'base', 'changed=true'),
+            ('dirty-name', 'normal', True, False, 0, b'base', 'changed=false'),
+            ('first-error', 'cached-first', True, False, 128, b'dirty', ''),
+            ('final-error', 'cached-final', False, True, 128, b'base', ''),
+            ('list-error', 'list-error', True, False, 128, b'dirty', ''),
+            ('partial-error', 'list-partial', True, False, 128, b'dirty', ''),
+        )
+        for case, mode, dirty, staged, expected, expected_drift, marker in cases:
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                def git(*args):
+                    return subprocess.run(['git', *args], cwd=root, check=True,
+                                          capture_output=True).stdout
+                git('init')
+                git('config', 'user.name', 'Test')
+                git('config', 'user.email', 'test@example.invalid')
+                drift = root / 'runtime space\nfile'
+                data = root / 'market_prices.json'
+                drift.write_bytes(b'base')
+                data.write_bytes(b'base')
+                git('add', '--', drift.name, data.name)
+                git('commit', '-m', 'base')
+                if dirty:
+                    drift.write_bytes(b'dirty')
+                if staged:
+                    data.write_bytes(b'new')
+                    git('add', '--', data.name)
+                index = git('ls-files', '--stage')
+                output = root / 'output'
+                output.touch()
+                result = subprocess.run(
+                    ['bash', '-euo', 'pipefail', '-c', wrapper + guard + final],
+                    cwd=root, env={**os.environ, 'MODE': mode, 'DRIFT': drift.name,
+                                   'GITHUB_OUTPUT': str(output), 'TMPDIR': tmp},
+                    capture_output=True, timeout=10)
+                self.assertEqual(expected, result.returncode, result.stderr)
+                self.assertEqual(expected_drift, drift.read_bytes())
+                self.assertEqual(index, git('ls-files', '--stage'))
+                self.assertEqual([], list(root.glob('tmp.*')))
+                if marker:
+                    self.assertIn(marker, output.read_text())
+                else:
+                    self.assertEqual('', output.read_text())
 
     def test_publisher_rejects_noncurrent_or_empty_candidate(self):
         text = HELPER.read_text(encoding='utf-8')

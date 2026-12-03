@@ -42,11 +42,43 @@ class ExhaustiveRegressionShardsTests(unittest.TestCase):
 
     def test_v1025_worker_margin_preserves_final_gate(self):
         jobs=yaml.safe_load((ROOT/V1025).read_text())['jobs']
-        for name in ('root_regressions','sync_generations'):
+        for name, shard_count in (('root_regressions',16),('sync_generations',17)):
             self.assertEqual(75,jobs[name]['timeout-minutes'])
-            self.assertEqual(list(range(16)),jobs[name]['strategy']['matrix']['shard'])
+            self.assertEqual(list(range(shard_count)),jobs[name]['strategy']['matrix']['shard'])
             self.assertIs(False,jobs[name]['strategy']['fail-fast'])
-        self.assertEqual(45,jobs['full_gate']['timeout-minutes'])
+        gate=jobs['full_gate']
+        self.assertEqual(45,gate['timeout-minutes'])
+        self.assertEqual(['root_regressions','sync_generations'],gate['needs'])
+        self.assertEqual('${{ always() }}',gate['if'])
+        self.assertEqual('${{ needs.root_regressions.result }}',gate['steps'][0]['env']['ROOT_RESULT'])
+        self.assertEqual('${{ needs.sync_generations.result }}',gate['steps'][0]['env']['SYNC_RESULT'])
+        self.assertEqual(['test "$ROOT_RESULT" = success','test "$SYNC_RESULT" = success'],
+                         gate['steps'][0]['run'].strip().splitlines())
+
+    def test_v1023_timeout_successor_preserves_exact_historical_contract(self):
+        import hashlib
+        path = '.github/workflows/v1023-isolated-slow-sync.yml'
+        base = '0315723906ee59555216eb5e6366f6c3be98bd55'
+        successor = '543b99606d6cf143e61032ba9fdd9e3dd4d63077'
+        def git(*args):
+            return subprocess.check_output(['git', '--no-replace-objects', *args], cwd=ROOT)
+        self.assertEqual([successor, base], git('rev-list', '--parents', '-n', '1', successor).decode().split())
+        git('merge-base', '--is-ancestor', successor, 'HEAD')
+        original = git('show', base + ':' + path)
+        self.assertEqual('13690d6a40f592ffc308cbf6ecafa8de07ad27a370f9533b47093566f9c056f7', hashlib.sha256(original).hexdigest())
+        old_timeout = b'    timeout-minutes: 25\n'
+        old_matrix = b'        version: [370, 374]\n'
+        self.assertEqual(1, original.count(old_timeout))
+        self.assertEqual(1, original.count(old_matrix))
+        expected = original.replace(old_timeout, b'    timeout-minutes: ${{ matrix.timeout_minutes }}\n')
+        expected = expected.replace(old_matrix, b'        include:\n          - version: 370\n            timeout_minutes: 40\n          - version: 374\n            timeout_minutes: 25\n')
+        self.assertEqual('5057a4b092b0342270d5a8141236a7a3d2e29eddcf8ab1046373344a76be24d4', hashlib.sha256(expected).hexdigest())
+        self.assertEqual(expected, git('show', successor + ':' + path))
+        self.assertEqual(expected, git('show', 'HEAD:' + path))
+        self.assertFalse((ROOT / path).is_symlink())
+        self.assertEqual(expected, (ROOT / path).read_bytes())
+        pin = json.loads((ROOT / 'integrity_manifest.json').read_text(encoding='utf-8'))['files'][path]
+        self.assertEqual({'sha256': hashlib.sha256(expected).hexdigest(), 'bytes': len(expected)}, pin)
 
     def test_partition_covers_every_tracked_root_module_once(self):
         job=self.workflow()['jobs']['root_regressions']
