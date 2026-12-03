@@ -552,8 +552,8 @@
       "bytes": 916
     },
     ".github/workflows/v1023-isolated-slow-sync.yml": {
-      "sha256": "13690d6a40f592ffc308cbf6ecafa8de07ad27a370f9533b47093566f9c056f7",
-      "bytes": 807
+      "sha256": "5057a4b092b0342270d5a8141236a7a3d2e29eddcf8ab1046373344a76be24d4",
+      "bytes": 937
     },
     ".github/workflows/v1024-isolated-v380-v384.yml": {
       "sha256": "0ba270a31deabd6228ea9de0faa2512abac2b36264cb90a48acbc98b1ce22627",
