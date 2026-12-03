@@ -1107,6 +1107,37 @@ def recognize(payload: dict[str, Any]) -> dict[str, Any]:
                    "ambiguous_identity_auto_selection": False},
     }
 
+def _learning_payload_for_write() -> dict:
+    """Load under the existing lock; never replace unreadable learning evidence."""
+    try:
+        data = json.loads(safe_read_text(LEARNING))
+    except FileNotFoundError as exc:
+        try:
+            LEARNING.lstat()
+        except FileNotFoundError:
+            return {"version": 1, "confirmed": [], "conflicts": []}
+        except OSError as check_exc:
+            raise ValueError("학습 자료 상태 확인 실패") from check_exc
+        raise ValueError("학습 자료 읽기 실패") from exc
+    except (OSError, ValueError, TypeError, UnicodeError) as exc:
+        raise ValueError("기존 학습 자료 읽기 실패: 원본 보존") from exc
+    if not isinstance(data, dict):
+        raise ValueError("학습 자료 구조 오류: 원본 보존")
+    for key in ("confirmed", "conflicts"):
+        data.setdefault(key, [])
+        if not isinstance(data[key], list) or any(not isinstance(row, dict) for row in data[key]):
+            raise ValueError("학습 자료 목록 오류: 원본 보존")
+    for row in data["confirmed"]:
+        if (not isinstance(row.get("image_hash"), str)
+                or not HASH_RE.fullmatch(row["image_hash"])
+                or not isinstance(row.get("game"), str) or row["game"] not in GAMES
+                or not isinstance(row.get("card_name"), str) or not row["card_name"].strip()
+                or any(row.get(key) is not None and not isinstance(row.get(key), str)
+                       for key in ("card_number", "market_key", "region", "edition_language"))):
+            raise ValueError("학습 확인 기록 오류: 원본 보존")
+    return data
+
+
 def save_confirmation(payload: dict[str, Any]) -> dict[str, Any]:
     if payload.get("confirmed") is not True:
         raise ValueError("사용자 확인 필요")
@@ -1135,8 +1166,8 @@ def save_confirmation(payload: dict[str, Any]) -> dict[str, Any]:
     core_identity = (card_name, card_number, market_key, game)
 
     with exclusive_file_lock(LEARNING, timeout_seconds=10.0, stale_seconds=300.0):
-        data = learning_payload()
-        confirmed = [row for row in data.get("confirmed", []) if isinstance(row, dict)]
+        data = _learning_payload_for_write()
+        confirmed = data["confirmed"]
         effective_region = incoming_region
         conflicting = False
 
@@ -1204,13 +1235,13 @@ def save_confirmation(payload: dict[str, Any]) -> dict[str, Any]:
         data["confirmed"] = confirmed[-MAX_ROWS:]
         data.update({"version": 1, "confirmed_only": True, "auto_prediction_learning": False})
         atomic_write_json(LEARNING, data, suffix=".identity.tmp")
-        count = sum(
-            1 for item in data["confirmed"]
+        count = len({
+            item["image_hash"] for item in data["confirmed"]
             if (
                 item.get("card_name"), item.get("card_number"), item.get("market_key"),
                 item.get("game"), normalize_region(item.get("region")),
             ) == identity
-        )
+        })
         return {
             "ok": True, "saved": True, "promoted_region": promoted,
             "region": effective_region, "edition_language": edition_language_for_market_region(effective_region),
