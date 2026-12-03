@@ -6112,8 +6112,8 @@
       "bytes": 1098
     },
     "test_grading_self_learning.py": {
-      "sha256": "d57f94f39e8a250225a5a595329c9ea98a80905422bc38efd441757192504905",
-      "bytes": 10372
+      "sha256": "ac3c9cd257b72fe15cf8d2bb18b55ddf93efae624d6c6caae08a336e18cac6a5",
+      "bytes": 10262
     },
     "test_grading_service_monitor_v215.py": {
       "sha256": "70b77a5450b67a93f8d1e14a80ca09ade4313f2b33340e28762303b1f9eeec53",
@@ -7912,8 +7912,8 @@
       "bytes": 396
     },
     "execution/tablet_feature_review_successor_20261203.py": {
-      "sha256": "3d143134312679bc18891eca3f7a18fae04e07133bd98d905c5a617a164fde92",
-      "bytes": 15656
+      "sha256": "42da33da31635547ea86e453dd73b8991885a2656bed338ee00d66a7e6ffc155",
+      "bytes": 17110
     },
     "execution/tests/test_tablet_feature_review_successor_20261203.py": {
       "sha256": "3d57b0b0da5873cc907562347823b28cda5430b910396a8c34359064c091408f",

@@ -101,7 +101,21 @@ EXPECTED = {'schema': 'tcg-tablet-feature-review/20261203',
                                                       'bytes': 327466},
                           'test_grading_hierarchy_v17.py': {'blob': '38f54841e5f28a0b3a637c206329a57fe16bd4c0',
                                                             'sha256': '3e0d7e7ad28d7ca757d65d0ebb6dd85970a280e08697e6966193ba6531a6aa6b',
-                                                            'bytes': 16026}}}]}
+                                                            'bytes': 16026}}},
+               {'baseline_commit': '1dc441d9433eb09739c0bfabdf1ae738515ffd6a',
+                'candidate_commit': '61de98bc1e4a36d4d6a881db220d9f446469c5fb',
+                'baseline': {'integrity_manifest.json': {'blob': 'fc75f38ed1f7235406fd6a0f4a0dbb4948e358d5',
+                                                         'sha256': '5a5e30593295790b9267e2dfd616f23466b4701b4d1ce379cec19669574728c3',
+                                                         'bytes': 327467},
+                             'test_grading_hierarchy_v17.py': {'blob': '38f54841e5f28a0b3a637c206329a57fe16bd4c0',
+                                                               'sha256': '3e0d7e7ad28d7ca757d65d0ebb6dd85970a280e08697e6966193ba6531a6aa6b',
+                                                               'bytes': 16026}},
+                'files': {'integrity_manifest.json': {'blob': 'ae8933729e40edd215e9771a0ed0dc54423ddc4d',
+                                                      'sha256': 'e1c3ed3d2fb81cdcb162f9fc0580b78000506f6d5de70dde928f484dc77556d9',
+                                                      'bytes': 327467},
+                          'test_grading_hierarchy_v17.py': {'blob': '1967e078ef93cfd01cc3b063a264acb8508832da',
+                                                            'sha256': '9bd0bab6aee5a0482d37f4c2407414761552f196a222841f1284b6d3f02551e9',
+                                                            'bytes': 16195}}}]}
 
 
 def git(*args):

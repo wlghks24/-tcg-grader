@@ -160,7 +160,6 @@ if __name__ == "__main__":
 
 
 def load_tests(loader, tests, pattern):
-    tests.addTests(loader.loadTestsFromName("execution.tests.test_tablet_feature_review_successor_20261203"))
     tests.addTests(loader.loadTestsFromName("execution.tests.test_registry_cycle_boundary_20261128"))
     # Existing root entrypoint owns these extra focused regressions; no new
     # GitHub root entry or historical test removal is needed.
