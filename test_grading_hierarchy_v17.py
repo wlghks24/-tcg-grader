@@ -310,5 +310,10 @@ class GradingHierarchyV17Tests(unittest.TestCase):
         self.assertFalse(policy["official_grade_guaranteed"])
 
 
+def load_tests(loader, tests, pattern):
+    tests.addTests(loader.loadTestsFromName("execution.tests.test_tablet_feature_review_successor_20261203"))
+    return tests
+
+
 if __name__ == "__main__":
     unittest.main()

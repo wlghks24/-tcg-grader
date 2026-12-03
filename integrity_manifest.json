@@ -6104,8 +6104,8 @@
       "bytes": 4441
     },
     "test_grading_hierarchy_v17.py": {
-      "sha256": "3e0d7e7ad28d7ca757d65d0ebb6dd85970a280e08697e6966193ba6531a6aa6b",
-      "bytes": 16026
+      "sha256": "9bd0bab6aee5a0482d37f4c2407414761552f196a222841f1284b6d3f02551e9",
+      "bytes": 16195
     },
     "test_grading_runtime_fallback_v256.py": {
       "sha256": "27a4a1e8b3adde2c32ab36675a5512a28af0c275be945a88bb2c034144009018",
