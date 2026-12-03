@@ -42,11 +42,18 @@ class ExhaustiveRegressionShardsTests(unittest.TestCase):
 
     def test_v1025_worker_margin_preserves_final_gate(self):
         jobs=yaml.safe_load((ROOT/V1025).read_text())['jobs']
-        for name in ('root_regressions','sync_generations'):
+        for name, shard_count in (('root_regressions',16),('sync_generations',17)):
             self.assertEqual(75,jobs[name]['timeout-minutes'])
-            self.assertEqual(list(range(16)),jobs[name]['strategy']['matrix']['shard'])
+            self.assertEqual(list(range(shard_count)),jobs[name]['strategy']['matrix']['shard'])
             self.assertIs(False,jobs[name]['strategy']['fail-fast'])
-        self.assertEqual(45,jobs['full_gate']['timeout-minutes'])
+        gate=jobs['full_gate']
+        self.assertEqual(45,gate['timeout-minutes'])
+        self.assertEqual(['root_regressions','sync_generations'],gate['needs'])
+        self.assertEqual('${{ always() }}',gate['if'])
+        self.assertEqual('${{ needs.root_regressions.result }}',gate['steps'][0]['env']['ROOT_RESULT'])
+        self.assertEqual('${{ needs.sync_generations.result }}',gate['steps'][0]['env']['SYNC_RESULT'])
+        self.assertEqual(['test "$ROOT_RESULT" = success','test "$SYNC_RESULT" = success'],
+                         gate['steps'][0]['run'].strip().splitlines())
 
     def test_partition_covers_every_tracked_root_module_once(self):
         job=self.workflow()['jobs']['root_regressions']

@@ -7580,8 +7580,8 @@
       "bytes": 7915
     },
     "tests/test_exhaustive_regression_shards.py": {
-      "sha256": "f9ff3a18d586c468ec2e5b83b54dd7cdc3f1504c29e5b933a05beff9a6d05963",
-      "bytes": 5461
+      "sha256": "89aa19396ad2225c336e3e4039684b6fada9be2f9ef65c4ffc56d5d5329b6992",
+      "bytes": 6017
     },
     "tests/test_fx_eur_reference_v980.py": {
       "sha256": "0efc43ce87e94a3e45041d74ef649c6bc55a476fd980e5ea37f69a324f4a605d",
