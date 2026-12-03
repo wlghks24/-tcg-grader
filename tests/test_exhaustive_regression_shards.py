@@ -55,6 +55,31 @@ class ExhaustiveRegressionShardsTests(unittest.TestCase):
         self.assertEqual(['test "$ROOT_RESULT" = success','test "$SYNC_RESULT" = success'],
                          gate['steps'][0]['run'].strip().splitlines())
 
+    def test_v1023_timeout_successor_preserves_exact_historical_contract(self):
+        import hashlib
+        path = '.github/workflows/v1023-isolated-slow-sync.yml'
+        base = '0315723906ee59555216eb5e6366f6c3be98bd55'
+        successor = '543b99606d6cf143e61032ba9fdd9e3dd4d63077'
+        def git(*args):
+            return subprocess.check_output(['git', '--no-replace-objects', *args], cwd=ROOT)
+        self.assertEqual([successor, base], git('rev-list', '--parents', '-n', '1', successor).decode().split())
+        git('merge-base', '--is-ancestor', successor, 'HEAD')
+        original = git('show', base + ':' + path)
+        self.assertEqual('13690d6a40f592ffc308cbf6ecafa8de07ad27a370f9533b47093566f9c056f7', hashlib.sha256(original).hexdigest())
+        old_timeout = b'    timeout-minutes: 25\n'
+        old_matrix = b'        version: [370, 374]\n'
+        self.assertEqual(1, original.count(old_timeout))
+        self.assertEqual(1, original.count(old_matrix))
+        expected = original.replace(old_timeout, b'    timeout-minutes: ${{ matrix.timeout_minutes }}\n')
+        expected = expected.replace(old_matrix, b'        include:\n          - version: 370\n            timeout_minutes: 40\n          - version: 374\n            timeout_minutes: 25\n')
+        self.assertEqual('5057a4b092b0342270d5a8141236a7a3d2e29eddcf8ab1046373344a76be24d4', hashlib.sha256(expected).hexdigest())
+        self.assertEqual(expected, git('show', successor + ':' + path))
+        self.assertEqual(expected, git('show', 'HEAD:' + path))
+        self.assertFalse((ROOT / path).is_symlink())
+        self.assertEqual(expected, (ROOT / path).read_bytes())
+        pin = json.loads((ROOT / 'integrity_manifest.json').read_text(encoding='utf-8'))['files'][path]
+        self.assertEqual({'sha256': hashlib.sha256(expected).hexdigest(), 'bytes': len(expected)}, pin)
+
     def test_partition_covers_every_tracked_root_module_once(self):
         job=self.workflow()['jobs']['root_regressions']
         shards=job['strategy']['matrix']['shard']
