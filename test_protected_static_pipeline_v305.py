@@ -31,7 +31,25 @@ class ProtectedStaticPipelineV305Tests(unittest.TestCase):
             'Tablet GPT TCG Grader Main Alignment',
         ):
             self.assertIn(value, self.refresh)
-        self.assertIn('$(git rev-parse origin/main)', self.refresh)
+        # Verify the fail-closed lookup before every protected-main comparison.
+        guard = (
+            "          if current_main_sha=\"$(git rev-parse --verify 'origin/main^{commit}')\"; then\n"
+            "            :\n"
+            "          else\n"
+            "            ref_status=$?\n"
+            "            echo '::error::Could not resolve protected main commit' >&2\n"
+            "            exit \"$ref_status\"\n"
+            "          fi\n"
+        )
+        self.assertEqual(self.refresh.count(guard), 3)
+        for comparison in (
+            "          if [ \"${stage_head_sha}\" != \"${current_main_sha}\" ]; then",
+            "          if [ \"${current_main_sha}\" != \"${base_sha}\" ]; then",
+            "          if [ \"${current_main_sha}\" != \"${BASE_SHA}\" ]; then",
+        ):
+            with self.subTest(comparison=comparison):
+                self.assertIn(guard + comparison, self.refresh)
+        self.assertNotIn('$(git rev-parse origin/main)', self.refresh)
         self.assertIn('-f merge_method=merge -f sha="${CANDIDATE_SHA}"', self.refresh)
 
     def test_drive_package_push_trigger_is_exact_data_surface(self):
