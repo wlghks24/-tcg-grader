@@ -32,6 +32,12 @@ function syncIdentity(){
    lastIdentityKey=key;
  }
 }
+// Explicit registration and periodic refresh share one owner for automatic
+// keys, so a registration button cannot turn an auto key into a manual one.
+window.TCGGradeLearningIdentity=Object.freeze({prepareRegistration(){
+ syncIdentity();
+ return clean($('learningCardKey')?.value)!=='';
+}});
 const OFFICIAL_CERT_URL={
  PSA:cert=>`https://www.psacard.com/cert/${encodeURIComponent(cert)}/psa`,
  BGS:cert=>`https://www.beckett.com/grading/card-lookup?flag=1&item_id=${encodeURIComponent(cert)}&item_type=BGS`,

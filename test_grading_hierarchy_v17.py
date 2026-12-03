@@ -56,6 +56,55 @@ class VerifiedLearningUiTests(unittest.TestCase):
                                 text=True, capture_output=True, timeout=15)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def run_registration_js(self, script):
+        self.run_js(r'''
+for(const id of ['actualCompany','identityCardName','identityCardNumber',
+ 'identityRegion','learningCardKey','officialResult','certificationId','gradeCorrectionQuickStatus'])element(id);
+nodes.actualCompany.focus=()=>{};
+nodes.identityCardName.value='Pikachu';nodes.identityCardNumber.value='001';nodes.identityRegion.value='JP';
+context.window.tcgIdentityGame='pokemon';context.window.tcgLastGrades={PSA:10};
+context.window.TCGFeatureCategoryNav={openTarget:()=>true};
+context.v30SetMode=()=>{};context.game='pokemon';
+let flow=fs.readFileSync('auto_validation_flow.js','utf8');
+flow=flow.replace("if(document.readyState==='loading')",
+ 'window.__syncIdentity=syncIdentity;if(document.readyState===\'loading\')');
+vm.runInContext(flow,context);
+vm.runInContext(html.slice(html.indexOf('function openGradeCorrectionRegistration(){'),
+ html.indexOf('function openManualGradedPhotoRegistration(){')),context);
+''' + script)
+
+    def test_registration_button_shares_auto_key_provenance_and_updates_for_new_card(self):
+        self.run_registration_js(r'''
+context.window.__syncIdentity();context.openGradeCorrectionRegistration();
+assert.equal(nodes.learningCardKey.value,'pokemon|JP|Pikachu|001');
+nodes.identityCardName.value='Eevee';nodes.identityCardNumber.value='002';
+context.window.tcgIdentityGame='onepiece';nodes.identityRegion.value='KR';
+context.window.__syncIdentity();
+assert.equal(nodes.learningCardKey.value,'onepiece|KR|Eevee|002');
+context.openGradeCorrectionRegistration();
+assert.equal(nodes.learningCardKey.value,'onepiece|KR|Eevee|002');
+''')
+
+    def test_registration_button_preserves_manual_edition_key(self):
+        self.run_registration_js(r'''
+nodes.learningCardKey.value='manual|set|printing|001';
+context.window.__syncIdentity();context.openGradeCorrectionRegistration();
+assert.equal(nodes.learningCardKey.value,'manual|set|printing|001');
+nodes.identityCardName.value='Eevee';nodes.identityRegion.value='KR';
+context.window.__syncIdentity();context.openGradeCorrectionRegistration();
+assert.equal(nodes.learningCardKey.value,'manual|set|printing|001');
+''')
+
+    def test_registration_without_identity_manager_preserves_input_and_reports_review(self):
+        self.run_registration_js(r'''
+delete context.window.TCGGradeLearningIdentity;
+nodes.learningCardKey.value='manual|set|printing|001';
+context.openGradeCorrectionRegistration();
+assert.equal(nodes.learningCardKey.value,'manual|set|printing|001');
+assert(nodes.gradeCorrectionQuickStatus.textContent.includes('식별키'));
+assert(nodes.gradeCorrectionQuickStatus.textContent.includes('확인'));
+''')
+
     def test_server_disabled_model_replaces_local_correction_and_application_claim(self):
         self.run_js(r'''
 ui.setModel(disabled); context.v30Render(); ui.patchLegacyUi();
