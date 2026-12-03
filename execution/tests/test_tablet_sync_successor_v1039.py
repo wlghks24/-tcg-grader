@@ -74,6 +74,10 @@ def validate_v1039():
     require(watched(c, BASE, CANDIDATE) == sorted(PINS), 'exact cumulative scope')
     require(watched(c, PREVIOUS, CANDIDATE) == TRANSITION, 'exact prior transition')
     post = watched(c, CANDIDATE, 'HEAD')
+    require(len(post) == len(set(post)), 'duplicate watched evidence')
+    from execution.tablet_feature_review_successor_20261203 import reviewed_feature_paths
+    exact_features = reviewed_feature_paths(post, source=CANDIDATE)
+    post = [name for name in post if name not in exact_features]
     from execution.events_collection_successor_20261123 import reviewed_promo_date_paths
     exact_promo = reviewed_promo_date_paths(post, source=CANDIDATE, reader=git, current=live)
     require([name for name in post if name not in exact_promo] == [], 'unreviewed watched change')
@@ -93,7 +97,11 @@ def assert_latest_reviewed_scope(testcase, version, candidate_commit, post):
     """Keep legacy scopes strict, delegate only the exact reviewed V1039 date change."""
     if post and version == 1039:
         testcase.assertEqual(CANDIDATE, candidate_commit)
-        testcase.assertEqual(["update_promo_events.py"], post)
+        testcase.assertEqual(len(post), len(set(post)), "duplicate watched evidence")
+        from execution.tablet_feature_review_successor_20261203 import reviewed_feature_paths
+        exact_features = reviewed_feature_paths(post, source=CANDIDATE)
+        remaining = [name for name in post if name not in exact_features]
+        testcase.assertIn(remaining, ([], ["update_promo_events.py"]))
         testcase.assertEqual(sorted(PINS), validate_v1039())
     else:
         testcase.assertEqual([], post, "latest successor has uncovered watched changes")

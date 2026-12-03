@@ -1050,6 +1050,16 @@ def preserve_reviewed_v525_grade_scope(
     visible = preserve_reviewed_grading_input_cost_scope_20261122(visible, source, head)
     from execution.runtime_qa_successor import preserve_reviewed_runtime_qa_scope
     visible = preserve_reviewed_runtime_qa_scope(visible, source, head, prior_head=prior_head)
+    if head == "HEAD" and visible:
+        # Only this exact later feature review may explain a new live source.
+        # Earlier edits and failed/unknown proofs remain in the watched set.
+        try:
+            from execution.tablet_feature_review_successor_20261203 import reviewed_feature_paths
+            reviewed_features = reviewed_feature_paths(visible, source=source, head=head)
+            visible = [name for name in visible if name not in reviewed_features]
+        except (AssertionError, ImportError, OSError, ValueError, KeyError, TypeError,
+                subprocess.SubprocessError):
+            pass
     if head != "HEAD" or V525_GRADE_PATH not in visible:
         return visible
     reviewed = _git_validation_run(

@@ -1,0 +1,176 @@
+"""Exact source successor for the six video-review repairs; no device approval."""
+from pathlib import Path
+import hashlib
+import json
+import subprocess
+
+from execution.git_validation_cache import head_validation_request
+from execution.successor_git_reads_20261122 import read as read_git
+
+ROOT = Path(__file__).resolve().parents[1]
+PROOF_PATH = ".github/tablet-autonomy/tablet_feature_review_20261203.json"
+EXPECTED = {'schema': 'tcg-tablet-feature-review/20261203',
+ 'baseline_commit': '5c52d4331e1fd3fdec8965b8cbbd4b9028ba6ef6',
+ 'candidate_commit': '5b6a6262f3fa48971d912d6640843b6e79dc9374',
+ 'baseline': {'auto_validation_flow.js': {'blob': '3dd30949426de4c0c4db690612339c6d13d13285',
+                                          'sha256': '264280b17ce3306b92e3a46821d05d18f9f92b2757c84924222119601b32aa81',
+                                          'bytes': 4723},
+              'box_knowledge_stats.js': {'blob': '9a89830787ac71331b8184f5fd595c72097deda2',
+                                         'sha256': 'bb20e7e21329b3e5cdebca3ecbdaa96477ac030a38eda37d94219950f8911583',
+                                         'bytes': 32690},
+              'execution/tablet_event_labels_20261122.py': {'blob': '6bdb5cdd3bd99db2ff4e4aa55c744157a7fe78a0',
+                                                            'sha256': 'fa6cd2a90a960f828d9d4066b2b124d22798954f1b14116335292450a60daf01',
+                                                            'bytes': 1800},
+              'execution/tests/test_hot_evidence_v1019.py': {'blob': 'f3af50eefe782252f9787cc474bbdb4197d8455f',
+                                                             'sha256': 'b85e38d4f1f76336073c9d821deea20465dcd02e4c0197aa9ca9bb5af96200b4',
+                                                             'bytes': 6950},
+              'execution/tests/test_tablet_event_labels_20261122.py': {'blob': '7d2a0115b5553e64e3bba5a56bd2552d6355f819',
+                                                                       'sha256': 'ad527522e14b11a01d1dc14058e532e1ed71038ceb9409f75a1674f0e3467936',
+                                                                       'bytes': 3409},
+              'execution/tests/test_video_economics_v997.py': {'blob': '0a5e23105fcdc35ca5ec66d1cc7abd740a23b611',
+                                                               'sha256': '6b17c302a18b3bbad50fd3910115141da5f74030a892e9ee5025882814a28508',
+                                                               'bytes': 3308},
+              'grade_learning_guard_v135.js': {'blob': '27ec8c412b6d366ef35c87f136c5de14148a263a',
+                                               'sha256': '055fd6f431b9be7352a60468036d9a057e980f641fb8f9890cc4fbf240511ecf',
+                                               'bytes': 16149},
+              'index.html': {'blob': '6606529d233ec3952ed7e57d403a6fc128dfaa8b',
+                             'sha256': '3fd90dc27a100060132cbffd265ae53c2b901c0c0f662c4315195c6ee2f19175',
+                             'bytes': 352120},
+              'integrity_manifest.json': {'blob': '1e4ee0d5d862c609584dbeb5bd1b908455a9c046',
+                                          'sha256': 'd1c7e36697fe9dd23432bf6035d65a9b441401a6aa5479e7c3be455719732b6f',
+                                          'bytes': 327103},
+              'test_grading_hierarchy_v17.py': {'blob': '99ef5aa19dcfa4f4ad912b35902e255d6cbb5a70',
+                                                'sha256': '33681fad26df4df78a6864fe4502204e982d46c998896928e7c17a292efb5875',
+                                                'bytes': 5269}},
+ 'files': {'auto_validation_flow.js': {'blob': 'b3ccb141de345821f3a7f7891befbc530bf5229e',
+                                       'sha256': 'edaa0e8640c60e5dd7ae914aa378bf588c8ea15126da086e9fb31799da52eb23',
+                                       'bytes': 5222},
+           'box_knowledge_stats.js': {'blob': '194bd77a87cf15fa2b8cbe57208c417735adbeae',
+                                      'sha256': '56e214126ffb93273cc9096babb431f15cbe8a9fb9433ddf9029fc803c830124',
+                                      'bytes': 33727},
+           'execution/tablet_event_labels_20261122.py': {'blob': '44f43b0caacc1239e22df07dcb64f17b1a87fe20',
+                                                         'sha256': 'a868ecc68f68b6db897bb0384d5447a5e93f3b4a863998fea5bcf59fac81e226',
+                                                         'bytes': 1915},
+           'execution/tests/test_hot_evidence_v1019.py': {'blob': 'b42d64f6c53de4b59364d3d9347a9618483768ac',
+                                                          'sha256': 'eda95161e0b0f7e2b0234b1cd0552407d9d7d23b2b6669b06e65e2ca929d1079',
+                                                          'bytes': 10766},
+           'execution/tests/test_tablet_event_labels_20261122.py': {'blob': 'c50c3c8356aad4b2a6b497f1468615bdb918983d',
+                                                                    'sha256': '047fc60fa8b1209e8d27b8a2577a8e4cc2c08d294619c6f5ba1d646dfc93b4f0',
+                                                                    'bytes': 5207},
+           'execution/tests/test_video_economics_v997.py': {'blob': 'c29878629966c7992547b83873a82be0551b37f7',
+                                                            'sha256': '0d32de7c478d5d0a876a68c6316486d0b4a1ba48121d8869baa64b34c1820687',
+                                                            'bytes': 4731},
+           'grade_learning_guard_v135.js': {'blob': 'a76b05b1803e5f2f19e9342a565d6a0b7e18bba4',
+                                            'sha256': '9ffdecaba2d98714723169b4dfc2b69d60978a315b04f1c782c8ff1757932a27',
+                                            'bytes': 16980},
+           'index.html': {'blob': 'abd27e001ceb3c49780e565c239bb87822699690',
+                          'sha256': 'be52b3ffa38f160230dda3b936eca7d5f605c683d93e1f228cee8154d408d393',
+                          'bytes': 352956},
+           'integrity_manifest.json': {'blob': '8d2f73e7eb535763474215bc2776cccdedf35cc1',
+                                       'sha256': '7d56a7dc2332d77fc8aca7b7bcf9e244cc3bf3cdfa6d5261514cd2c533a15f18',
+                                       'bytes': 327105},
+           'test_grading_hierarchy_v17.py': {'blob': 'f23feb319e881607e961d5920d70082dd3e9fc3b',
+                                             'sha256': '782cfdb919ccc091dc7660d97c1b812a4cb1bf802ec6755a3815d6a613aedcf8',
+                                             'bytes': 13368}},
+ 'physical_tablet_verified': False,
+ 'deployment_allowed': False,
+ 'runtime_data_modified': False,
+ 'model_training_authorized': False}
+
+
+def git(*args):
+    # Historical evidence must not be replaced by local replacement objects.
+    return read_git(ROOT, "--no-replace-objects", *args)
+
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate proof key")
+        result[key] = value
+    return result
+
+
+def load(raw):
+    return json.loads(raw.decode("utf-8", "strict"), object_pairs_hook=unique_object)
+
+
+def pin_bytes(raw, pin):
+    assert len(raw) == pin["bytes"] and hashlib.sha256(raw).hexdigest() == pin["sha256"], "review bytes changed"
+    assert hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == pin["blob"], "review blob changed"
+    return raw
+
+
+def pinned(ref, name, pin):
+    assert git("ls-tree", "-z", ref, "--", name) == ("100644 blob " + pin["blob"] + "\t" + name + "\0").encode(), "review file mode changed"
+    return pin_bytes(git("show", ref + ":" + name), pin)
+
+
+def live(name, reviewed):
+    target = ROOT / name
+    assert target.is_file() and not target.is_symlink(), "review live path missing or linked"
+    raw = target.read_bytes()
+    assert raw == reviewed == git("show", "HEAD:" + name), "unreviewed review descendant"
+    blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+    assert git("ls-tree", "-z", "HEAD", "--", name) == ("100644 blob " + blob + "\t" + name + "\0").encode()
+    return raw
+
+
+@head_validation_request()
+def validate_feature_review(name, prior_digest=None):
+    e = EXPECTED
+    assert name in e["baseline"] and name != "integrity_manifest.json", "unreviewed feature path"
+    assert prior_digest in (None, e["baseline"][name]["sha256"]), "wrong feature prior digest"
+    assert e["physical_tablet_verified"] is False and e["deployment_allowed"] is False
+    assert e["runtime_data_modified"] is False and e["model_training_authorized"] is False
+    proof = ROOT / PROOF_PATH
+    assert proof.is_file() and not proof.is_symlink(), "feature proof missing or linked"
+    assert load(proof.read_bytes()) == e, "feature proof changed"
+    live(PROOF_PATH, proof.read_bytes())
+    base, candidate = e["baseline_commit"], e["candidate_commit"]
+    parents = [line[7:] for line in git("cat-file", "-p", candidate).decode().split("\n\n", 1)[0].splitlines() if line.startswith("parent ")]
+    assert parents == [base], "wrong feature candidate parent"
+    git("merge-base", "--is-ancestor", candidate, "HEAD")
+    changed = git("diff", "--no-renames", "--name-only", "-z", base, candidate).decode().split("\0")
+    assert changed == sorted(e["files"]) + [""], "unexpected feature candidate scope"
+    before = {path: pinned(base, path, pin) for path, pin in e["baseline"].items()}
+    reviewed = {path: pinned(candidate, path, pin) for path, pin in e["files"].items()}
+    old_manifest, new_manifest = load(before["integrity_manifest.json"]), load(reviewed["integrity_manifest.json"])
+    assert {k: v for k, v in old_manifest.items() if k != "files"} == {k: v for k, v in new_manifest.items() if k != "files"}, "feature manifest policy changed"
+    expected_changed = set(e["files"]) - {"integrity_manifest.json"}
+    old_files, new_files = old_manifest["files"], new_manifest["files"]
+    actual_changed = {path for path in set(old_files) | set(new_files) if old_files.get(path) != new_files.get(path)}
+    assert actual_changed == expected_changed, "feature manifest scope changed"
+    current = ROOT / "integrity_manifest.json"
+    assert current.is_file() and not current.is_symlink()
+    current_raw = current.read_bytes()
+    assert current_raw == git("show", "HEAD:integrity_manifest.json"), "uncommitted feature manifest"
+    current_files = load(current_raw)["files"]
+    for path in sorted(expected_changed):
+        expected_pin = {key: e["files"][path][key] for key in ("sha256", "bytes")}
+        assert new_files[path] == current_files[path] == expected_pin, "feature manifest pin changed"
+        live(path, reviewed[path])
+    from execution.csp_validation_cache import assert_csp_bytes
+    assert assert_csp_bytes(reviewed["index.html"])
+    return True
+
+
+def reviewed_feature_paths(visible, source, head="HEAD"):
+    """Account only for this exact delta, retaining every earlier source change."""
+    try:
+        paths = list(visible)
+        if head != "HEAD" or len(paths) != len(set(paths)):
+            return set()
+        base = EXPECTED["baseline_commit"]
+        git("merge-base", "--is-ancestor", source, base)
+        candidates = set(paths) & (set(EXPECTED["baseline"]) - {"integrity_manifest.json"})
+        result = set()
+        for name in sorted(candidates):
+            if git("diff", "--no-renames", "--name-only", "-z", source, base, "--", name):
+                continue
+            assert validate_feature_review(name, prior_digest=EXPECTED["baseline"][name]["sha256"])
+            result.add(name)
+        return result
+    except (AssertionError, KeyError, OSError, TypeError, ValueError, UnicodeError, subprocess.SubprocessError):
+        return set()

@@ -45,6 +45,11 @@ def validate_workspace_review_v1018(name, prior_digest=None):
             # Only this exact menu descendant may use its independent proof.
             from execution.menu_resize_successor_20261122 import validate_menu_resize_successor_20261122
             assert validate_menu_resize_successor_20261122(path, prior_digest=pin['sha256'])
+        elif path=='index.html' and current.read_bytes()!=raw:
+            # Keep the immutable V1018 source and every live sibling pinned.
+            # A later price-parser correction requires its exact descendant proof.
+            from execution.tablet_feature_review_successor_20261203 import validate_feature_review
+            assert validate_feature_review(path, prior_digest=pin['sha256'])
         else:
             assert current.read_bytes()==raw==git('show','HEAD:'+path)
     for path in ('main','.github/tablet-autonomy/workspace_restore_v1017.json','.github/tablet-autonomy/deployment_repairs_successor_v1001.json'):

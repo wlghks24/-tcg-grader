@@ -55,6 +55,10 @@ def check_source(contract):
     require(watched(contract,BASE,CANDIDATE)==sorted(PINS),'candidate watched scope')
     require(watched(contract,PREVIOUS,CANDIDATE)==[NAME],'unexpected V1034 transition')
     post=watched(contract,CANDIDATE,'HEAD')
+    require(len(post)==len(set(post)), 'duplicate watched evidence')
+    from execution.tablet_feature_review_successor_20261203 import reviewed_feature_paths
+    exact_features = reviewed_feature_paths(post, source=CANDIDATE)
+    post = [name for name in post if name not in exact_features]
     from execution.precollect_boundary_successor_20261129 import reviewed_precollect_paths
     exact_precollect = reviewed_precollect_paths(post, source=CANDIDATE)
     post = [name for name in post if name not in exact_precollect]

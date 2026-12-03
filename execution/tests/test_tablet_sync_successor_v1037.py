@@ -75,6 +75,10 @@ def validate_v1037():
     require(watched(c, BASE, CANDIDATE) == sorted(PINS), 'candidate watched scope')
     require(watched(c, PREVIOUS, CANDIDATE) == sorted(PINS), 'unexpected source transition')
     post = watched(c, CANDIDATE, 'HEAD')
+    require(len(post) == len(set(post)), 'duplicate watched evidence')
+    from execution.tablet_feature_review_successor_20261203 import reviewed_feature_paths
+    exact_features = reviewed_feature_paths(post, source=CANDIDATE)
+    post = [name for name in post if name not in exact_features]
     from execution.precollect_boundary_successor_20261129 import reviewed_precollect_paths
     exact_precollect = reviewed_precollect_paths(post, source=CANDIDATE)
     from execution.events_collection_successor_20261123 import reviewed_promo_date_paths
