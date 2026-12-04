@@ -4,6 +4,7 @@ import hashlib
 import json
 import subprocess
 
+from execution.event_validation_reads_20261123 import live_request, read_live
 from execution.git_validation_cache import head_validation_request
 from execution.successor_git_reads_20261122 import read as read_git
 
@@ -160,7 +161,7 @@ def regular_file(name):
 
 def live(name, reviewed):
     target = regular_file(name)
-    raw = target.read_bytes()
+    raw = read_live(target)
     assert raw == reviewed == git("show", "HEAD:" + name), "unreviewed review descendant"
     blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
     assert git("ls-tree", "-z", "HEAD", "--", name) == ("100644 blob " + blob + "\t" + name + "\0").encode()
@@ -190,6 +191,7 @@ def reviewed_step(step):
 
 
 @head_validation_request()
+@live_request
 def validate_feature_review(name, prior_digest=None):
     e = EXPECTED
     assert name in e["baseline"] and name != "integrity_manifest.json", "unreviewed feature path"
@@ -197,8 +199,8 @@ def validate_feature_review(name, prior_digest=None):
     assert e["physical_tablet_verified"] is False and e["deployment_allowed"] is False
     assert e["runtime_data_modified"] is False and e["model_training_authorized"] is False
     proof = regular_file(PROOF_PATH)
-    assert load(proof.read_bytes()) == e, "feature proof changed"
-    live(PROOF_PATH, proof.read_bytes())
+    assert load(read_live(proof)) == e, "feature proof changed"
+    live(PROOF_PATH, read_live(proof))
     reviewed = reviewed_step(e)
     final_pins = dict(e["files"])
     previous = e["candidate_commit"]
@@ -214,7 +216,7 @@ def validate_feature_review(name, prior_digest=None):
         final_pins.update(followup["files"])
         previous = followup["candidate_commit"]
     current = regular_file("integrity_manifest.json")
-    current_raw = current.read_bytes()
+    current_raw = read_live(current)
     assert current_raw == git("show", "HEAD:integrity_manifest.json"), "uncommitted feature manifest"
     current_files = load(current_raw)["files"]
     for path in sorted(set(final_pins) - {"integrity_manifest.json"}):

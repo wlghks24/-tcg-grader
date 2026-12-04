@@ -448,8 +448,8 @@
       "bytes": 2492
     },
     ".github/workflows/repository-integrity-guard.yml": {
-      "sha256": "a48de0532132d8c381b79dceb23e133e84045d496e5118906973463843d7921e",
-      "bytes": 10848
+      "sha256": "d040b3af788f1abe83f3917ae583c26b2822aafeb5d03a060a8a9a88facdb6af",
+      "bytes": 10873
     },
     ".github/workflows/repository-integrity-manifest-sync-v344.yml": {
       "sha256": "ced8e91480ac8ee0def5b69a06981b84d8d0a7640c652e4c05f7474c24875626",
@@ -4508,8 +4508,8 @@
       "bytes": 5556
     },
     "execution/workspace_review_successor_v1018.py": {
-      "sha256": "0a477706ffa9db64792e8c5a90633b9bdbc78e24788d02c92f2ef686624b479e",
-      "bytes": 4940
+      "sha256": "d8a32c34db0db836e3732666edf41a4a62568947111cee42f95007788e323db5",
+      "bytes": 5020
     },
     "execution/workspace_sync_scope_v1018.py": {
       "sha256": "7d39aa0b17a6069566247497c29e9790dd383ed6e9dfcc678b179220c2356f03",
@@ -7912,8 +7912,8 @@
       "bytes": 396
     },
     "execution/tablet_feature_review_successor_20261203.py": {
-      "sha256": "42da33da31635547ea86e453dd73b8991885a2656bed338ee00d66a7e6ffc155",
-      "bytes": 17110
+      "sha256": "839c3550abcd6ddaf763953abb9ae7ed3e47e648af7804ff84dfcdd3465c7d15",
+      "bytes": 17194
     },
     "execution/tests/test_tablet_feature_review_successor_20261203.py": {
       "sha256": "3d57b0b0da5873cc907562347823b28cda5430b910396a8c34359064c091408f",
