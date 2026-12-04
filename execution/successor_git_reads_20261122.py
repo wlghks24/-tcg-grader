@@ -50,6 +50,9 @@ def read(root, *args):
     cwd=str(Path(root).resolve())
     trusted=subprocess.run is RUN and subprocess.check_output is OUTPUT
     args=list(args)
+    prefix = ["--no-replace-objects"] if len(args) > 1 and args[0] == "--no-replace-objects" else []
+    if prefix:
+        args = args[1:]
     if trusted:
         def head():
             return resolve_validation_head(cwd,lambda:OUTPUT(['git','rev-parse','HEAD'],cwd=cwd,timeout=30),verify_on_exit=True)
@@ -58,7 +61,7 @@ def read(root, *args):
         if args[0]=='show' and len(args)==2 and args[1].startswith('HEAD:'):
             args[1]=head()+args[1][4:]
         if args[:2]==['ls-tree','-z'] and len(args)==5 and args[2]=='HEAD':args[2]=head()
-    command=['git',*args]
+    command=['git',*prefix,*args]
     # Exact full-tree records with literal paths and NUL framing do not use
     # diff order/config or attribute pathspecs. Reuse the existing bounded
     # metadata cache only after the shared live Git override guard.
@@ -69,7 +72,7 @@ def read(root, *args):
             and all(part not in ('', '.', '..') for part in args[4].split('/'))):
         context = _cache_context(cwd)
         if context is not None:
-            try: value = metadata(OUTPUT,cwd,tuple(args),context)
+            try: value = metadata(OUTPUT,cwd,tuple([*prefix,*args]),context)
             except Oversize as result: value = result.raw
             _confirm_cache_context(cwd, context)
             return value

@@ -3340,8 +3340,8 @@
       "bytes": 8810
     },
     "execution/git_validation_cache.py": {
-      "sha256": "2386e389ee9b79feeb1c5f01912ac4845891dfb1c270f10861a295831e471c78",
-      "bytes": 32192
+      "sha256": "368d38c979e80d14a7d1b5c757f248b34ce4f260af3f3170c4e1840bd42eda0e",
+      "bytes": 32703
     },
     "execution/grading_input_cost_successor_20261122.py": {
       "sha256": "9e4fb5f0a25d74bda25b8e2898fb25ac3b63f3ba64a94f98754e508043013b76",
@@ -3424,8 +3424,8 @@
       "bytes": 3979
     },
     "execution/successor_git_reads_20261122.py": {
-      "sha256": "c832e35ec4c6345f575a621a804db5c00589a86254f03b3a17cc6cd82f7736dd",
-      "bytes": 3675
+      "sha256": "f3e51bb14628226bf6adfab80a4a72606ec30600c9c18728d529b3651b122a5a",
+      "bytes": 3834
     },
     "execution/sync_drift_audit_v1013.py": {
       "sha256": "a2b9292684e6b4b5cdf4d115fc870dee17d49857b4262799a3c0226cb7ad434a",
@@ -4068,8 +4068,8 @@
       "bytes": 4664
     },
     "execution/tests/test_runtime_scope_successor_v998.py": {
-      "sha256": "b61191ba7b7846656d4e74b702ef3d529e0658496a84843f0c4b073cc9576a9a",
-      "bytes": 10641
+      "sha256": "8c32a68e3d31cad0028b70c4481406128fc0a93dcf710b2153ed0341f4572dea",
+      "bytes": 10784
     },
     "execution/tests/test_sale_evidence_20261123.py": {
       "sha256": "e63f03f258fc04ef061fc8d9a8175a1cef224b125b0ca66983faaabb116c8cb3",
@@ -7930,6 +7930,10 @@
     "execution/tests/test_git_cache_growth_20261204.py": {
       "sha256": "9a29fbfa16dc62cf6849bbc6f74a559eeca30a0c32d3b7c16e281f0b63643ff8",
       "bytes": 1778
+    },
+    "execution/tests/test_git_no_replace_reads_20261204.py": {
+      "sha256": "22ba945e93862c1c10559648964c28e416165011e7fd630b57afa969d798101d",
+      "bytes": 6136
     }
   },
   "mutable_json": {},

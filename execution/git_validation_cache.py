@@ -118,7 +118,7 @@ def revalidated_git_cache(*, maxsize, context):
                 # readers may use their existing guarded, bounded lower cache.
                 for mode, command, query_options, expected in reads:
                     if (subprocess.run is _STDLIB_RUN and subprocess.check_output is _STDLIB_OUTPUT
-                            and len(command) > 1 and command[1] != 'diff'
+                            and len(command) > 1 and _git_subcommand(command) != 'diff'
                             and _immutable_command(command, cwd, subprocess.run, allow_head=False) is not None):
                         # The complete bounded object epoch was checked above
                         # and is checked again below. Replaying these native
@@ -146,19 +146,27 @@ def revalidated_git_cache(*, maxsize, context):
     return decorate
 
 
+def _git_subcommand(command):
+    """Keep an allowed global option in both the cache key and native call."""
+    return command[2] if len(command) > 2 and command[1] == "--no-replace-objects" else command[1]
+
+
 def _immutable_command(args, cwd, runner, *, allow_head):
     if not isinstance(args, (list, tuple)) or not all(isinstance(x, str) for x in args):
         return None
     if not args or args[0] != 'git':
         return None
-    command = list(args)
+    no_replace = len(args) > 2 and args[1] == "--no-replace-objects"
+    command = [args[0], *args[2:]] if no_replace else list(args)
+    def framed():
+        return tuple([command[0], "--no-replace-objects", *command[1:]] if no_replace else command)
     if len(command) == 5 and command[1:3] == ['merge-base', '--is-ancestor']:
         positions = [3, 4]
     elif len(command) == 3 and command[1] == 'show' and BLOB.fullmatch(command[2]):
-        return tuple(command)
+        return framed()
     elif (3 <= len(command) <= 130 and command[1] == 'rev-parse'
           and all(BLOB.fullmatch(operand) for operand in command[2:])):
-        return tuple(command)
+        return framed()
     elif (len(command) >= 7 and command[1] == 'diff'
           and set(command[2:4]) == {'--no-renames', '--name-only'}
           and command[5] == '--' and command[4].count('..') == 1):
@@ -169,7 +177,7 @@ def _immutable_command(args, cwd, runner, *, allow_head):
                         and not path.startswith(('/', '-'))
                         and all(part not in ('', '.', '..') for part in path.split('/'))
                         for path in paths)):
-            return tuple(command)
+            return framed()
         return None
     # Other full-SHA diff dialects can depend on live config, attributes and
     # external files. Keep those on the existing uncached execution path.
@@ -196,7 +204,7 @@ def _immutable_command(args, cwd, runner, *, allow_head):
             command[pos] = head
         elif not SHA.fullmatch(ref):
             return None
-    return tuple(command)
+    return framed()
 
 
 def _options(kwargs, *, output):
@@ -514,7 +522,7 @@ def _execute_immutable(executor, mode, command, options, limit):
         return result
     if (not all(hasattr(result, name) for name in ('returncode', 'stdout', 'stderr'))
             or result.returncode not in (0, 1)
-            or (result.returncode == 1 and command[1] != 'merge-base')):
+            or (result.returncode == 1 and _git_subcommand(command) != 'merge-base')):
         raise _UncachedResult(result)
     sizes = [_output_size(result.stdout), _output_size(result.stderr)]
     if any(size is None for size in sizes) or sum(sizes) > limit:
@@ -533,7 +541,7 @@ def _cached_object_read(executor, runner, mode, command, options, environment):
 
 
 def _cached_read(executor, runner, mode, command, options, store_signature=None):
-    reader = _cached_status_read if command[1] == 'merge-base' else _cached_object_read
+    reader = _cached_status_read if _git_subcommand(command) == 'merge-base' else _cached_object_read
     return reader(executor, runner, mode, command, options, (_environment_key(), store_signature))
 
 
@@ -553,8 +561,8 @@ def git_validation_run(args, *positional, **kwargs):
                                  allow_head=executor is _STDLIB_RUN and output_executor is _STDLIB_OUTPUT)
     if command is None:
         return executor(args, **kwargs)
-    diff_config = _diff_config_signature(cwd) if command[1] == 'diff' else None
-    if command[1] == 'diff' and diff_config is None:
+    diff_config = _diff_config_signature(cwd) if _git_subcommand(command) == 'diff' else None
+    if _git_subcommand(command) == 'diff' and diff_config is None:
         return executor(args, **kwargs)
     store_signature = None
     context = None
@@ -597,8 +605,8 @@ def git_validation_output(args, *positional, **kwargs):
                                  allow_head=runner is _STDLIB_RUN and executor is _STDLIB_OUTPUT)
     if command is None:
         return executor(args, **kwargs)
-    diff_config = _diff_config_signature(cwd) if command[1] == 'diff' else None
-    if command[1] == 'diff' and diff_config is None:
+    diff_config = _diff_config_signature(cwd) if _git_subcommand(command) == 'diff' else None
+    if _git_subcommand(command) == 'diff' and diff_config is None:
         return executor(args, **kwargs)
     store_signature = None
     context = None
