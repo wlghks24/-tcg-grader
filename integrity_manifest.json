@@ -3340,8 +3340,8 @@
       "bytes": 8810
     },
     "execution/git_validation_cache.py": {
-      "sha256": "0c912b76cca863d1c0b522fc9eaadbc0e0b8396c1ba612c99c30db107684f1f1",
-      "bytes": 32186
+      "sha256": "2386e389ee9b79feeb1c5f01912ac4845891dfb1c270f10861a295831e471c78",
+      "bytes": 32192
     },
     "execution/grading_input_cost_successor_20261122.py": {
       "sha256": "9e4fb5f0a25d74bda25b8e2898fb25ac3b63f3ba64a94f98754e508043013b76",
@@ -4068,8 +4068,8 @@
       "bytes": 4664
     },
     "execution/tests/test_runtime_scope_successor_v998.py": {
-      "sha256": "ee0c8e74e2492cacd35f88a8859e99b7affad264ecf1b9910805d8337fed36e6",
-      "bytes": 9278
+      "sha256": "b61191ba7b7846656d4e74b702ef3d529e0658496a84843f0c4b073cc9576a9a",
+      "bytes": 10641
     },
     "execution/tests/test_sale_evidence_20261123.py": {
       "sha256": "e63f03f258fc04ef061fc8d9a8175a1cef224b125b0ca66983faaabb116c8cb3",
@@ -7922,6 +7922,14 @@
     "execution/ci_history_checkout_successor_20261204.py": {
       "sha256": "abf3e27ea88b1cd724e03fc9914e8252db333972304d544b9ae20e60dcc42851",
       "bytes": 3991
+    },
+    "execution/ci_regression_budget_successor_20261204.py": {
+      "sha256": "68dfec345c579b84be2c57aa0b58feaca59c862a242dee0a4e39154d9dfd2561",
+      "bytes": 2175
+    },
+    "execution/tests/test_git_cache_growth_20261204.py": {
+      "sha256": "9a29fbfa16dc62cf6849bbc6f74a559eeca30a0c32d3b7c16e281f0b63643ff8",
+      "bytes": 1778
     }
   },
   "mutable_json": {},

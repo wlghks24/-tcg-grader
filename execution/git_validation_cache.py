@@ -18,10 +18,10 @@ MAX_OBJECT_CACHE_ENTRIES = 512
 MAX_STATUS_CACHE_ENTRIES = 4096
 MAX_OBJECT_OUTPUT_BYTES = 512 * 1024
 MAX_STATUS_OUTPUT_BYTES = 4 * 1024
-# The full reviewed checkout exceeded the earlier 64-entry prototype budget
-# after four ordinary source commits (71 entries). Keep a bounded complete
-# inventory, with room for normal local edits; larger stores still fall back.
-MAX_OBJECT_STORE_ENTRIES = 256
+# A reviewed checkout reached 302 entries after ordinary fetches and commits.
+# Keep the complete inventory bounded while retaining room for source review;
+# stores beyond this limit still use native Git and never reuse cached trust.
+MAX_OBJECT_STORE_ENTRIES = 1024
 _ALLOWED_OPTIONS = {'cwd', 'check', 'capture_output', 'text', 'timeout', 'encoding', 'errors'}
 
 

@@ -55,12 +55,30 @@ def validate_runtime_scope_v998():
         target = ROOT / name
         assert target.is_file() and not target.is_symlink(), name
         live = target.read_bytes()
-        assert hashlib.sha256(live).hexdigest() == row["candidate_sha256"], name
-        assert len(live) == row["candidate_bytes"], name
+        if name == NEW_WORKFLOW and hashlib.sha256(live).hexdigest() != row["candidate_sha256"]:
+            from execution.ci_regression_budget_successor_20261204 import validate_regression_budget
+            assert validate_regression_budget(name, row["candidate_sha256"])
+        else:
+            assert hashlib.sha256(live).hexdigest() == row["candidate_sha256"], name
+            assert len(live) == row["candidate_bytes"], name
     return sorted(EXPECTED["reviewed_files"])
 
 
 class RuntimeScopeSuccessorV998Tests(unittest.TestCase):
+    def test_budget_successor_rejects_wrong_pin_and_live_manifest_tamper(self):
+        from execution.ci_regression_budget_successor_20261204 import validate_regression_budget, OLD_SHA
+        self.assertTrue(validate_regression_budget(NEW_WORKFLOW, OLD_SHA))
+        for name, digest in (("unknown.yml", OLD_SHA), (NEW_WORKFLOW, "0" * 64)):
+            with self.subTest(name=name, digest=digest), self.assertRaises(AssertionError):
+                validate_regression_budget(name, digest)
+        original = Path.read_bytes
+        manifest = ROOT / "integrity_manifest.json"
+        def altered(path):
+            raw = original(path)
+            return raw + b" " if path == manifest else raw
+        with patch.object(Path, "read_bytes", altered), self.assertRaises(AssertionError):
+            validate_regression_budget(NEW_WORKFLOW, OLD_SHA)
+
     def test_exact_four_pins_and_v641_history(self):
         import sync_v376_successor_test_support as sync
         self.assertEqual(sorted(EXPECTED["reviewed_files"]), validate_runtime_scope_v998())
@@ -131,6 +149,12 @@ class RuntimeScopeSuccessorV998Tests(unittest.TestCase):
     def test_missing_history_rejects_candidate(self):
         with patch(__name__ + ".ancestor", return_value=False), self.assertRaises(AssertionError):
             _historical_evidence.__wrapped__("0" * 40)
+
+
+def load_tests(loader, standard_tests, pattern):
+    from execution.tests import test_git_cache_growth_20261204 as growth
+    standard_tests.addTests(loader.loadTestsFromModule(growth))
+    return standard_tests
 
 
 if __name__ == "__main__":
