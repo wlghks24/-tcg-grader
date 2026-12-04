@@ -175,6 +175,10 @@ def _partition_successor(root, git, expected_current, freshness_candidate, parti
                 require(a < z, 'partition implementation order')
                 return data[a:z]
             require(implementation(committed) == implementation(updated), 'unreviewed partition implementation')
+        elif name == V1025 and committed != updated:
+            from execution.ci_worker_budget_successor_20261204 import reviewed_worker_budget_file
+            require(committed == reviewed_worker_budget_file(name, updated, repo=root),
+                    'unreviewed worker-budget partition bytes')
         else:
             require(committed == updated, 'unreviewed committed partition bytes')
     require(new_manifest == wanted, 'unexpected partition manifest delta')
@@ -250,6 +254,9 @@ def _verify(root, base, candidate, pins, *, margin=None, freshness=None, partiti
     for name, expected in expected_current.items():
         target = root / name
         require(all(not (root / Path(*Path(name).parts[:i])).is_symlink() for i in range(1,len(Path(name).parts)+1)), 'symlink workflow path')
+        if target.is_file() and target.read_bytes() != expected:
+            from execution.ci_worker_budget_successor_20261204 import reviewed_worker_budget_file
+            expected = reviewed_worker_budget_file(name, expected, repo=root)
         require(target.is_file() and target.read_bytes() == expected, 'unreviewed live workflow bytes')
         require(git('show', 'HEAD:' + name) == expected, 'unreviewed committed workflow bytes')
     return originals

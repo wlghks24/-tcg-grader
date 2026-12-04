@@ -3304,8 +3304,8 @@
       "bytes": 1775
     },
     "execution/ci_capacity_successor.py": {
-      "sha256": "56871dd4b01741810b7bc428159c21c86d7706386225bb83d2ea29473f7eaf6a",
-      "bytes": 16057
+      "sha256": "9d33a83230c34a4e3a907fa0dd402bf8ae4414a5f36855a59f5fd12a53945678",
+      "bytes": 16601
     },
     "execution/csp_validation_cache.py": {
       "sha256": "249036c0cd157908396ff81ec765375435c54ec51c213e3ccbe69720b201d2d8",
@@ -4068,8 +4068,8 @@
       "bytes": 4664
     },
     "execution/tests/test_runtime_scope_successor_v998.py": {
-      "sha256": "afcb5dd20b947e996a9da256db5df10533298d3e1f43971b5f2baa450c980ddb",
-      "bytes": 10923
+      "sha256": "4aa838c09bbb593831916e0c7a7f802202b71c5a0474c78002709cc4ae3dca6b",
+      "bytes": 11074
     },
     "execution/tests/test_sale_evidence_20261123.py": {
       "sha256": "e63f03f258fc04ef061fc8d9a8175a1cef224b125b0ca66983faaabb116c8cb3",
@@ -7938,6 +7938,14 @@
     "execution/tests/test_ci_history_scope_20261204.py": {
       "sha256": "e19d49fed500ff50025c0d504aa56f3c286a16dcf1d3eb529d18cc5131bbe731",
       "bytes": 3135
+    },
+    "execution/ci_worker_budget_successor_20261204.py": {
+      "sha256": "90fb91111378e425f47bd02e62e896d7e32ef9bbeebc7871877109ded90b3ee1",
+      "bytes": 7515
+    },
+    "execution/tests/test_ci_worker_budget_20261204.py": {
+      "sha256": "027ca089e77a8a6137e8bea73e4e3419369e5b7c54136fd3f9e10364beaf5012",
+      "bytes": 3941
     }
   },
   "mutable_json": {},
