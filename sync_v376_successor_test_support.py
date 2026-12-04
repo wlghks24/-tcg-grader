@@ -4142,7 +4142,10 @@ def assert_v646_feature_successor(testcase):
         testcase.assertEqual(rows[name],(proof['baseline_sha256'][name],digest),name)
         current=ROOT/name
         testcase.assertFalse(current.is_symlink(),name)
-        if name in V648_UPDATE_PROOF['reviewed_sha256']:
+        if name == '.github/workflows/repository-integrity-guard.yml' and hashlib.sha256(current.read_bytes()).hexdigest() != digest:
+            from execution.ci_history_checkout_successor_20261204 import validate_history_checkout
+            testcase.assertTrue(validate_history_checkout(name,digest))
+        elif name in V648_UPDATE_PROOF['reviewed_sha256']:
             assert_v648_update_successor(testcase)
             testcase.assertEqual(V648_UPDATE_PROOF['baseline_sha256'][name],digest)
         elif name in V651_UPDATE_PROOF['reviewed_sha256']:

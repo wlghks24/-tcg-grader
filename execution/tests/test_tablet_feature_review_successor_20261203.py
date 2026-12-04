@@ -202,6 +202,20 @@ class FeatureReviewProofTests(unittest.TestCase):
 
 
 class CurrentFeatureReviewTests(unittest.TestCase):
+    def test_full_history_ci_successor_keeps_old_pin_and_rejects_live_tampering(self):
+        from execution.ci_history_checkout_successor_20261204 import EXPECTED,validate_history_checkout,ROOT
+        name='.github/workflows/repository-integrity-guard.yml'
+        old=EXPECTED['before'][name]['sha256']
+        self.assertTrue(validate_history_checkout(name,old))
+        with self.assertRaises(AssertionError):validate_history_checkout(name,'0'*64)
+        original=Path.read_bytes
+        for filename in EXPECTED['files']:
+            def changed(path,filename=filename):
+                raw=original(path)
+                return raw+b'tampered' if path==ROOT/filename else raw
+            with self.subTest(filename=filename),patch.object(Path,'read_bytes',changed),self.assertRaises((AssertionError,ValueError)):
+                validate_history_checkout(name,old)
+
     def test_current_exact_review_and_all_runtime_siblings(self):
         self.assertTrue(proof.validate_feature_review("index.html"))
         original = Path.read_bytes

@@ -5344,8 +5344,8 @@
       "bytes": 13747
     },
     "sync_v376_successor_test_support.py": {
-      "sha256": "a6f1de344db237749bb97a07ad91567561fe3df8cab4aa381970055ea08eefc1",
-      "bytes": 351556
+      "sha256": "5ee582bc14613f44508e69cc9ad9929f475f3523a7a0f44b31328198db7dcdb6",
+      "bytes": 351863
     },
     "tablet_autonomous_evolution_v371.py": {
       "sha256": "cb794bc11ca5c9518a1f37a23e379f9dc192ac417829a70d9d9ce9b50468111b",
@@ -7916,8 +7916,12 @@
       "bytes": 17194
     },
     "execution/tests/test_tablet_feature_review_successor_20261203.py": {
-      "sha256": "3d57b0b0da5873cc907562347823b28cda5430b910396a8c34359064c091408f",
-      "bytes": 10750
+      "sha256": "6af83b10b8c1e043d07e69bd723d9c324a64f6c76007faf9700a2a7104fd6da5",
+      "bytes": 11625
+    },
+    "execution/ci_history_checkout_successor_20261204.py": {
+      "sha256": "abf3e27ea88b1cd724e03fc9914e8252db333972304d544b9ae20e60dcc42851",
+      "bytes": 3991
     }
   },
   "mutable_json": {},
