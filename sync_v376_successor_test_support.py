@@ -4278,6 +4278,8 @@ def preserve_reviewed_v1019_radar_scope(visible, source, head='HEAD'):
 
 
 def preserve_reviewed_v648_update_scope(visible,source,head='HEAD',*,prior_head=None):
+    from execution.ci_history_checkout_successor_20261204 import preserve_history_checkout_scope
+    visible=preserve_history_checkout_scope(visible,source,head,prior_head=prior_head)
     # V646's HOT JS was byte-identical to the immutable V993 baseline.
     # Attribute only the separately pinned later sale-evidence correction.
     visible=preserve_reviewed_v1019_radar_scope(visible,source,head)

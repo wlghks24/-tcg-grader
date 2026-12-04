@@ -1,5 +1,5 @@
 """Exact full-history checkout successor; preserves the V646 immutable pin."""
-import hashlib,json,subprocess
+import hashlib,json,re,subprocess
 from pathlib import Path
 from execution.git_validation_cache import head_validation_request
 from execution.event_validation_reads_20261123 import live_request,read_live
@@ -59,3 +59,28 @@ def validate_history_checkout(name,prior_digest):
         assert raw==new[n]==git('show','HEAD:'+n)
         assert current[n]==p
     return True
+
+
+def preserve_history_checkout_scope(visible, source, head='HEAD', *, prior_head=None):
+    """Attribute only the exact full-history checkout to its older source."""
+    name = '.github/workflows/repository-integrity-guard.yml'
+    if head != 'HEAD' or name not in visible or len(visible) != len(set(visible)):
+        return visible
+    try:
+        assert isinstance(source, str) and re.fullmatch(r'[0-9a-f]{40}', source)
+        base = EXPECTED['base']
+        git('merge-base', '--is-ancestor', source, base)
+        pin = EXPECTED['before'][name]['sha256']
+        assert hashlib.sha256(git('show', source + ':' + name)).hexdigest() == pin
+        assert not git('diff', '--no-renames', '--name-only', source, base, '--', name)
+        if prior_head and prior_head != 'HEAD':
+            assert isinstance(prior_head, str) and re.fullmatch(r'[0-9a-f]{40}', prior_head)
+            git('merge-base', '--is-ancestor', source, prior_head)
+            git('merge-base', '--is-ancestor', prior_head, base)
+            assert not git('diff', '--no-renames', '--name-only', source, prior_head, '--', name)
+        assert validate_history_checkout(name, pin)
+        return [path for path in visible if path != name]
+    except (AssertionError, ImportError, OSError, ValueError, TypeError, KeyError,
+            subprocess.SubprocessError):
+        # Failed evidence keeps the original watched path and blocks release.
+        return visible

@@ -154,8 +154,10 @@ class RuntimeScopeSuccessorV998Tests(unittest.TestCase):
 def load_tests(loader, standard_tests, pattern):
     from execution.tests import test_git_cache_growth_20261204 as growth
     from execution.tests import test_git_no_replace_reads_20261204 as flagged
+    from execution.tests import test_ci_history_scope_20261204 as history
     standard_tests.addTests(loader.loadTestsFromModule(growth))
     standard_tests.addTests(loader.loadTestsFromModule(flagged))
+    standard_tests.addTests(loader.loadTestsFromModule(history))
     return standard_tests
 
 
