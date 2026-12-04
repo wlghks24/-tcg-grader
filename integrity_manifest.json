@@ -332,8 +332,8 @@
       "bytes": 1560
     },
     ".github/workflows/exhaustive-selfrefine-guard.yml": {
-      "sha256": "6b44248237645c97c2df68c0ca75c043c878c84e465867e8837c060286f34c27",
-      "bytes": 7951
+      "sha256": "2b0307fb0dc6c99a503efc2d33b6ea7bbce5e33f2b261245314ded2def64632d",
+      "bytes": 7952
     },
     ".github/workflows/external-link-reachability-audit.yml": {
       "sha256": "c2ee11783085527a39dd7025ff7044a34151fbd682dac2b2f7870ecaa972db10",
@@ -496,8 +496,8 @@
       "bytes": 2601
     },
     ".github/workflows/tablet-gpt-tcg-grader-main-alignment.yml": {
-      "sha256": "79a13b9976c57e1bbf062e05329769237bbcbb968aef8a5ef9c4e1abd3a55bee",
-      "bytes": 25081
+      "sha256": "2615990f495e7da1e850db311f2f207cc1b405baf5ec7f6125cd63c268afad17",
+      "bytes": 25082
     },
     ".github/workflows/tablet-termux-main-guard.yml": {
       "sha256": "00c8e054f113cb0e25b71e65ae245af341fc6f1590add250b4c3e68f710a7fbc",
@@ -552,7 +552,7 @@
       "bytes": 916
     },
     ".github/workflows/v1023-isolated-slow-sync.yml": {
-      "sha256": "5057a4b092b0342270d5a8141236a7a3d2e29eddcf8ab1046373344a76be24d4",
+      "sha256": "ad37f6d0af9f7088c375fa48341e68b8f4048f36fd12d098ac58b58717eb2eab",
       "bytes": 937
     },
     ".github/workflows/v1024-isolated-v380-v384.yml": {
@@ -560,8 +560,8 @@
       "bytes": 787
     },
     ".github/workflows/v1025-full-coverage-successor.yml": {
-      "sha256": "713d2cc09898066577759e1201fe27e0adeeb37948992642a3d89aba146fc788",
-      "bytes": 9688
+      "sha256": "4cb44fc716addd30ca4a4f3116165ba41eeb90ea69905893d34eede2bdd28502",
+      "bytes": 9690
     },
     ".github/workflows/v1033-hot-game-identity.yml": {
       "sha256": "13ac1fc498e4f2a2b6f643e6a269d3570bad5586dd698e20f431839098d569ae",
@@ -7580,8 +7580,8 @@
       "bytes": 7915
     },
     "tests/test_exhaustive_regression_shards.py": {
-      "sha256": "a52a5bdaa3bbe02a2ec3210999d01e71d8e11dc6840652de1be9e8e002d8b859",
-      "bytes": 7883
+      "sha256": "df4f535e67cfbe0e42034152977bddb108ef8a4d7e72941c7facbc626eff2c3e",
+      "bytes": 8093
     },
     "tests/test_fx_eur_reference_v980.py": {
       "sha256": "0efc43ce87e94a3e45041d74ef649c6bc55a476fd980e5ea37f69a324f4a605d",

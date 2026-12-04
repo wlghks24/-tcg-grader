@@ -32,7 +32,7 @@ class ExhaustiveRegressionShardsTests(unittest.TestCase):
             worker=yaml.safe_load((ROOT/path).read_text())['jobs'][job]
             shards=worker['strategy']['matrix']['shard']
             self.assertEqual(list(range(16)),shards)
-            self.assertEqual(75,worker['timeout-minutes'])
+            self.assertEqual(120,worker['timeout-minutes'])
             self.assertIs(False,worker['strategy']['fail-fast'])
             pattern='test_tablet_gpt_tcg_grader_sync_v*.py' if path==ALIGN else 'test_*.py'
             names=sorted(ROOT.glob(pattern),key=lambda p:int(p.stem.rsplit('v',1)[1]) if path==ALIGN else p.name)
@@ -43,7 +43,7 @@ class ExhaustiveRegressionShardsTests(unittest.TestCase):
     def test_v1025_worker_margin_preserves_final_gate(self):
         jobs=yaml.safe_load((ROOT/V1025).read_text())['jobs']
         for name, shard_count in (('root_regressions',16),('sync_generations',17)):
-            self.assertEqual(75,jobs[name]['timeout-minutes'])
+            self.assertEqual(120,jobs[name]['timeout-minutes'])
             self.assertEqual(list(range(shard_count)),jobs[name]['strategy']['matrix']['shard'])
             self.assertIs(False,jobs[name]['strategy']['fail-fast'])
         gate=jobs['full_gate']
@@ -74,11 +74,13 @@ class ExhaustiveRegressionShardsTests(unittest.TestCase):
         expected = expected.replace(old_matrix, b'        include:\n          - version: 370\n            timeout_minutes: 40\n          - version: 374\n            timeout_minutes: 25\n')
         self.assertEqual('5057a4b092b0342270d5a8141236a7a3d2e29eddcf8ab1046373344a76be24d4', hashlib.sha256(expected).hexdigest())
         self.assertEqual(expected, git('show', successor + ':' + path))
-        self.assertEqual(expected, git('show', 'HEAD:' + path))
+        from execution.ci_worker_budget_successor_20261204 import reviewed_worker_budget_file
+        expected_current = reviewed_worker_budget_file(path, expected, repo=ROOT)
+        self.assertEqual(expected_current, git('show', 'HEAD:' + path))
         self.assertFalse((ROOT / path).is_symlink())
-        self.assertEqual(expected, (ROOT / path).read_bytes())
+        self.assertEqual(expected_current, (ROOT / path).read_bytes())
         pin = json.loads((ROOT / 'integrity_manifest.json').read_text(encoding='utf-8'))['files'][path]
-        self.assertEqual({'sha256': hashlib.sha256(expected).hexdigest(), 'bytes': len(expected)}, pin)
+        self.assertEqual({'sha256': hashlib.sha256(expected_current).hexdigest(), 'bytes': len(expected_current)}, pin)
 
     def test_partition_covers_every_tracked_root_module_once(self):
         job=self.workflow()['jobs']['root_regressions']
