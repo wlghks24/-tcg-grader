@@ -156,10 +156,12 @@ def load_tests(loader, standard_tests, pattern):
     from execution.tests import test_git_no_replace_reads_20261204 as flagged
     from execution.tests import test_ci_history_scope_20261204 as history
     from execution.tests import test_ci_worker_budget_20261204 as worker_budget
+    from execution.tests import test_ci_freshness_gate_20261205 as freshness_gate
     standard_tests.addTests(loader.loadTestsFromModule(growth))
     standard_tests.addTests(loader.loadTestsFromModule(flagged))
     standard_tests.addTests(loader.loadTestsFromModule(history))
     standard_tests.addTests(loader.loadTestsFromModule(worker_budget))
+    standard_tests.addTests(loader.loadTestsFromModule(freshness_gate))
     return standard_tests
 
 

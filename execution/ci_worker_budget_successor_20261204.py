@@ -120,7 +120,7 @@ def _pin(raw, pin):
 
 
 @head_validation_request(share_objects=True)
-def validate_worker_budget():
+def validate_worker_budget(*, current=False):
     e = EXPECTED
     base, candidate = e['base'], e['candidate']
     assert _git('rev-list', '--parents', '-n', '1', candidate).decode().split() == [candidate, base]
@@ -138,7 +138,8 @@ def validate_worker_budget():
     assert not manifest.is_symlink()
     raw_manifest = manifest.read_bytes()
     assert raw_manifest == _git('show', 'HEAD:integrity_manifest.json')
-    current = json.loads(raw_manifest)['files']
+    current_pins = json.loads(raw_manifest)['files']
+    current_files = dict(after)
     for name in PATHS:
         target = ROOT / name
         for part in (target, *target.parents):
@@ -147,13 +148,18 @@ def validate_worker_budget():
                 break
         assert _git('ls-tree', '-z', candidate, '--', name).startswith(b'100644 blob ')
         assert _git('ls-tree', '-z', 'HEAD', '--', name).startswith(b'100644 blob ')
-        assert target.read_bytes() == after[name] == _git('show', 'HEAD:' + name)
-        assert current[name] == e['files'][name]
-    return after
+        expected = after[name]
+        if name == ALIGN and target.read_bytes() != expected:
+            from execution.ci_freshness_gate_successor_20261205 import reviewed_freshness_gate_file
+            expected = reviewed_freshness_gate_file(name, expected, repo=ROOT)
+        assert target.read_bytes() == expected == _git('show', 'HEAD:' + name)
+        assert current_pins[name] == {'sha256': hashlib.sha256(expected).hexdigest(), 'bytes': len(expected)}
+        current_files[name] = expected
+    return current_files if current else after
 
 
 def reviewed_worker_budget_file(name, prior, *, repo):
     assert Path(repo).resolve() == ROOT, 'cross-checkout budget proof borrowing'
     assert name in PATHS, 'unreviewed worker budget path'
     _pin(prior, EXPECTED['before'][name])
-    return validate_worker_budget()[name]
+    return validate_worker_budget(current=True)[name]
