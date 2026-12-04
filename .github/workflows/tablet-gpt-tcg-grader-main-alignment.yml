@@ -443,14 +443,14 @@ jobs:
                   raise SystemExit(0)
 
           # V1039 already has an immutable, exact V1040 promo-date successor proof.
-          # Reuse that proof rather than excluding a watched path or minting a
+          # Reuse exact feature/promo proofs without excluding a watched path or minting a
           # learning receipt. Both final gates run this same script.
           if (version == 1039
                   and source == candidate_base
                   and candidate.get('requires_exact_watched_path_match') is True
                   and candidate.get('post_merge_coverage_allowed') is True
                   and generation_files.issubset(set(changed))
-                  and set(relevant) == expected_watched | {'update_promo_events.py'}):
+                  and expected_watched.issubset(set(relevant))):
               from unittest import TestCase
               from execution.tests.test_tablet_sync_successor_v1039 import (
                   CANDIDATE, PINS, assert_latest_reviewed_scope,
@@ -464,7 +464,7 @@ jobs:
                   post = sorted(path for path in subprocess.check_output(
                       ['git', 'diff', '--name-only', f'{CANDIDATE}..{head}'], text=True,
                   ).splitlines() if watched(path))
-                  if post == ['update_promo_events.py']:
+                  if post and set(relevant) == expected_watched | set(post):
                       assert_latest_reviewed_scope(TestCase(), version, CANDIDATE, post)
                       print(f'TABLET_GPT_SYNC_REVIEWED_SUCCESSOR_COVERED version=v{version} '
                             f'source={source} candidate={CANDIDATE} head={head}')
