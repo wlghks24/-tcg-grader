@@ -508,7 +508,7 @@
       "bytes": 1725
     },
     ".github/workflows/tablet-v995-v996-successor-regressions.yml": {
-      "sha256": "6e62cd98d6c8dfe90973729efebe6b58c1abf91939499a0098d522437d6990b5",
+      "sha256": "05bbf28a55b3120f0c3ee40fd7445e9b47d05cbc1c2fa9fc4202890dffdd9923",
       "bytes": 2414
     },
     ".github/workflows/tcg-autonomy-market-guard-v426.yml": {
