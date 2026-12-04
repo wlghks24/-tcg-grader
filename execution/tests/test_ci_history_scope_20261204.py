@@ -11,6 +11,14 @@ SOURCE = sync.V646_FEATURE_PROOF['candidate_commit']
 
 
 class HistoryScopeTests(unittest.TestCase):
+    def test_another_checkout_cannot_borrow_the_reviewed_scope(self):
+        other = proof.ROOT.parent
+        self.assertEqual([NAME], proof.preserve_history_checkout_scope([NAME], SOURCE, repo=other))
+        with self.assertRaisesRegex(AssertionError, 'cross-checkout'):
+            proof.validate_history_checkout(NAME, proof.EXPECTED['before'][NAME]['sha256'], repo=other)
+        with patch.object(sync, 'ROOT', other):
+            self.assertEqual([NAME], sync.preserve_reviewed_v648_update_scope([NAME], SOURCE))
+
     def test_original_failing_v646_assertions_now_accept_exact_successor(self):
         from execution.tests.test_tablet_successor_v646 import SuccessorV646Tests
         SuccessorV646Tests().test_new_generation_has_exact_candidate_and_digest()

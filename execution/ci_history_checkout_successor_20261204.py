@@ -30,7 +30,8 @@ def checked(raw,pin):
     return raw
 @head_validation_request()
 @live_request
-def validate_history_checkout(name,prior_digest):
+def validate_history_checkout(name,prior_digest,*,repo=None):
+    assert repo is None or Path(repo).resolve() == ROOT, 'cross-checkout history proof borrowing'
     e=EXPECTED
     assert name=='.github/workflows/repository-integrity-guard.yml'
     assert prior_digest==e['before'][name]['sha256']
@@ -61,9 +62,11 @@ def validate_history_checkout(name,prior_digest):
     return True
 
 
-def preserve_history_checkout_scope(visible, source, head='HEAD', *, prior_head=None):
+def preserve_history_checkout_scope(visible, source, head='HEAD', *, prior_head=None, repo=None):
     """Attribute only the exact full-history checkout to its older source."""
     name = '.github/workflows/repository-integrity-guard.yml'
+    if repo is not None and Path(repo).resolve() != ROOT:
+        return visible
     if head != 'HEAD' or name not in visible or len(visible) != len(set(visible)):
         return visible
     try:

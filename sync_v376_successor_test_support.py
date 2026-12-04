@@ -4144,7 +4144,7 @@ def assert_v646_feature_successor(testcase):
         testcase.assertFalse(current.is_symlink(),name)
         if name == '.github/workflows/repository-integrity-guard.yml' and hashlib.sha256(current.read_bytes()).hexdigest() != digest:
             from execution.ci_history_checkout_successor_20261204 import validate_history_checkout
-            testcase.assertTrue(validate_history_checkout(name,digest))
+            testcase.assertTrue(validate_history_checkout(name,digest,repo=ROOT))
         elif name in V648_UPDATE_PROOF['reviewed_sha256']:
             assert_v648_update_successor(testcase)
             testcase.assertEqual(V648_UPDATE_PROOF['baseline_sha256'][name],digest)
@@ -4279,7 +4279,7 @@ def preserve_reviewed_v1019_radar_scope(visible, source, head='HEAD'):
 
 def preserve_reviewed_v648_update_scope(visible,source,head='HEAD',*,prior_head=None):
     from execution.ci_history_checkout_successor_20261204 import preserve_history_checkout_scope
-    visible=preserve_history_checkout_scope(visible,source,head,prior_head=prior_head)
+    visible=preserve_history_checkout_scope(visible,source,head,prior_head=prior_head,repo=ROOT)
     # V646's HOT JS was byte-identical to the immutable V993 baseline.
     # Attribute only the separately pinned later sale-evidence correction.
     visible=preserve_reviewed_v1019_radar_scope(visible,source,head)
