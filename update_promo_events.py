@@ -447,6 +447,13 @@ OFFICIAL_VERIFIED_SEEDS = (
 from execution.official_event_watchlist_20261123 import REVIEWED_EVENTS
 OFFICIAL_VERIFIED_SEEDS += REVIEWED_EVENTS
 
+# Independently verified physical venues of these specific events. The source
+# locale is not a venue; the regional collector already excludes other regions.
+# CCXP editions in other countries are not covered by the Brazil 2026 match.
+REVIEWED_OUTSIDE_EVENT = re.compile(
+    r"\bmanga[\s_-]+barcelona\b|\bccxp[\s_-]*26\b",
+    re.I,
+)
 OUTSIDE_TARGET_REGION = re.compile(
     r"\b(?:utrecht|netherlands|holland|manila|jakarta|hong\s*kong|singapore|"
     r"kuala\s*lumpur|malaysia|indonesia|philippines|paris|france|essen|germany|"
@@ -714,6 +721,8 @@ def normalize_event_dates(item: dict) -> dict:
 
 def event_region(default: str, *values: object) -> str | None:
     evidence = " ".join(str(value or "") for value in values)
+    if REVIEWED_OUTSIDE_EVENT.search(evidence):
+        return None
     if default != "ASIA" and OUTSIDE_TARGET_REGION.search(evidence):
         return None
     found = {region for region, pattern in TARGET_REGION_HINTS.items() if pattern.search(evidence)}
