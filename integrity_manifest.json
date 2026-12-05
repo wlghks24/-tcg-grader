@@ -7954,6 +7954,14 @@
     "execution/tests/test_ci_freshness_gate_20261205.py": {
       "sha256": "1f09044d6c4f15dcc89198468897fee7d2e7438ae17ac241316e2399f78dd653",
       "bytes": 8261
+    },
+    "execution/tablet_autonomy_hold_readback_20261205.py": {
+      "sha256": "8be0188b7e10d6d467ceb7c8aa966547beb8cbb502160c23c6165ea4d4b90757",
+      "bytes": 5705
+    },
+    "execution/tests/test_tablet_autonomy_hold_readback_20261205.py": {
+      "sha256": "3b6ba7540eb731c7167e87ea90974b07623e2f76f9237623a6f4de1b27575119",
+      "bytes": 6422
     }
   },
   "mutable_json": {},
