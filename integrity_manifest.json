@@ -2964,8 +2964,8 @@
       "bytes": 18946
     },
     "box_knowledge_stats.js": {
-      "sha256": "56e214126ffb93273cc9096babb431f15cbe8a9fb9433ddf9029fc803c830124",
-      "bytes": 33727
+      "sha256": "000373e7d6a0a882981dcad4497674928edcbe2019e003082083d0c219eb800a",
+      "bytes": 34347
     },
     "card_grading_valuation.py": {
       "sha256": "50f3f6b46f661594b51b460ae546bf2d49410be339da03430f02da40113f3db8",
@@ -3488,8 +3488,8 @@
       "bytes": 21178
     },
     "execution/tablet_event_filters_20261122.py": {
-      "sha256": "038ce693133651dd31076166ea6abecc4e6858d0ab6b1ab76a035d6c796d7cb2",
-      "bytes": 6278
+      "sha256": "f9516439e7c16a8a32aa530e137a446604c731f0cfe26b3406ed183fe3e3002c",
+      "bytes": 6698
     },
     "execution/tablet_event_freshness_v891.py": {
       "sha256": "0510c10cdbab23866675627e56046d9c32f48d0dbde58adc0498b4b2f3ced141",
@@ -3544,8 +3544,8 @@
       "bytes": 20147
     },
     "execution/tablet_image_training.py": {
-      "sha256": "4436c894186bda40292cc14cf8a65057170273d07dbde8c7f54988ff4653e579",
-      "bytes": 19668
+      "sha256": "d4e8a10fc50048e02c6ed3880ec69d8a756e477bf2176a822ec184effb7e5746",
+      "bytes": 21309
     },
     "execution/tablet_image_unified_v888.py": {
       "sha256": "175264c4898f9d4f3c1b9483499a3a0e6a6ad9f8ba5be69665e42eb152223b3a",
@@ -3688,8 +3688,8 @@
       "bytes": 3427
     },
     "execution/tests/test_box_country_navigation.py": {
-      "sha256": "4f9fb8e63b2bc709a3bd269243e79ac2041b4aadc996446ff6066e693dd8fbf2",
-      "bytes": 4968
+      "sha256": "79fc81acdb83974b640e87b5fac4885bc8c30131111378db226b7a5f7795012d",
+      "bytes": 5092
     },
     "execution/tests/test_card_catalog_region_isolation_v317.py": {
       "sha256": "f98502a8bbe4cef9366e25b55a13c8997ba28c47b746fcfe35a1153114e28cbe",
@@ -4196,8 +4196,8 @@
       "bytes": 21926
     },
     "execution/tests/test_tablet_image_training.py": {
-      "sha256": "2bc84da71589159d39d936850835beaff8ab64db422642a1b5803282b67ffe8b",
-      "bytes": 3260
+      "sha256": "3f6fa78539210619651b5360f4503afb30c71b1831a2ed96b4258ce2868eaa05",
+      "bytes": 7220
     },
     "execution/tests/test_tablet_image_unified_v888.py": {
       "sha256": "c8616930044a0bd50d5a2f3c4c6b47727b3cb53f8615b34df9b89c6c29fd926b",
@@ -5764,12 +5764,12 @@
       "bytes": 13157
     },
     "test_box_market_date_exact_v540.py": {
-      "sha256": "7c5b1593075cee586261410d4ed641df081b5841a7d8c5f51778c0bf2fe1703c",
-      "bytes": 4221
+      "sha256": "3175ef02c410d25080ed63a76b59ce1214dc88fdd4a0eafe48b1a56979a210ee",
+      "bytes": 4244
     },
     "test_box_market_freshness_v535.py": {
-      "sha256": "6a73e267c705fbb381761256c94c07ae9470dbff40c5489f97baf0c1de6f821f",
-      "bytes": 4078
+      "sha256": "a7b1fa9355931be53435bdb9b9d9e7cc045bb32836c41734b767277b81748f0c",
+      "bytes": 4095
     },
     "test_brg_break_lookup_v173.py": {
       "sha256": "4d40d611513287a4b01c668f7506c1b54f1b1991966fbec77d15a7f73036950a",
@@ -7962,6 +7962,14 @@
     "execution/tests/test_tablet_autonomy_hold_readback_20261205.py": {
       "sha256": "3b6ba7540eb731c7167e87ea90974b07623e2f76f9237623a6f4de1b27575119",
       "bytes": 6422
+    },
+    "execution/tests/test_box_game_evidence_20261205.py": {
+      "sha256": "487c470560ba392f3f590239e981223bb16f6062f920f9a84f44bae9d572ae76",
+      "bytes": 3994
+    },
+    "execution/tests/test_tablet_event_region_group.py": {
+      "sha256": "6c0e2e54f3ce176274e0ce45dfdac5acbce3a3e885865041e2a828fd80cb73c0",
+      "bytes": 4004
     }
   },
   "mutable_json": {},
