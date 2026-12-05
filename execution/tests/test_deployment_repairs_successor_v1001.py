@@ -74,10 +74,25 @@ def validate_deployment_repairs_v1001(name, prior_digest=None):
             continue
         blob = read_live(target)
         if len(blob) != row["candidate_bytes"] or hashlib.sha256(blob).hexdigest() != row["candidate_sha256"]:
+            if path == "static_data_publish_gate.py":
+                from execution.registry_cycle_successor_20261128 import scope_successor_evidence, pinned
+                previous_pin = {"blob": row["candidate_git_blob"],
+                                "bytes": row["candidate_bytes"],
+                                "sha256": row["candidate_sha256"]}
+                latest, _ = scope_successor_evidence(
+                    ROOT, git, lambda ref, name, pin: pinned(ref, name, pin, reader=git),
+                    path, previous_pin, EXPECTED["candidate_commit"])
+                assert git("show", "HEAD:" + path) == blob == latest, path
+                continue
             if path == "update_promo_events.py":
                 assert git("show", "HEAD:"+path)==blob
                 from execution.events_collection_successor_20261123 import validate_events_collection_successor
                 assert validate_events_collection_successor(path,row["candidate_sha256"])
+                continue
+            if path == "execution/tests/test_video_ui_successor_v881.py":
+                assert git("show", "HEAD:"+path)==blob
+                from execution.precollect_boundary_successor_20261129 import validate_precollect_verifier
+                assert validate_precollect_verifier(path, row["candidate_sha256"], repo=ROOT)
                 continue
             assert path == "index.html", path
             from execution.workspace_review_successor_v1018 import validate_workspace_review_v1018
@@ -94,6 +109,22 @@ class DeploymentRepairSuccessorV1001Tests(unittest.TestCase):
         for key in ("physical_tablet_runtime_verified", "deployment_allowed",
                     "model_training_authorized", "csp_policy_weakening_allowed"):
             self.assertIs(EXPECTED[key], False)
+
+    def test_publish_gate_successor_rejects_forged_old_pin_and_dirty_live_bytes(self):
+        from execution import registry_cycle_successor_20261128 as scope
+        name = "static_data_publish_gate.py"
+        row = EXPECTED["reviewed_files"][name]
+        pin = {"blob": row["candidate_git_blob"], "bytes": row["candidate_bytes"],
+               "sha256": row["candidate_sha256"]}
+        self.assertTrue(validate_deployment_repairs_v1001(name))
+        with self.assertRaises(AssertionError):
+            scope.scope_successor_evidence(ROOT, scope.git, scope.pinned, name,
+                dict(pin, sha256="0" * 64), EXPECTED["candidate_commit"])
+        original = Path.read_bytes
+        with patch.object(Path, "read_bytes", lambda p: original(p) + b"x"
+                          if p == ROOT / name else original(p)):
+            with self.assertRaises(AssertionError):
+                validate_deployment_repairs_v1001(name)
 
     def test_unknown_path_and_wrong_prior_are_rejected(self):
         for name, digest in (("main", None), ("index.html", "0" * 64)):

@@ -83,6 +83,123 @@ def pinned(ref,name,pin):
     assert len(raw)==pin['bytes'] and hashlib.sha256(raw).hexdigest()==pin['sha256']
     return raw
 
+
+# Append-only V1040 date source proof. The historical EXPECTED object above
+# remains unchanged. The immutable candidate contains only three changed paths.
+PROMO_DATE_EXPECTED = {
+    'baseline_commit': '7c3c82ccebd5178efa1130c737a5544087db7d8a',
+    'candidate_commit': '67b5d78671ca66ace24a0de0f2232d1220279a07',
+    'baseline': {
+        'update_promo_events.py': {
+            'blob': '5cae5ea6b1887da4731cc02d7ca0813a2188f9ba',
+            'sha256': '50d6ef03e6aab4f27a623a2dc5718b8622cb06ead80cd4fd1f7cc0e60115e2c7',
+            'bytes': 78247,
+        },
+    },
+    'files': {
+        'update_promo_events.py': {
+            'blob': '9861dfd5ad3641fe1d3ab7064f895dfd9d8a05e7',
+            'sha256': '57f87e3702d9f59fcbd875e3347564e06c88d9fe2bbd69df9104f39d2543f714',
+            'bytes': 78080,
+        },
+        'execution/tests/test_promo_event_date_ranges_v1040.py': {
+            'blob': '3c22187b6098a358d8b9ddd94134459364885e5e',
+            'sha256': '83245384c1c19bf98c6d71a979d4935598744a8207696787d20c70e2f66c0d40',
+            'bytes': 3904,
+        },
+        'integrity_manifest.json': {
+            'blob': '302ebfcf1e32aad2d96d11efd8107c34ee1b0620',
+            'sha256': '7b194bd4a6c64dab37a4bad3fbc7d870c2ab5cfc7e0d464fcbc59f5b4dbeea8d',
+            'bytes': 326582,
+        },
+    },
+}
+
+
+# Exact recovery-only descendant; all original date-source pins remain immutable.
+import json as _json
+EVENT_REPARTITION_EXPECTED = _json.loads(r'''{"baseline_commit":"9403c4058c9c21e50866521fa1b63fe59e9474c0","candidate_commit":"20f09b887381f7d40cc46d0ff31fcecaff74c572","baseline":{"update_promo_events.py":{"blob":"9861dfd5ad3641fe1d3ab7064f895dfd9d8a05e7","sha256":"57f87e3702d9f59fcbd875e3347564e06c88d9fe2bbd69df9104f39d2543f714","bytes":78080}},"files":{"update_promo_events.py":{"blob":"1b290b3852988659d0caf09d36c4f4945ef0d33d","sha256":"bd6ee6dfdb415b23c51e05be8aec10929768a50b333f6cac408b26b8845b2e68","bytes":78689},"execution/tests/test_event_repartition_recovery_20261202.py":{"blob":"2903df7c9723165f0b1a4127c68680dd4af56c52","sha256":"1c0bdc95149efda7651ff924af2d4fdafa3ef9bb99953455bcc3f5501faccc89","bytes":3360},"integrity_manifest.json":{"blob":"daccbf194716099dee444cb2b401b01a9e18b13d","sha256":"ae90baf61fa27aa04fe124cfa228826dc9f640ca04596c7789d0101ecbeaae5b","bytes":326765}}}''')
+
+
+def _validate_promo_date_successor(previous, current):
+    e = PROMO_DATE_EXPECTED
+    name = 'update_promo_events.py'
+    assert e['baseline'][name] == EXPECTED['files'][name]
+    assert pinned(e['baseline_commit'], name, e['baseline'][name]) == previous
+    reviewed = immutable_source_evidence(ROOT, e, git, pinned)
+    git('merge-base', '--is-ancestor', e['candidate_commit'], 'HEAD')
+    # Keep the original date regression immutable at live HEAD.
+    path = 'execution/tests/test_promo_event_date_ranges_v1040.py'
+    target = ROOT / path
+    assert target.is_file() and not target.is_symlink()
+    assert pinned('HEAD', path, e['files'][path]) == reviewed[path] == read_live(target)
+    successor = EVENT_REPARTITION_EXPECTED
+    git('merge-base', '--is-ancestor', e['candidate_commit'], successor['baseline_commit'])
+    assert successor['baseline'][name] == e['files'][name]
+    assert pinned(successor['baseline_commit'], name, successor['baseline'][name]) == reviewed[name]
+    assert git('rev-list', '--parents', '-n', '1', successor['candidate_commit']).decode().split() == [
+        successor['candidate_commit'], successor['baseline_commit']]
+    recovered = immutable_source_evidence(ROOT, successor, git, pinned)
+    git('merge-base', '--is-ancestor', successor['candidate_commit'], 'HEAD')
+    path = 'execution/tests/test_event_repartition_recovery_20261202.py'
+    target = ROOT / path
+    assert target.is_file() and not target.is_symlink()
+    assert pinned('HEAD', path, successor['files'][path]) == recovered[path] == read_live(target)
+    from execution.registry_cycle_successor_20261128 import scope_successor_evidence
+    latest, _ = scope_successor_evidence(
+        ROOT, git, pinned, name, successor['files'][name], successor['candidate_commit'])
+    assert current == latest
+    return True
+
+
+
+# Only the five sync checkpoints whose historical event blob was verified.
+PROMO_SYNC_SOURCES = frozenset((
+    'ebe077c18aee08b8466f4cd7f2b41216f3b3d813',  # V1034
+    'cbf53671310d0181e2aa35667fe9d51ff2d33781',  # V1035
+    'd31254c5ee1f82dcd14727bb94a6b1b53074ac00',  # V1036
+    'f52be0e193c161f6e9d8fa44da27a23b85eff8b0',  # V1037
+    '0389a135840e8ecb168716e11d81554f03a12d66',  # V1039
+))
+
+
+@head_validation_request()
+@live_request
+def reviewed_promo_date_paths(paths, *, source, reader, current):
+    """Cover the exact event successor only; never hide another watched path."""
+    import json
+    name = 'update_promo_events.py'
+    paths = list(paths)
+    if name not in paths:
+        return set()
+    assert paths.count(name) == 1, 'duplicate watched event path'
+    assert source in PROMO_SYNC_SOURCES, 'unreviewed event sync source'
+    e = PROMO_DATE_EXPECTED
+    base = e['baseline_commit']
+    pin = e['baseline'][name]
+    reader('merge-base', '--is-ancestor', source, base)
+    assert not reader('diff', '--no-renames', '--name-only', '-z', source, base, '--', name)
+    entry = ('100644 blob ' + pin['blob'] + chr(9) + name + chr(0)).encode()
+    assert reader('ls-tree', '-z', source, '--', name) == entry
+    previous = reader('show', source + ':' + name)
+    assert len(previous) == pin['bytes'] and hashlib.sha256(previous).hexdigest() == pin['sha256']
+    raw = current(name)
+    assert raw == reader('show', 'HEAD:' + name)
+    assert _validate_promo_date_successor(previous, raw)
+    manifest_raw = current('integrity_manifest.json')
+    assert manifest_raw == reader('show', 'HEAD:integrity_manifest.json')
+    manifest = json.loads(manifest_raw)['files']
+    current_pins = dict(e['files'])
+    current_pins.update(EVENT_REPARTITION_EXPECTED['files'])
+    from execution.registry_cycle_successor_20261128 import SCOPE_LIVE_PINS
+    current_pins[name] = SCOPE_LIVE_PINS[name]
+    for path in (name, 'execution/tests/test_promo_event_date_ranges_v1040.py',
+                 'execution/tests/test_event_repartition_recovery_20261202.py'):
+        reviewed = current_pins[path]
+        assert manifest[path] == {'sha256': reviewed['sha256'], 'bytes': reviewed['bytes']}
+    return {name}
+
+
 @head_validation_request()
 @live_request
 def validate_events_collection_successor(name,prior_digest):
@@ -96,7 +213,13 @@ def validate_events_collection_successor(name,prior_digest):
         target=ROOT/path
         assert target.is_file() and not target.is_symlink()
         current=read_live(target)
-        if path=='execution/event_retention_20261123.py' and current!=reviewed:
+        if path=='update_promo_events.py' and current!=reviewed:
+            assert _validate_promo_date_successor(reviewed, current)
+        elif path=='execution/tablet_menu_shell_v903.py' and current!=reviewed:
+            assert git('show','HEAD:'+path)==current
+            from execution.tablet_tool_recovery_successor_20261127 import validate_tablet_tool_recovery
+            assert validate_tablet_tool_recovery(path,pin['sha256'],repo=ROOT)
+        elif path=='execution/event_retention_20261123.py' and current!=reviewed:
             assert git('show','HEAD:'+path)==current
             from execution.retention_reentry_successor_20261123 import validate_retention_reentry_successor
             assert validate_retention_reentry_successor(path,pin['sha256'])

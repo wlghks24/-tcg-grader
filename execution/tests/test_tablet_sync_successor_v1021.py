@@ -88,6 +88,13 @@ def validate_v1021_sync():
     assert candidate["reviewed_sha256"] == {p: pin[0] for p, pin in PINS.items()}
     assert candidate["reviewed_bytes"] == {p: pin[1] for p, pin in PINS.items()}
     newer = watched(contract, CANDIDATE, "HEAD")
+    assert len(newer) == len(set(newer)), "duplicate watched evidence"
+    from execution.tablet_feature_review_successor_20261203 import reviewed_feature_paths
+    exact_features = reviewed_feature_paths(newer, source=CANDIDATE)
+    newer = [name for name in newer if name not in exact_features]
+    from execution.precollect_boundary_successor_20261129 import reviewed_precollect_paths
+    exact_precollect = reviewed_precollect_paths(newer, source=CANDIDATE)
+    newer = [name for name in newer if name not in exact_precollect]
     # Keep the immutable V1021 source/receipt pins. Only the separately pinned
     # collector successor can account for this later price-evidence correction.
     if "multi_market_price_collector.py" in newer:
@@ -106,7 +113,15 @@ def validate_v1021_sync():
     for relative, (sha256, size) in PINS.items():
         raw = git("show", CANDIDATE + ":" + relative)
         assert len(raw) == size and hashlib.sha256(raw).hexdigest() == sha256
-        assert current_bytes(relative) == raw == git("show", "HEAD:" + relative)
+        current = current_bytes(relative)
+        if relative == "index.html" and current != raw:
+            # The original V1021 candidate pin above remains immutable.
+            # Its current price parser needs a separately pinned descendant.
+            from execution.tablet_feature_review_successor_20261203 import validate_feature_review
+            assert validate_feature_review(relative, prior_digest=sha256)
+            assert current == git("show", "HEAD:" + relative)
+        else:
+            assert current == raw == git("show", "HEAD:" + relative)
         assert validate_workspace_review_v1018(relative) is True
 
     assert delta["schema_version"] == receipt["schema_version"] == contract["schema_version"]

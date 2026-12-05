@@ -53,11 +53,12 @@ ALLOWED = {
     "id.portal-pokemon.com", "pokemongo.com", "www.pokemongo.com",
 }
 
-def _registry_official_hosts() -> set[str]:
-    try:
-        registry = tcg_game_registry.load_registry(ROOT)
-    except (OSError, ValueError, TypeError, json.JSONDecodeError):
-        return set()
+def _registry_official_hosts(registry=None) -> set[str]:
+    if registry is None:
+        try:
+            registry = tcg_game_registry.load_registry(ROOT)
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            return set()
     hosts: set[str] = set()
     for row in registry.get("games", []):
         if not isinstance(row, dict):
@@ -70,6 +71,7 @@ def _registry_official_hosts() -> set[str]:
         hosts.add(host[4:] if host.startswith("www.") else "www." + host)
     return hosts
 
+_CORE_ALLOWED = frozenset(ALLOWED)
 ALLOWED.update(_registry_official_hosts())
 OFFICIAL_SOCIAL_HOSTS = {"x.com", "www.x.com"}
 OFFICIAL_SOCIAL_POSTS = {("smg_comic", "2081560207646441942")}
@@ -114,17 +116,19 @@ REGIONS = CORE_REGIONS
 EVENT_REGIONS = CORE_REGIONS + ("ASIA",)
 EVENT_SCOPE_PAIRS = tuple((game, region) for game in GAMES for region in CORE_REGIONS) + (("포켓몬 카드", "ASIA"),)
 
-def _registry_event_config():
+def _registry_event_config(registry=None, allowed=None):
     """Return safe official discovery roots for non-core registry games.
 
     A multi-region publisher root is recorded as GLOBAL instead of duplicating
     one page into several country buckets. Only direct official HTTPS roots from
     the reviewed registry are added.
     """
-    try:
-        registry = tcg_game_registry.load_registry(ROOT)
-    except (OSError, ValueError, TypeError, json.JSONDecodeError):
-        return (), (), ()
+    if registry is None:
+        try:
+            registry = tcg_game_registry.load_registry(ROOT)
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            return (), (), ()
+    allowed = ALLOWED if allowed is None else allowed
     indexes = []
     games = []
     regions = []
@@ -142,7 +146,7 @@ def _registry_event_config():
         source = str(row.get("official_source") or "").strip()
         parsed = urllib.parse.urlsplit(source)
         host = (parsed.hostname or "").lower()
-        if not game or parsed.scheme != "https" or host not in ALLOWED:
+        if not game or parsed.scheme != "https" or host not in allowed:
             continue
         # Event discovery starts from the official site root, not a products-only
         # URL, so navigation links can expose event/tournament/promo pages.
@@ -158,6 +162,23 @@ def _registry_event_config():
         games.append(game)
         regions.append(region)
     return tuple(indexes), tuple(games), tuple(regions)
+
+_CORE_EVENT_GAMES = GAMES
+_CORE_EVENT_REGIONS = EVENT_REGIONS
+
+
+def current_validation_scope(root: Path = ROOT):
+    """Read one current registry for a batch; never mutate collector globals."""
+    try:
+        registry = tcg_game_registry.load_registry(root)
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        registry = {}
+    hosts = _CORE_ALLOWED | _registry_official_hosts(registry)
+    _, games, regions = _registry_event_config(registry, hosts)
+    return (frozenset((*_CORE_EVENT_GAMES, *games)),
+            frozenset((*_CORE_EVENT_REGIONS, *regions)),
+            frozenset(hosts | OFFICIAL_SOCIAL_HOSTS))
+
 
 _REGISTRY_INDEXES, _REGISTRY_GAMES, _REGISTRY_REGIONS = _registry_event_config()
 INDEXES = tuple(dict.fromkeys((*INDEXES, *_REGISTRY_INDEXES)))
@@ -470,8 +491,8 @@ def classify_information_category(text: str) -> str:
     return "event"
 
 
-def approved_url(url: str) -> str:
-    value = validate_public_https_url(url, FETCH_ALLOWED)
+def approved_url(url: str, *, allowed_hosts=None) -> str:
+    value = validate_public_https_url(url, FETCH_ALLOWED if allowed_hosts is None else allowed_hosts)
     parsed = urllib.parse.urlsplit(value)
     host = (parsed.hostname or "").lower()
     if host in OFFICIAL_SOCIAL_HOSTS:
@@ -530,41 +551,55 @@ class AnchorParser(HTMLParser):
             self.parts = []
 
 
-def explicit_local_date_range(text: str) -> tuple[str, str] | None:
-    """Parse ranges where the year/month are written only once.
+_LOCAL_RANGE_START = re.compile(
+    r"(?<!\d)(20\d{2})\s*[./년年-]\s*(\d{1,2})\s*[./월月-]\s*(\d{1,2})"
+    r"\s*[일日]?\s*(?:\([^)]*\))?\s*[-–~〜～]\s*"
+)
+_LOCAL_RANGE_END = re.compile(
+    r"(?:(20\d{2})\s*[./년年-]\s*)?(?:(\d{1,2})\s*[./월月-]\s*)?"
+    r"(\d{1,2})(?!\d|\s*[일日]?\s*[./:\-~〜～–]\s*\d|\s*[년年월月]|\s*[일日]\s*\d+(?!\d)\s*[일日])\s*[일日]?"
+)
 
-    Examples: 2026년 8월 22일 ~ 9월 4일, 2026.8.22 - 9.4
-    """
+
+def explicit_local_date_range(text: str) -> tuple[str, str] | None:
+    """Parse full or abbreviated Korean, Japanese and numeric date ranges."""
     cleaned = plain(text)
-    patterns = (
-        r"(20\d{2})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일?\s*(?:\([^)]*\))?\s*[-–~〜～]\s*(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일?",
-        r"(20\d{2})[./-](\d{1,2})[./-](\d{1,2})\s*[-–~〜～]\s*(?:(\d{1,2})[./-])?(\d{1,2})",
-    )
-    for pattern in patterns:
-        m = re.search(pattern, cleaned)
-        if not m:
-            continue
-        year, month, start_day, end_month, end_day = m.groups()
-        try:
-            start = dt.date(int(year), int(month), int(start_day))
-            end = dt.date(int(year), int(end_month or month), int(end_day))
-            if end < start:
-                if not end_month or int(end_month)>=int(month):return None
-                end = dt.date(int(year)+1,int(end_month),int(end_day))
-            return start.isoformat(), end.isoformat()
-        except ValueError:
-            continue
-    return None
+    first = _LOCAL_RANGE_START.search(cleaned)
+    if first is None:
+        return None
+    last = _LOCAL_RANGE_END.match(cleaned, first.end())
+    if last is None:
+        return None
+    year, month, start_day = map(int, first.groups())
+    end_year, end_month, end_day = last.groups()
+    if end_year is not None and end_month is None:
+        return None
+    final_year = int(end_year) if end_year is not None else year
+    final_month = int(end_month) if end_month is not None else month
+    if end_year is None and end_month is not None and final_month < month:
+        final_year += 1
+    try:
+        start = dt.date(year, month, start_day)
+        end = dt.date(final_year, final_month, int(end_day))
+    except ValueError:
+        return None
+    if end < start:
+        return None
+    return start.isoformat(), end.isoformat()
+
+
+def _within_event_window(dates: tuple[str, str]) -> bool:
+    start, end = map(dt.date.fromisoformat, dates)
+    today = event_today()
+    return (today <= end and start <= end and
+            start <= today + dt.timedelta(days=550) and (end - start).days <= 370)
 
 
 def date_range(text: str) -> tuple[str, str] | None:
     explicit = explicit_local_date_range(text)
     if explicit:
-        start, end = map(dt.date.fromisoformat, explicit)
-        today = event_today()
-        if end >= today and start <= today + dt.timedelta(days=550) and (end - start).days <= 370:
-            return explicit
-    if re.search(r'20\d{2}(?:\s*년|[./-])\s*\d{1,2}(?:\s*월|[./-])\s*\d{1,2}\s*일?\s*[-–~〜～]',plain(text)):
+        return explicit if _within_event_window(explicit) else None
+    if _LOCAL_RANGE_START.search(plain(text)):
         return None
     dates = []
     patterns = (
@@ -596,12 +631,8 @@ def date_range(text: str) -> tuple[str, str] | None:
     if not dates:
         return None
     start, end = min(dates), max(dates)
-    today = event_today()
-    if end < today or start > today + dt.timedelta(days=550):
-        return None
-    if (end - start).days > 370:
-        return None
-    return start.isoformat(), end.isoformat()
+    result = start.isoformat(), end.isoformat()
+    return result if _within_event_window(result) else None
 
 
 def detail_date_range(text: str) -> tuple[str, str] | None:
@@ -610,7 +641,8 @@ def detail_date_range(text: str) -> tuple[str, str] | None:
     if explicit:
         return explicit
     cleaned = plain(text)
-    if re.search(r'20\d{2}(?:\s*년|[./-])\s*\d{1,2}(?:\s*월|[./-])\s*\d{1,2}\s*일?\s*[-–~〜～]',cleaned):return None
+    if _LOCAL_RANGE_START.search(cleaned):
+        return None
     cross_month = re.search(
         r"(?:Event\s+Dates?|(?:Event|Distribution)\s+Period|Period|Date)\s*:?\s*"
         r"(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s+)?"
@@ -643,15 +675,6 @@ def detail_date_range(text: str) -> tuple[str, str] | None:
         try:
             value = dt.datetime.strptime(f"{month} {day} {year}", "%B %d %Y").date()
             return value.isoformat(), value.isoformat()
-        except ValueError:
-            pass
-    m = re.search(r"(20\d{2})[./年](\d{1,2})[./月](\d{1,2})\s*(?:日)?\s*[-–~〜～]\s*(?:(\d{1,2})[./月])?(\d{1,2})\s*(?:日)?", cleaned)
-    if m:
-        year, month, start_day, end_month, end_day = m.groups()
-        try:
-            start = dt.date(int(year), int(month), int(start_day))
-            end = dt.date(int(year), int(end_month or month), int(end_day))
-            return start.isoformat(), end.isoformat()
         except ValueError:
             pass
     return None
@@ -960,20 +983,21 @@ def purge_expired(items: list[dict], today: dt.date | None = None) -> tuple[list
     return partition_event_lifecycle(items, today)
 
 
-def valid(item: dict) -> bool:
+def valid(item: dict, *, scope=None) -> bool:
     required = ("game", "region", "name_ko", "start_date", "end_date", "reward", "condition", "source")
     if not isinstance(item, dict) or not all(item.get(key) for key in required):
         return False
-    if item.get("region") not in EVENT_REGIONS or item.get("game") not in GAMES:
+    games, regions, hosts = (GAMES, EVENT_REGIONS, None) if scope is None else scope
+    if item.get("region") not in regions or item.get("game") not in games:
         return False
     if item.get("category", "promo") not in EVENT_CATEGORIES:
         return False
     if item.get("source_grade", "official") != "official":
         return False
     try:
-        approved_url(item["source"])
+        approved_url(item["source"], allowed_hosts=hosts)
         if item.get("verification_source"):
-            approved_url(item["verification_source"])
+            approved_url(item["verification_source"], allowed_hosts=hosts)
         start = dt.date.fromisoformat(item["start_date"])
         end = dt.date.fromisoformat(item["end_date"])
         claim = _parse_date(item.get("claim_deadline"))
@@ -1076,6 +1100,8 @@ def discover(index: tuple[str, str, str]) -> tuple[list[dict], list[str]]:
                 try:
                     detail_text = fetch(target)
                     dates = detail_date_range(detail_text)
+                    if dates is not None and not _within_event_window(dates):
+                        dates = None
                 except (urllib.error.URLError, TimeoutError, OSError, ValueError, UnicodeDecodeError) as exc:
                     errors.append(f'{region} {game} 상세 확인: {diagnostic_exception(exc)}')
                     dates = None
@@ -1268,6 +1294,14 @@ def refresh_auxiliary_coverage_metadata(data: dict | None = None, *, write: bool
     # retention horizon. Only event-news lists are affected.
     from execution.event_retention_20261123 import apply_retention
     data = apply_retention(data, today=event_today())
+    # A restored last-good snapshot may cross the five-day archive boundary
+    # without reaching the fourteen-day deletion boundary. Reuse the exact
+    # collector lifecycle policy and the same KST day used by retention.
+    today = dt.date.fromisoformat(data["retention_checked_on"])
+    data["items"], data["archive_items"] = partition_event_lifecycle(
+        [*data["items"], *data.get("archive_items", [])], today=today)
+    data["archive_event_count"] = data["expired_event_count"] = len(data["archive_items"])
+    data["expired_event_names"] = [row["name_ko"] for row in data["archive_items"]][:50]
     retained = data["items"]
     data["coverage"] = coverage_summary(retained)
     data["kr_movie_tracking_count"] = sum(row.get("region") == "KR" and row.get("category") == "movie" for row in retained)

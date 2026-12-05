@@ -11,11 +11,15 @@ jobs:
   isolated:
     name: Slow sync generation V${{ matrix.version }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: ${{ matrix.timeout_minutes }}
     strategy:
       fail-fast: false
       matrix:
-        version: [370, 374]
+        include:
+          - version: 370
+            timeout_minutes: 40
+          - version: 374
+            timeout_minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

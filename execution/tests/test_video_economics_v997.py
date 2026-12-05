@@ -13,7 +13,8 @@ class VideoEconomicsTests(unittest.TestCase):
     def run_js(self, script):
         page = (ROOT / "index.html").read_text(encoding="utf-8")
         names = ["finiteMoney", "normalizeGradePrices", "calculateGradingEconomics",
-                 "formatProfit", "renderEconomics", "foreignKrw", "fxTimestampFresh"]
+                 "formatProfit", "renderEconomics", "foreignKrw", "fxTimestampFresh",
+                 "marketAmountKrw"]
         # Whole real declarations, including template literals, up to the next declaration.
         parts = []
         for name in names:
@@ -68,6 +69,37 @@ fxTimestamp='2000-01-01T00:00:00Z';assert.equal(foreignKrw('$10'),'');
     def test_markup_has_no_literal_newline_text_between_scripts(self):
         page = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertNotRegex(page, r">\\n<script")
+
+    def test_economics_amount_uses_both_range_endpoints_and_each_currency(self):
+        self.run_js(r"""
+assert.equal(marketAmountKrw('₩50,000~₩58,000'),54000);
+assert.equal(marketAmountKrw('¥1,000 ~ 2,000'),13500);
+assert.equal(marketAmountKrw('¥1,000 ~ ¥2,000'),13500);
+assert.equal(marketAmountKrw('$100 - 200'),210000);
+assert.equal(marketAmountKrw('€100'),150000);
+assert.equal(marketAmountKrw('USD 100'),140000);
+assert.equal(marketAmountKrw('12,000원'),12000);
+""")
+
+    def test_economics_foreign_amount_requires_fresh_typed_positive_rate(self):
+        self.run_js(r"""
+fxTimestamp='2000-01-01T00:00:00Z';
+assert.equal(marketAmountKrw('$100'),0);
+assert.equal(marketAmountKrw('₩12,000'),12000,'KRW never needs foreign FX');
+fxTimestamp=new Date().toISOString();
+for(const value of [0,-1,NaN,Infinity,'1400',true]){
+ fxRates.USD_KRW=value;assert.equal(marketAmountKrw('$100'),0,String(value));
+}
+delete fxRates.EUR_KRW;assert.equal(marketAmountKrw('€100'),0);
+""")
+
+    def test_economics_ambiguous_or_invalid_price_is_not_automatic_raw_price(self):
+        self.run_js(r"""
+for(const quote of ['$200 ~ 100','$10 / €20','$10 ~ €20',
+ '$4.99 per pack / total $119.76','미등급 ₩300,000 · BRG 10 ₩2,000,000',
+ '₩1,2','₩0','₩-100','¥1e6','$Infinity','$10 ~ 20 ~ 30',
+ '가격 확인 중','10000'])assert.equal(marketAmountKrw(quote),0,quote);
+""")
 
 
 if __name__ == "__main__":

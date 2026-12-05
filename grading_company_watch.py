@@ -19,7 +19,7 @@ import json
 import re
 import urllib.request
 
-from safe_runtime import atomic_write_json, diagnostic_exception, safe_read_text, safe_urlopen
+from safe_runtime import atomic_write_json, diagnostic_exception, safe_read_text, safe_urlopen, validate_public_https_url
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "grading_company_updates.json"
@@ -157,12 +157,22 @@ def _text(raw: str) -> str:
     return re.sub(r"\s+", " ", unescape(raw)).strip()
 
 
+def _provider_redirect_hosts(url: str) -> set[str]:
+    """Pin redirects to the same verified grading-company domain."""
+    validate_public_https_url(url, ALLOWED_HOSTS)
+    host = (urlsplit(url).hostname or "").lower().rstrip(".")
+    domain = host[4:] if host.startswith("www.") else host
+    return {domain, "www." + domain} & ALLOWED_HOSTS
+
+
 def _fetch_raw(url: str) -> str:
+    allowed = _provider_redirect_hosts(url)
     req = urllib.request.Request(url, headers={
         "User-Agent": UA,
         "Accept-Language": "ko-KR,ja-JP;q=0.9,en-US;q=0.8,en;q=0.7",
     })
-    with safe_urlopen(req, timeout=20, allowed_hosts=ALLOWED_HOSTS, max_redirects=3) as response:
+    with safe_urlopen(req, timeout=20, allowed_hosts=allowed, max_redirects=3) as response:
+        validate_public_https_url(str(response.geturl() or url), allowed)
         return response.read(MAX_PAGE_BYTES).decode("utf-8", "ignore")
 
 
@@ -245,7 +255,70 @@ def _availability(window: str) -> str:
     return "unknown"
 
 
+def _tag_primary_services(text: str, source: str) -> list[dict]:
+    """Accept a complete US grading card table; reject dynamic shells and partial tables.
+
+    Prices must be immediately attached to their own tier and explicitly per card.
+    Coverage amounts, accessories and names mentioned in feature descriptions cannot
+    become grading fees. Do not infer availability from a select button.
+    """
+    labels = ("Value", "Base", "Standard", "Priority", "Express", "Premier")
+    if not re.search(r"\bChoose your service\b", text, re.I):
+        return []
+    pattern = re.compile(
+        r"\b(Value|Base|Standard|Priority|Express|Premier)\s+"
+        r"\$\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\s*\.\s*([0-9]{2}))?\s*/\s*card\b"
+        r"\s+Grade\s*(?:only|\+\s*Score)\b", re.I)
+    matches = list(pattern.finditer(text))
+    if tuple(m.group(1).title() for m in matches) != labels:
+        return []
+    rows = []
+    for m in matches:
+        fee = float(m.group(2).replace(",", "") + "." + (m.group(3) or "00"))
+        if not 5 <= fee <= 50000:
+            return []
+        rows.append({
+            "name": m.group(1).title(), "observed_label": m.group(1),
+            "currency": "USD", "fee": fee, "availability": "unknown",
+            "source": source, "verified_official_source": True,
+            "parser_version": PARSER_VERSION,
+        })
+    return rows
+
+
+def _tag_collection_services(text: str, source: str) -> list[dict]:
+    """Parse only explicit legacy grading-product prices, not other products."""
+    pattern = re.compile(
+        r"\bGRADING\s*\|\s*(Basic|Standard|Express|Priority|Walk\s*through)"
+        r"\s+From\s+\$\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.([0-9]{2}))?"
+        r"\s+USD\b(?:\s+(Sold\s+Out|Available))?", re.I)
+    rows = {}
+    for m in pattern.finditer(text):
+        name = re.sub(r"\s+", "", m.group(1)).title()
+        fee = float(m.group(2).replace(",", "") + "." + (m.group(3) or "00"))
+        status = " ".join((m.group(4) or "").lower().split())
+        if not 5 <= fee <= 50000:
+            return []
+        row = {
+            "name": name, "observed_label": name, "currency": "USD", "fee": fee,
+            "availability": "paused" if status == "sold out" else "open" if status == "available" else "unknown",
+            "source": source, "verified_official_source": True,
+            "parser_version": PARSER_VERSION,
+        }
+        if name in rows and rows[name] != row:
+            return []
+        rows[name] = row
+    if not {"Basic", "Standard", "Priority"}.issubset(rows):
+        return []
+    return list(rows.values())
+
+
 def parse_services(company: str, market: str, currency: str, text: str, source: str) -> list[dict]:
+    if (company, market, currency) == ("TAG", "US", "USD") and source == "https://taggrading.com/collections/grading-services-official":
+        return _tag_collection_services(text, source)
+    if (company, market, currency) == ("TAG", "US", "USD") and source == "https://taggrading.com/pages/pricing":
+        # The redesigned pricing funnel needs tier-local evidence, not generic windows.
+        return _tag_primary_services(text, source)
     rows: list[dict] = []
     for canonical, aliases in SERVICE_ALIASES.get((company, market), {}).items():
         best: tuple[str, str] | None = None
@@ -286,6 +359,76 @@ def _relevant_fingerprint(text: str) -> str:
     return sha256(material.encode("utf-8")).hexdigest()
 
 
+# Exact navigation false positives observed in the pinned V565 snapshot and
+# the 2026-12-01/02 candidates. Match provider, host, route AND title:
+# a real reopening announcement may legitimately link to the submission page.
+_NAVIGATION_ANNOUNCEMENTS = frozenset({
+    ("BRG", "break.co.kr", "/notice", "공지사항 & 이벤트"),
+    ("BRG", "break.co.kr", "/notice", "이벤트 & 공지"),
+    ("CGC", "cgccards.com", "/account/my-submissions", "submission form"),
+    ("CGC", "cgccards.com", "/account/my-submissions/tracking", "submission tracking"),
+    ("CGC", "cgccards.com", "/card-grading/grading-process", "grading process"),
+    ("CGC", "cgccards.com", "/card-grading/grading-scale", "grading scale"),
+    ("CGC", "cgccards.com", "/card-grading/sports-card-grading", "sports card grading"),
+    ("CGC", "cgccards.com", "/card-grading/trading-card-grading", "tcg and non-sports card grading"),
+    ("CGC", "cgccards.com", "/submit/events", "events"),
+    ("CGC", "cgccards.com", "/submit/services-fees", "services & fees"),
+    ("TAG", "taggrading.com", "/en-ca/pages/currently-grading", "currently grading"),
+    ("TAG", "taggrading.com", "/en-ca/pages/currently-grading", "eligible for grading"),
+    ("TAG", "taggrading.com", "/en-ca/pages/events", "events"),
+    ("TAG", "taggrading.com", "/en-ca/pages/glossary", "grading glossary"),
+    ("TAG", "taggrading.com", "/en-ca/pages/grading", "grading"),
+    ("TAG", "taggrading.com", "/en-ca/pages/pricing", "pricing & services"),
+    ("TAG", "taggrading.com", "/en-ca/pages/pricing", "priority grading"),
+    ("TAG", "taggrading.com", "/en-ca/pages/pricing", "purchase grading"),
+    ("TAG", "taggrading.com", "/en-ca/pages/rubric", "grading rubric"),
+    ("TAG", "taggrading.com", "/en-ca/pages/scale", "grading scale"),
+    ("TAG", "taggrading.com", "/en-ca/pages/subkit", "submission kits"),
+    ("TAG", "taggrading.com", "/en-ca/pages/tagvsother", "tag vs manual grading"),
+    ("TAG", "taggrading.com", "/en-ca/pages/terms", "terms of service"),
+    ("TAG", "taggrading.com", "/en-ca/products/tag-deckbox-1", "grading deckbox"),
+    ("TAG", "taggrading.com", "/pages/currently-grading", "currently grading"),
+    ("TAG", "taggrading.com", "/pages/currently-grading", "eligible for grading"),
+    ("TAG", "taggrading.com", "/pages/events", "events / appearances"),
+    ("TAG", "taggrading.com", "/pages/events", "events"),
+    ("TAG", "taggrading.com", "/pages/glossary", "grading glossary"),
+    ("TAG", "taggrading.com", "/pages/grading", "grading"),
+    ("TAG", "taggrading.com", "/pages/pricing", "pricing & services"),
+    ("TAG", "taggrading.com", "/pages/pricing", "priority grading"),
+    ("TAG", "taggrading.com", "/pages/pricing", "purchase grading"),
+    ("TAG", "taggrading.com", "/pages/rubric", "grading rubric"),
+    ("TAG", "taggrading.com", "/pages/scale", "grading scale"),
+    ("TAG", "taggrading.com", "/pages/subkit", "submission kits"),
+    ("TAG", "taggrading.com", "/pages/submit", "grading"),
+    ("TAG", "taggrading.com", "/pages/submit", "purchase grading"),
+    ("TAG", "taggrading.com", "/pages/submit", "start my submission"),
+    ("TAG", "taggrading.com", "/pages/submit", "start your submission"),
+    ("TAG", "taggrading.com", "/pages/tagvsother", "tag vs manual grading"),
+    ("TAG", "taggrading.com", "/pages/terms", "terms of service"),
+    ("TAG", "taggrading.com", "/products/tag-deckbox-1", "grading deckbox"),
+})
+
+
+def _is_navigation_announcement(company: str, title: str, url: str) -> bool:
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").lower()
+    except (TypeError, ValueError):
+        return False
+    if host.startswith("www."):
+        host = host[4:]
+    label = re.sub(r"\s+", " ", unescape(title)).strip().casefold()
+    label = label.rstrip(" →›»>").strip()
+    return (company, host, parts.path.rstrip("/"), label) in _NAVIGATION_ANNOUNCEMENTS
+
+
+def _without_navigation(rows: list[dict]) -> list[dict]:
+    """Filter only the two known menu/button patterns from active display."""
+    return [row for row in rows if isinstance(row, dict) and not
+            _is_navigation_announcement(str(row.get("company") or ""),
+                str(row.get("title") or ""), str(row.get("url") or ""))]
+
+
 def extract_announcements(raw: str, base_url: str, company: str, source_id: str) -> list[dict]:
     parser = _Links()
     try:
@@ -303,7 +446,7 @@ def extract_announcements(raw: str, base_url: str, company: str, source_id: str)
             continue
         host = (urlsplit(url).hostname or "").lower()
         aliases = {base_host, base_host[4:] if base_host.startswith("www.") else "www." + base_host}
-        if host not in aliases:
+        if host not in aliases or _is_navigation_announcement(company, title, url):
             continue
         key = (url.split("#", 1)[0], title.casefold())
         if key in seen:
@@ -441,6 +584,7 @@ def collect(previous: dict | None = None, fetcher=_fetch_raw) -> dict:
                     "status": "degraded", "checked_at": checked_at,
                     "last_error": diagnostic_exception(exc), "verified_official_source": old_verified,
                 })
+                retained["announcements"] = _without_navigation(retained.get("announcements") or [])
                 sources[source_id] = retained
                 if old_verified and retained.get("services"):
                     markets[spec["market"]] = {
@@ -457,12 +601,17 @@ def collect(previous: dict | None = None, fetcher=_fetch_raw) -> dict:
         companies[company] = {"markets": markets, "source_health": health}
 
     previous_announcements = previous.get("announcements", []) if isinstance(previous.get("announcements"), list) else []
-    old_keys = {_announcement_key(row) for row in previous_announcements if isinstance(row, dict)}
+    previous_announcements = _without_navigation(previous_announcements)
+    old_keys = {_announcement_key(row) for row in previous_announcements}
     for row in announcements:
         prior_source = prev_sources.get(str(row.get("source_id", "")), {})
         # A newly introduced official source is baseline inventory even when the
         # repository already has snapshots for other companies/sources.
         if not (isinstance(prior_source, dict) and prior_source.get("verified_official_source") is True):
+            continue
+        # A degraded fetch may retain a genuine old announcement for display,
+        # but it cannot establish a newly observed announcement.
+        if sources.get(str(row.get("source_id", "")), {}).get("status") != "ok":
             continue
         if _announcement_key(row) not in old_keys:
             changes.append({

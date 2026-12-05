@@ -32,7 +32,9 @@ def build(root: Path = ROOT) -> dict:
         if not p.endswith(".py"):
             continue
         file = root / p
-        if file.is_symlink() or not file.is_file() or file.stat().st_size > MAX_BYTES:
+        if (file.is_symlink()
+                or any((root / parent).is_symlink() for parent in PurePosixPath(p).parents)
+                or not file.is_file() or file.stat().st_size > MAX_BYTES):
             errors.append({"path": p, "issue": "unsafe_or_oversize"})
             continue
         try:
@@ -47,11 +49,17 @@ def build(root: Path = ROOT) -> dict:
             elif isinstance(node, ast.ImportFrom):
                 if node.level == 0 and node.module:
                     found.add(node.module)
+                    # A from-import can load a tracked submodule, including in
+                    # a namespace package. Non-module symbols are not edges.
+                    for alias in node.names:
+                        qualified = node.module + "." + alias.name
+                        if alias.name != "*" and qualified in modules:
+                            found.add(qualified)
                 elif node.level:
                     package = p[:-3].replace("/", ".").split(".")[:-1]
                     if p.endswith("/__init__.py"):
                         package = p[:-12].replace("/", ".").split(".")
-                    if node.level <= len(package) + 1:
+                    if node.level <= len(package):
                         prefix = package[:len(package) - node.level + 1]
                         base = ".".join(prefix + ([node.module] if node.module else []))
                         if base:

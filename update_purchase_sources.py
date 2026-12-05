@@ -20,14 +20,19 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "purchase_sources.json"
 REGIONS = {"KR", "JP", "US"}
 CORE_GAMES = {"Pokemon", "ONE PIECE", "NARUTO"}
-try:
-    GAMES = {
-        str(row["purchase_value"])
-        for row in tcg_game_registry.enabled_games("purchase", root=ROOT)
-        if str(row.get("purchase_value") or "").strip()
-    } or set(CORE_GAMES)
-except ValueError:
-    GAMES = set(CORE_GAMES)
+def current_validation_games(root: Path = ROOT):
+    """Read eligible games once for the current validation batch."""
+    try:
+        return frozenset(
+            str(row["purchase_value"])
+            for row in tcg_game_registry.enabled_games("purchase", root=root)
+            if str(row.get("purchase_value") or "").strip()
+        ) or frozenset(CORE_GAMES)
+    except (OSError, ValueError, TypeError):
+        return frozenset(CORE_GAMES)
+
+
+GAMES = set(current_validation_games())
 TYPES = {"official", "marketplace", "used", "blog", "map", "tracker"}
 RETAILER_CATEGORIES = {
     "general", "convenience", "hypermarket", "stationery", "toy",
@@ -199,6 +204,8 @@ EXPECTED_RETAIL_IDENTITIES = {
 def retailer_category(source: dict) -> str:
     """Classify existing stores without mistaking 이마트24 for a hypermarket."""
     existing = source.get("retailer_category")
+    if existing is not None and not isinstance(existing, str):
+        raise ValueError("구매처 매장 분류 오류")
     if existing:
         if not isinstance(existing, str) or existing not in RETAILER_CATEGORIES:
             raise ValueError("구매처 매장 분류 오류")
@@ -244,13 +251,22 @@ def _retail_row(name: str, category: str, chain: str, *, url: str | None = None,
     return row
 
 
+def _known_source_keys(sources, fields):
+    """Malformed rows stay in the input for validation, not key generation."""
+    known = set()
+    for row in sources:
+        if not isinstance(row, dict):
+            continue
+        key = tuple(row.get(field, "online" if field == "channel" else None) for field in fields)
+        if all(isinstance(value, str) for value in key):
+            known.add(key)
+    return known
+
+
 def ensure_diverse_retail_channels(sources: list) -> list:
     """Restore curated channels on every update; never synthesize stock claims."""
     merged = list(sources)
-    known = {
-        (row.get("name"), row.get("region"), row.get("channel", "online"))
-        for row in merged if isinstance(row, dict)
-    }
+    known = _known_source_keys(merged, ("name", "region", "channel"))
 
     def add(row: dict) -> None:
         key = (row["name"], row["region"], row.get("channel", "online"))
@@ -294,7 +310,7 @@ def ensure_diverse_retail_channels(sources: list) -> list:
 
 def ensure_gyeonggi_lotte_stores(sources: list) -> list:
     merged = list(sources)
-    known = {(row.get("name"), row.get("region")) for row in merged if isinstance(row, dict)}
+    known = _known_source_keys(merged, ("name", "region"))
     for name, address, phone, lat, lon in GYEONGGI_LOTTE_STORES:
         if (name, "KR") in known:
             continue
@@ -324,14 +340,11 @@ def ensure_gyeonggi_lotte_stores(sources: list) -> list:
 def ensure_registry_tcg_sources(sources: list) -> list:
     """Add promoted-game source links without inventing retailer stock.
 
-    Official rows are product/information links and marketplace rows are public
-    catalog links. Neither row proves availability at a specific retailer.
+    Official and marketplace rows are global references; map rows are local
+    discovery templates. None proves availability at a specific retailer.
     """
     merged = list(sources)
-    known = {
-        (row.get("name"), row.get("region"), row.get("channel", "online"))
-        for row in merged if isinstance(row, dict)
-    }
+    known = _known_source_keys(merged, ("name", "region", "channel"))
     try:
         games = tcg_game_registry.enabled_games("purchase", root=ROOT)
     except ValueError:
@@ -353,7 +366,8 @@ def ensure_registry_tcg_sources(sources: list) -> list:
                     "channel": "online",
                     "retailer_category": "general",
                     "url": game["official_source"],
-                    "note": "공식 제품·출시 안내 링크 · 판매·재고는 해당 지역 공식 안내에서 별도 확인",
+                    "note": "게임 발행사 공식 글로벌 제품 정보 링크입니다. 해당 지역 언어판 상품·현지 판매처·재고는 미확인입니다.",
+                    "reference_scope": "GLOBAL_INFORMATION_ONLY",
                     "data_basis": "V413 검증 TCG 레지스트리 공식 출처",
                     "registry_generated": True,
                     "inventory_verified": False,
@@ -366,9 +380,25 @@ def ensure_registry_tcg_sources(sources: list) -> list:
                     "channel": "online",
                     "retailer_category": "general",
                     "url": game["market_source"],
-                    "note": "공개 2차시장 카탈로그 · 표시 가격·재고·수익을 보장하지 않음",
+                    "note": "글로벌 2차시장 검색 페이지입니다. 검색 시 지역·언어판 자동 보장은 없으며 가격·판매자·배송비·재고는 개별 확인하세요.",
+                    "reference_scope": "GLOBAL_CATALOG_ONLY",
                     "data_basis": "V413 검증 TCG 레지스트리 시장 출처",
                     "registry_generated": True,
+                    "inventory_verified": False,
+                },
+                {
+                    "name": f"{label} {region} 주변 취급점 지도검색",
+                    "region": region,
+                    "games": [purchase_value],
+                    "type": "map",
+                    "channel": "offline",
+                    "retailer_category": "cardshop",
+                    "url_template": "https://www.google.com/maps/search/{query}",
+                    "note": "주변 카드샵·취급점 후보 검색 · 실제 취급·재고·영업 여부는 점포에서 최종 확인",
+                    "data_basis": "공개 지도 검색 경로 · 재고 미검증",
+                    "registry_generated": True,
+                    "inventory_status": UNVERIFIED_INVENTORY,
+                    "inventory_checked_at": None,
                     "inventory_verified": False,
                 },
             )
@@ -414,18 +444,23 @@ def resolve_public_host(host: str) -> None:
         raise urllib.error.URLError("사용할 수 있는 공개 DNS 주소 없음")
 
 
-def normalize_source(source: dict) -> dict:
+def normalize_source(source: dict, *, allowed_games=None) -> dict:
     if not isinstance(source, dict):
         raise ValueError("구매처 항목 형식 오류")
     clean = dict(source)
     if not isinstance(clean.get("name"), str) or not clean["name"].strip():
         raise ValueError("구매처 이름 누락")
-    if clean.get("region") not in REGIONS or clean.get("type") not in TYPES:
+    region, kind = clean.get("region"), clean.get("type")
+    if (not isinstance(region, str) or not isinstance(kind, str)
+            or region not in REGIONS or kind not in TYPES):
         raise ValueError("구매처 국가 또는 유형 오류")
     games = clean.get("games")
-    if not isinstance(games, list) or not games or not set(games).issubset(GAMES):
+    if (not isinstance(games, list) or not games
+            or any(not isinstance(game, str) for game in games)
+            or not set(games).issubset(GAMES if allowed_games is None else allowed_games)):
         raise ValueError("구매처 카드게임 분류 오류")
-    if clean.get("channel", "online") not in {"online", "offline"}:
+    channel = clean.get("channel", "online")
+    if not isinstance(channel, str) or channel not in {"online", "offline"}:
         raise ValueError("구매처 채널 오류")
     clean["retailer_category"] = retailer_category(clean)
     chain = clean.get("chain")
@@ -577,6 +612,8 @@ def probe_official_sources(targets: list[dict]) -> tuple[dict[str, str], list[st
 
 def main() -> dict:
     current = json.loads(safe_read_text(DATA))
+    if not isinstance(current, dict):
+        raise ValueError("구매처 자료 형식 오류")
     original = current.get("sources")
     if not isinstance(original, list) or not original:
         raise ValueError("구매처 목록이 비어 있습니다")
@@ -594,7 +631,8 @@ def main() -> dict:
                 seen.add(key)
                 normalized.append(clean)
         except ValueError as exc:
-            errors.append(f"{source.get('name', '이름 없음')}: {exc}")
+            label = source.get('name', '이름 없음') if isinstance(source, dict) else '이름 없음'
+            errors.append(f"{label}: {exc}")
             # A malformed record is never exposed as an executable link.
     if len(normalized) < max(1, len(original) // 2):
         raise ValueError("구매처 대량 감소 차단·기존 정상자료 유지")

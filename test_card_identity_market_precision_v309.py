@@ -69,6 +69,87 @@ class CardIdentityMarketPrecisionV309Tests(unittest.TestCase):
                 self.assertEqual([], identity.match_learning("0000000000000000", "pokemon", "KR"))
                 self.assertTrue(identity.match_learning("0000000000000000", "pokemon", "JP"))
 
+    def test_learning_support_requires_three_distinct_valid_hashes(self) -> None:
+        base = {"game": "pokemon", "card_name": "Pikachu",
+                "card_number": "", "market_key": "", "region": "KR"}
+        def row(value, **fields):
+            return dict(base, image_hash=value, **fields)
+        a = row("0000000000000001")
+        b = row("0000000000000002")
+        c = row("0000000000000004")
+        cases = [
+            ("duplicate", [a, a, a], False),
+            ("invalid", [a, b, row("bad")], False),
+            ("numeric", [a, b, row(1111111111111111)], False),
+            ("unhashable identity", [a, b, row("0000000000000004", card_name=[])], False),
+            ("three valid", [a, b, c], True),
+            ("wrong region", [a, b, row("0000000000000004", region="JP")], False),
+            ("wrong game", [a, b, row("0000000000000004", game="onepiece")], False),
+            ("wrong market key", [a, b, row("0000000000000004", market_key="other")], False),
+            ("malformed container", None, False),
+        ]
+        for label, rows, expected in cases:
+            with self.subTest(label=label), mock.patch.object(identity, "learning_payload", return_value={"confirmed": rows}):
+                self.assertEqual(expected, bool(identity.match_learning("0000000000000000", "pokemon", "KR")))
+        with mock.patch.object(identity, "learning_payload", return_value={"confirmed": [a]}):
+            self.assertEqual([], identity.match_learning(123, "pokemon", "KR"))
+            self.assertEqual("confirmed_exact_image", identity.match_learning(a["image_hash"], "pokemon", "KR")[0]["matched_by"])
+
+    def test_corrupt_learning_file_is_never_overwritten(self) -> None:
+        row = self.payload(image_hash="0000000000000001", name="Pikachu", region="KR")
+        cases = [b"{broken", b"\xff", b"[]", b'{"confirmed":null}',
+                 b'{"conflicts":{}}', b'{"confirmed":[1]}',
+                 json.dumps({"confirmed": [dict(row, image_hash="bad")]}).encode(),
+                 json.dumps({"confirmed": [dict(row, market_key=[])]}).encode()]
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Path(tmp) / "identity.json"
+            with mock.patch.object(identity, "LEARNING", store):
+                for raw in cases:
+                    with self.subTest(raw=raw):
+                        store.write_bytes(raw)
+                        with self.assertRaises(ValueError):
+                            identity.save_confirmation(row)
+                        self.assertEqual(raw, store.read_bytes())
+                store.write_bytes(b"{}")
+                with mock.patch.object(identity, "safe_read_text", side_effect=FileNotFoundError):
+                    with self.assertRaises(ValueError):
+                        identity.save_confirmation(row)
+                self.assertEqual(b"{}", store.read_bytes())
+
+    def test_saved_support_counts_distinct_hashes_and_preserves_extensions(self) -> None:
+        first = self.payload(image_hash="0000000000000001", name="Pikachu", region="KR")
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Path(tmp) / "identity.json"
+            store.write_text(json.dumps({"confirmed": [first, first], "conflicts": [],
+                                         "extension": {"keep": True}}), encoding="utf-8")
+            with mock.patch.object(identity, "LEARNING", store):
+                second = identity.save_confirmation(dict(first, image_hash="0000000000000002"))
+                self.assertEqual(2, second["identity_confirmations"])
+                self.assertFalse(second["similar_image_learning_enabled"])
+                third = identity.save_confirmation(dict(first, image_hash="0000000000000004"))
+                self.assertEqual(3, third["identity_confirmations"])
+                self.assertTrue(third["similar_image_learning_enabled"])
+            self.assertEqual({"keep": True}, json.loads(store.read_text(encoding="utf-8"))["extension"])
+
+    def test_v1040_ocr_successor_preserves_historical_proof(self) -> None:
+        import sync_v376_successor_test_support as support
+        source = support.V1040_OCR_LINEAGE[0][0]
+        path = support.V620_OCR_PATH
+        self.assertTrue(support.validate_v1040_ocr_lineage(source))
+        self.assertEqual(["unrelated.py"], support.preserve_reviewed_v620_ocr_scope([path, "unrelated.py"], source))
+        self.assertFalse(support.validate_v1040_ocr_lineage("HEAD"))
+        self.assertFalse(support.validate_v1040_ocr_lineage(support.V1040_OCR_LINEAGE[-1][0]))
+        original = support._git_validation_run
+        for ref in ("HEAD:" + path, "HEAD:integrity_manifest.json",
+                    support.V1040_OCR_LINEAGE[1][0] + ":" + path):
+            def tampered(args, **kwargs):
+                if args[-1] == ref and "show" in args:
+                    return subprocess.CompletedProcess(args, 0, b"tampered", b"")
+                return original(args, **kwargs)
+            with self.subTest(ref=ref), mock.patch.object(support, "_git_validation_run", side_effect=tampered):
+                self.assertFalse(support.validate_v1040_ocr_lineage(source))
+                self.assertEqual([path], support.preserve_reviewed_v620_ocr_scope([path], source))
+
     def test_learning_transaction_preserves_parallel_distinct_confirmations(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             store = str(Path(tmp) / "identity.json")

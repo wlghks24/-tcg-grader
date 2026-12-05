@@ -10,6 +10,72 @@ class Clock(datetime):
     @classmethod
     def now(cls,tz=None):return NOW if tz else NOW.replace(tzinfo=None)
 class HotEvidenceV1019Tests(unittest.TestCase):
+    def run_expanded_analysis(self, script):
+        import shutil
+        import subprocess
+        if not shutil.which('node'):
+            self.skipTest('Node.js required for expanded market identity')
+        root=Path(__file__).resolve().parents[2]
+        source=(root/'box_knowledge_stats.js').read_text(encoding='utf-8')
+        def segment(begin,end):
+            return source[source.index(begin):source.index(end)]
+        fixtures=r"""
+const assert=require('node:assert/strict');
+const controls={analysisGame:'ALL',analysisCountry:'ALL',analysisAsset:'ALL',analysisQuery:''};
+const $=id=>({value:controls[id]});
+const catalog=[],marketCache={entries:{}},watchCache={items:[]};
+function getCatalog(){return catalog}
+function gameLabel(value){return value}
+"""
+        parts=[segment('function marketGame(', 'function countryOfKey('),
+               segment('function hotKey(', 'function parseDate('),
+               segment('function watchMatch(', 'function watchPoints('),
+               segment('function expandedAnalysisRows(', 'function renderExpandedAnalysisFallback(')]
+        result=subprocess.run(['node','-e',fixtures+'\n'.join(parts)+script],
+                              cwd=root,capture_output=True,text=True,timeout=15,check=False)
+        self.assertEqual(0,result.returncode,result.stderr)
+
+    def test_expanded_watch_only_preserves_game_official_price_and_source(self):
+        self.run_expanded_analysis(r"""
+watchCache.items=[{region:'JP',name:'New Box',asset:'BOX',game:'POKEMON',
+ official_price:'¥5,000',source:'https://official.example/product',sale_status:'販売中'}];
+controls.analysisGame='POKEMON';
+const rows=expandedAnalysisRows();assert.equal(rows.length,1);
+assert.equal(rows[0].game,'POKEMON');
+assert.equal(rows[0].watch.official_price,'¥5,000');
+assert.equal(rows[0].watch.source,'https://official.example/product');
+controls.analysisCountry='KR';assert.equal(expandedAnalysisRows().length,0);
+controls.analysisCountry='ALL';controls.analysisAsset='HIT';assert.equal(expandedAnalysisRows().length,0);
+""")
+
+    def test_expanded_same_name_games_never_share_price_or_watch_status(self):
+        self.run_expanded_analysis(r"""
+watchCache.items=[
+ {region:'KR',name:'Shared',asset:'BOX',game:'POKEMON',sale_status:'판매중'},
+ {region:'KR',name:'Shared',asset:'BOX',game:'ONE_PIECE',sale_status:'확인 중'}];
+marketCache.entries={'KR|Shared|BOX':{game:'POKEMON',display:'₩90,000'}};
+const rows=expandedAnalysisRows();assert.equal(rows.length,2);
+const pokemon=rows.find(x=>x.game==='POKEMON'),onepiece=rows.find(x=>x.game==='ONE_PIECE');
+assert.equal(pokemon.price.display,'₩90,000');assert.equal(pokemon.watch.sale_status,'판매중');
+assert.equal(onepiece.price.display,undefined);assert.equal(onepiece.watch.sale_status,'확인 중');
+controls.analysisGame='ONE_PIECE';assert.equal(expandedAnalysisRows().length,1);
+assert.equal(expandedAnalysisRows()[0].price.display,undefined);
+""")
+
+    def test_expanded_unknown_price_remains_separate_from_known_watch_games(self):
+        self.run_expanded_analysis(r"""
+catalog.push({country:'KR',name:'Shared',game:'POKEMON'},
+ {country:'KR',name:'Shared',game:'ONE_PIECE'});
+watchCache.items=[{region:'KR',name:'Shared',asset:'BOX',game:'POKEMON',official_price:'₩10,000'}];
+marketCache.entries={'KR|Shared|BOX':{display:'₩99,000'}};
+const rows=expandedAnalysisRows();assert.equal(rows.length,2);
+const unknown=rows.find(x=>x.game===''),known=rows.find(x=>x.game==='POKEMON');
+assert.equal(unknown.price.display,'₩99,000');assert.deepEqual(unknown.watch,{});
+assert.equal(known.price.display,undefined);assert.equal(known.watch.official_price,'₩10,000');
+controls.analysisGame='POKEMON';assert.equal(expandedAnalysisRows().length,1);
+assert.equal(expandedAnalysisRows()[0].price.display,undefined);
+""")
+
     def test_only_fresh_aware_observations_can_be_active(self):
         dates=[NOW.isoformat(),(NOW-timedelta(days=3)).isoformat(),(NOW-timedelta(days=3,seconds=1)).isoformat(),(NOW+timedelta(seconds=1)).isoformat(),'2026-11-15T00:00:00','bad','',None]
         for stamp in dates:

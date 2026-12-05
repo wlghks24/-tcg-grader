@@ -15,15 +15,29 @@ function ensureVerifiedLearningGuard(){
  return false;
 }
 function gameKey(){const g=String(window.tcgIdentityGame||'pokemon').toLowerCase();return ['pokemon','onepiece','naruto'].includes(g)?g:'pokemon'}
-function predictedCompany(){return $('econCompany')?.value||$('actualCompany')?.value||'PSA'}
+// Periodic identity refresh must preserve the user's official-learning grader.
+// The economics selector supplies a default only when that selection is empty.
+function predictedCompany(){return $('actualCompany')?.value||$('econCompany')?.value||'PSA'}
 function identity(){return {name:clean($('identityCardName')?.value),number:clean($('identityCardNumber')?.value),region:clean($('identityRegion')?.value)||'UNKNOWN'}}
-function makeKey(){const x=identity();return [gameKey(),x.region,x.name,x.number].filter(Boolean).join('|').slice(0,180)}
+function makeKey(){const x=identity();return x.name||x.number?[gameKey(),x.region,x.name,x.number].filter(Boolean).join('|').slice(0,180):''}
+let lastIdentityKey=null,lastAutomaticKey='';
 function syncIdentity(){
  const company=predictedCompany();
  if($('actualCompany'))$('actualCompany').value=company;
- const key=makeKey();
- if(key&&$('learningCardKey'))$('learningCardKey').value=key;
+ const key=makeKey(),field=$('learningCardKey');
+ // Only follow a changed card context when the key is empty or still equals
+ // our last generated value. A user's set/printing-specific key stays intact.
+ if(field&&key!==lastIdentityKey){
+   if(!field.value||field.value===lastAutomaticKey){field.value=key;lastAutomaticKey=key}
+   lastIdentityKey=key;
+ }
 }
+// Explicit registration and periodic refresh share one owner for automatic
+// keys, so a registration button cannot turn an auto key into a manual one.
+window.TCGGradeLearningIdentity=Object.freeze({prepareRegistration(){
+ syncIdentity();
+ return clean($('learningCardKey')?.value)!=='';
+}});
 const OFFICIAL_CERT_URL={
  PSA:cert=>`https://www.psacard.com/cert/${encodeURIComponent(cert)}/psa`,
  BGS:cert=>`https://www.beckett.com/grading/card-lookup?flag=1&item_id=${encodeURIComponent(cert)}&item_type=BGS`,

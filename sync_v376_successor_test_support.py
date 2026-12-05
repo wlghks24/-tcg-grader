@@ -871,7 +871,22 @@ def preserve_reviewed_v634_static_scope(
     if not target.is_file() or target.is_symlink():
         return visible
     if hashlib.sha256(target.read_bytes()).hexdigest() != V634_STATIC_SHA256:
-        return visible
+        # V1040 changes only the separately reviewed auxiliary persistence path.
+        # Keep V634's original pins and earlier-change boundary intact.
+        try:
+            from execution import registry_cycle_successor_20261128 as proof
+            baseline = proof.AUX_EXPECTED["baseline"][path]
+            if baseline["sha256"] != V634_STATIC_SHA256:
+                return visible
+            proof.pinned(V634_STATIC_CANDIDATE, path, baseline)
+            proof.git("merge-base", "--is-ancestor", V634_STATIC_CANDIDATE,
+                      proof.AUX_EXPECTED["baseline_commit"])
+            if not proof.validate_registry_cycle_successor(
+                proof.EXPECTED["baseline"]["auto_update_all.py"]["sha256"]
+            ):
+                return visible
+        except (AssertionError, OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+            return visible
     for commit in (V634_STATIC_BASE, V634_STATIC_CANDIDATE):
         ancestry = _git_validation_run(
             ["git", "merge-base", "--is-ancestor", commit, "HEAD"],
@@ -1017,6 +1032,8 @@ def preserve_reviewed_v525_grade_scope(
     # Direct V369-V384 callers bypass _watched_paths. Preserve their exact
     # verified historical scope via the same pinned V563 descendant guard.
     visible = preserve_reviewed_v563_cgc_scope(visible, source, head)
+    from execution.purchase_provider_successor_20261128 import preserve_base_grading_scope
+    visible = preserve_base_grading_scope(visible, source, head, prior_head=prior_head, repo=ROOT)
     # V369-V384 legacy watchers call this helper rather than _watched_paths.
     visible = preserve_reviewed_v989_tablet_image_scope(visible, source, head)
     # V426 and earlier direct watchers share this strictly-pinned neural review.
@@ -1033,6 +1050,16 @@ def preserve_reviewed_v525_grade_scope(
     visible = preserve_reviewed_grading_input_cost_scope_20261122(visible, source, head)
     from execution.runtime_qa_successor import preserve_reviewed_runtime_qa_scope
     visible = preserve_reviewed_runtime_qa_scope(visible, source, head, prior_head=prior_head)
+    if head == "HEAD" and visible:
+        # Only this exact later feature review may explain a new live source.
+        # Earlier edits and failed/unknown proofs remain in the watched set.
+        try:
+            from execution.tablet_feature_review_successor_20261203 import reviewed_feature_paths
+            reviewed_features = reviewed_feature_paths(visible, source=source, head=head)
+            visible = [name for name in visible if name not in reviewed_features]
+        except (AssertionError, ImportError, OSError, ValueError, KeyError, TypeError,
+                subprocess.SubprocessError):
+            pass
     if head != "HEAD" or V525_GRADE_PATH not in visible:
         return visible
     reviewed = _git_validation_run(
@@ -1237,8 +1264,17 @@ def _v545_verified_static_snapshot_paths() -> frozenset[str]:
         ["git", "merge-base", "--is-ancestor", V565_GRADING_CANDIDATE, "HEAD"],
         cwd=ROOT, check=False, capture_output=True,
     ).returncode == 0
+    grade_blob = V565_GRADING_BLOB
+    if blobs[paths.index(V565_GRADING_PATH)] != grade_blob:
+        try:
+            from execution.purchase_provider_successor_20261128 import validate_grading_menu_cleanup
+            grade_blob = validate_grading_menu_cleanup(repo=ROOT)
+        except (AssertionError, OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+            return frozenset()
+        if blobs[paths.index(V565_GRADING_PATH)] != grade_blob:
+            return frozenset()
     expected = [
-        V565_GRADING_BLOB if p == V565_GRADING_PATH else accepted_original[i]
+        grade_blob if p == V565_GRADING_PATH else accepted_original[i]
         for i, p in enumerate(paths)
     ]
     # V732: accept only the exact CSS-title cleanup commit/blob.
@@ -1252,7 +1288,7 @@ def _v545_verified_static_snapshot_paths() -> frozenset[str]:
         event_blob = "813f6d79a375bdee80fcd1959eed0989a1202920"
         expected_event = [
             event_blob if p == event_path else (
-                V565_GRADING_BLOB if p == V565_GRADING_PATH
+                grade_blob if p == V565_GRADING_PATH
                 else accepted_original[i]
             )
             for i, p in enumerate(paths)
@@ -1359,22 +1395,31 @@ def preserve_reviewed_v562_purchase_scope(
     """
     if head != "HEAD" or V562_PURCHASE_PATH not in visible:
         return visible
-    approved = _git_validation_run(
-        ["git", "merge-base", "--is-ancestor", V562_PURCHASE_CANDIDATE, "HEAD"],
-        check=False, capture_output=True,
-    ).returncode == 0
-    target = ROOT / V562_PURCHASE_PATH
-    pinned = (
-        target.is_file() and not target.is_symlink()
-        and hashlib.sha256(target.read_bytes()).hexdigest() == V562_PURCHASE_SHA256
-    )
-    if not (approved and pinned):
+    try:
+        approved = _git_validation_run(
+            ["git", "merge-base", "--is-ancestor", V562_PURCHASE_CANDIDATE, "HEAD"],
+            check=False, capture_output=True,
+        ).returncode == 0
+        if not approved:
+            return visible
+        # Historical changes must remain visible regardless of any descendant.
+        old_changes = _git_validation_output(
+            ["git", "diff", "--name-only", f"{source}..{V562_PURCHASE_BASE}",
+             "--", V562_PURCHASE_PATH], text=True,
+        )
+        if not isinstance(old_changes, str) or old_changes.splitlines():
+            return visible
+        target = ROOT / V562_PURCHASE_PATH
+        pinned = (
+            target.is_file() and not target.is_symlink()
+            and hashlib.sha256(target.read_bytes()).hexdigest() == V562_PURCHASE_SHA256
+        )
+        if not pinned:
+            from execution.purchase_provider_successor_20261128 import validate_boundary_successor
+            pinned = validate_boundary_successor(V562_PURCHASE_PATH, V562_PURCHASE_SHA256, repo=ROOT)
+        return [path for path in visible if path != V562_PURCHASE_PATH] if pinned is True else visible
+    except (AssertionError, OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
         return visible
-    old_changes = _git_validation_output(
-        ["git", "diff", "--name-only", f"{source}..{V562_PURCHASE_BASE}",
-         "--", V562_PURCHASE_PATH], text=True,
-    ).splitlines()
-    return visible if old_changes else [path for path in visible if path != V562_PURCHASE_PATH]
 
 
 def preserve_reviewed_v563_cgc_scope(
@@ -1500,6 +1545,61 @@ V620_OCR_SHA256 = "da72a75a21e96ef71a21f5d61c8f731803dff293f4df68ec251641f76fe67
 V620_OCR_BASE_SHA256 = "c69fb139151c11fcdc366f845f24bc0cf2188511b0f7c558af40342f997ee8ac"
 
 
+# V1040: preserve the V620 pin; prove both later OCR commits independently.
+V1040_OCR_LINEAGE = (
+    ("f689d26113cb8d7d3c069b372aace26a6c1d6156", V620_OCR_SHA256, 51969),
+    ("243ca132fa15d8adc6e13528a6461cd8ecceadb1", "a73ffdb4845106cf0493f4876ce5bb5cd8feba53f907e9d8274336992e442d87", 52326),
+    ("df99d5a58683a840dc4e89415a41a816ae3bacdf", "98959d119de93fcc4fcd393fa920ce715ba310238ac2bc666c39df264679b520", 53970),
+)
+
+
+def validate_v1040_ocr_lineage(source: str) -> bool:
+    """Fail closed unless historical, successor, HEAD and worktree bytes agree."""
+    path = V620_OCR_PATH
+    manifest = "integrity_manifest.json"
+    base, first, last = V1040_OCR_LINEAGE
+    def git(*args):
+        result = _git_validation_run(
+            ["git", "--no-replace-objects", *args], cwd=ROOT,
+            check=False, capture_output=True, timeout=30,
+        )
+        if result.returncode != 0:
+            raise ValueError("unverified OCR Git lineage")
+        return result.stdout
+    def pin(raw):
+        return {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
+    try:
+        if not isinstance(source, str) or len(source) != 40 or any(c not in "0123456789abcdef" for c in source):
+            return False
+        git("merge-base", "--is-ancestor", source, base[0])
+        git("merge-base", "--is-ancestor", V620_OCR_BASE, V620_OCR_CANDIDATE)
+        git("merge-base", "--is-ancestor", V620_OCR_CANDIDATE, base[0])
+        git("merge-base", "--is-ancestor", last[0], "HEAD")
+        if hashlib.sha256(git("show", V620_OCR_BASE + ":" + path)).hexdigest() != V620_OCR_BASE_SHA256:
+            return False
+        if hashlib.sha256(git("show", V620_OCR_CANDIDATE + ":" + path)).hexdigest() != V620_OCR_SHA256:
+            return False
+        for parent, child in ((base, first), (first, last)):
+            if git("rev-list", "--parents", "-n", "1", child[0]).decode().split() != [child[0], parent[0]]:
+                return False
+        for commit, digest, size in V1040_OCR_LINEAGE:
+            expected = {"sha256": digest, "bytes": size}
+            if pin(git("show", commit + ":" + path)) != expected:
+                return False
+            if json.loads(git("show", commit + ":" + manifest))["files"][path] != expected:
+                return False
+        expected = {"sha256": last[1], "bytes": last[2]}
+        target, manifest_path = ROOT / path, ROOT / manifest
+        if any(p.is_symlink() or not p.is_file() for p in (target, manifest_path)):
+            return False
+        current = git("show", "HEAD:" + path)
+        return (pin(current) == expected and target.read_bytes() == current
+                and json.loads(git("show", "HEAD:" + manifest))["files"][path] == expected
+                and json.loads(manifest_path.read_bytes())["files"][path] == expected)
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+        return False
+
+
 def preserve_reviewed_v620_ocr_scope(
     visible: list[str], source: str, head: str = "HEAD"
 ) -> list[str]:
@@ -1509,8 +1609,10 @@ def preserve_reviewed_v620_ocr_scope(
     target = ROOT / V620_OCR_PATH
     if not target.is_file() or target.is_symlink():
         return visible
-    if hashlib.sha256(target.read_bytes()).hexdigest() != V620_OCR_SHA256:
-        return visible
+    live_digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    if live_digest != V620_OCR_SHA256:
+        if live_digest != V1040_OCR_LINEAGE[-1][1] or not validate_v1040_ocr_lineage(source):
+            return visible
     for commit in (V620_OCR_BASE, V620_OCR_CANDIDATE):
         ancestry = _git_validation_run(
             ["git", "merge-base", "--is-ancestor", commit, "HEAD"],
@@ -1613,6 +1715,38 @@ def preserve_reviewed_v1005_delivery_scope(visible, source, head="HEAD"):
 
 
 @head_validation_request(share_objects=True)
+def preserve_reviewed_v488_package_scope(visible, source, head="HEAD"):
+    """Retain all older changes; delegate only an exact reviewed workflow."""
+    if head != "HEAD" or V488_PACKAGE_PATH not in visible:
+        return visible
+    try:
+        reviewed = _git_validation_run(
+            ["git", "merge-base", "--is-ancestor", V488_PACKAGE_CANDIDATE, "HEAD"],
+            check=False, capture_output=True,
+        ).returncode == 0
+        if not reviewed:
+            return visible
+        package = ROOT / V488_PACKAGE_PATH
+        if not package.is_file() or package.is_symlink():
+            return visible
+        exact = hashlib.sha256(package.read_bytes()).hexdigest() == V488_PACKAGE_SHA256
+        if not exact:
+            from execution.tablet_tool_recovery_successor_20261127 import validate_tablet_tool_recovery
+            exact = validate_tablet_tool_recovery(V488_PACKAGE_PATH, V488_PACKAGE_SHA256, repo=ROOT)
+        if exact:
+            older = _git_validation_output(
+                ["git", "diff", "--name-only", source + ".." + V488_PACKAGE_BASE,
+                 "--", V488_PACKAGE_PATH], text=True,
+            ).splitlines()
+            if not older:
+                return [name for name in visible if name != V488_PACKAGE_PATH]
+    except (AssertionError, OSError, ValueError, KeyError, ImportError,
+            subprocess.SubprocessError):
+        pass
+    return visible
+
+
+@head_validation_request(share_objects=True)
 def _watched_paths(contract, source, head="HEAD"):
     watch = contract["freshness_watch"]
     exact = set(watch["exact_paths"])
@@ -1698,25 +1832,7 @@ def _watched_paths(contract, source, head="HEAD"):
         and V407_CONTRACT_PATH.is_file()
     ):
         visible = [path for path in visible if path not in V407_LEGACY_VISIBLE_WATCHED]
-    # V488 only re-touches a V383-era workflow. Keep the earlier generation's
-    # immediately reviewed workflow snapshot while validating V488 separately.
-    # Any later/unreviewed workflow content or changes already present before
-    # V488 still remain visible to historical tests; this is not a broad bypass.
-    if head == "HEAD" and V488_PACKAGE_PATH in visible:
-        candidate_merged = _git_validation_run(
-            ["git", "merge-base", "--is-ancestor", V488_PACKAGE_CANDIDATE, "HEAD"],
-            check=False, capture_output=True,
-        ).returncode == 0
-        current_package = ROOT / V488_PACKAGE_PATH
-        pinned_bytes = (current_package.is_file()
-                        and hashlib.sha256(current_package.read_bytes()).hexdigest() == V488_PACKAGE_SHA256)
-        if candidate_merged and pinned_bytes:
-            older_changes = _git_validation_output(
-                ["git", "diff", "--name-only", f"{source}..{V488_PACKAGE_BASE}", "--", V488_PACKAGE_PATH],
-                text=True,
-            ).splitlines()
-            if not older_changes:
-                visible.remove(V488_PACKAGE_PATH)
+    visible = preserve_reviewed_v488_package_scope(visible, source, head)
     # A later schema-validated recovery legitimately re-touches V432's collector.
     # Do not attribute those bytes to V432; only the pinned, ancestor-reviewed
     # V521 successor can be hidden from historical generations.
@@ -1728,6 +1844,12 @@ def _watched_paths(contract, source, head="HEAD"):
         current = ROOT / V521_RESTORE_PATH
         pinned = (current.is_file() and
                   hashlib.sha256(current.read_bytes()).hexdigest() == V521_RESTORE_SHA256)
+        if candidate_ancestor and not pinned:
+            try:
+                from execution.registry_cycle_successor_20261128 import validate_registry_cycle_successor
+                pinned = validate_registry_cycle_successor(V521_RESTORE_SHA256)
+            except (AssertionError, OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+                pinned = False
         if candidate_ancestor and pinned:
             pre_review_changes = _git_validation_output(
                 ["git", "diff", "--name-only", f"{source}..{V521_RESTORE_BASE}",
@@ -4020,7 +4142,10 @@ def assert_v646_feature_successor(testcase):
         testcase.assertEqual(rows[name],(proof['baseline_sha256'][name],digest),name)
         current=ROOT/name
         testcase.assertFalse(current.is_symlink(),name)
-        if name in V648_UPDATE_PROOF['reviewed_sha256']:
+        if name == '.github/workflows/repository-integrity-guard.yml' and hashlib.sha256(current.read_bytes()).hexdigest() != digest:
+            from execution.ci_history_checkout_successor_20261204 import validate_history_checkout
+            testcase.assertTrue(validate_history_checkout(name,digest,repo=ROOT))
+        elif name in V648_UPDATE_PROOF['reviewed_sha256']:
             assert_v648_update_successor(testcase)
             testcase.assertEqual(V648_UPDATE_PROOF['baseline_sha256'][name],digest)
         elif name in V651_UPDATE_PROOF['reviewed_sha256']:
@@ -4153,6 +4278,8 @@ def preserve_reviewed_v1019_radar_scope(visible, source, head='HEAD'):
 
 
 def preserve_reviewed_v648_update_scope(visible,source,head='HEAD',*,prior_head=None):
+    from execution.ci_history_checkout_successor_20261204 import preserve_history_checkout_scope
+    visible=preserve_history_checkout_scope(visible,source,head,prior_head=prior_head,repo=ROOT)
     # V646's HOT JS was byte-identical to the immutable V993 baseline.
     # Attribute only the separately pinned later sale-evidence correction.
     visible=preserve_reviewed_v1019_radar_scope(visible,source,head)
@@ -4967,8 +5094,13 @@ def assert_v867_bgs_successor(testcase):
         path = ROOT / name
         testcase.assertFalse(path.is_symlink())
         testcase.assertEqual(rows[name], (proof['baseline_sha256'][name], digest), name)
-        testcase.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
-                             registration.get(name, digest), name)
+        live_digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        expected_live = registration.get(name, digest)
+        if name == V563_CGC_PATH and live_digest != expected_live:
+            from execution.purchase_provider_successor_20261128 import validate_boundary_successor
+            testcase.assertTrue(validate_boundary_successor(name, expected_live, repo=ROOT))
+        else:
+            testcase.assertEqual(live_digest, expected_live, name)
     testcase.assertIs(proof['physical_tablet_runtime_verified'], False)
     testcase.assertIs(proof['deployment_allowed'], False)
 
@@ -5133,6 +5265,10 @@ def _v881_cached_immutable_live_verified():
             from execution.tests.test_deployment_repairs_successor_v1001 import validate_deployment_repairs_v1001
             assert validate_deployment_repairs_v1001(name, prior_digest=row['reviewed_sha256'])
             continue
+        if name == 'tcg_updater.py':
+            from execution.precollect_boundary_successor_20261129 import validate_precollect_successor
+            assert validate_precollect_successor(name, row['reviewed_sha256'], repo=ROOT)
+            continue
         if name!='index.html':
             raise AssertionError('unreviewed V881/V882 live source: '+name)
         if (csp.get('reviewed_path')==name
@@ -5254,6 +5390,15 @@ def assert_v884_successor(testcase):
             testcase.assertTrue(validate_deployment_repairs_v1001(
                 name, prior_digest=hashlib.sha256(prior).hexdigest()))
             reviewed_later.add(name)
+        # The updater's old candidate is immutable; accept only the exact
+        # separately pinned precollect successor from its original digest.
+        if 'tcg_updater.py' in post_v884:
+            from execution.precollect_boundary_successor_20261129 import validate_precollect_successor
+            prior = _git_validation_output(['git','show',V884_CANDIDATE+':tcg_updater.py'],
+                                            cwd=ROOT,timeout=30)
+            testcase.assertTrue(validate_precollect_successor(
+                'tcg_updater.py', hashlib.sha256(prior).hexdigest(), repo=ROOT))
+            reviewed_later.add('tcg_updater.py')
         # V1003 independently pins the exact later read-only UI-review edit.
         from execution.tests.test_ui_review_successor_v1003 import validate_v1003_ui
         for name in set(post_v884) & {'execution/tablet_local_ui_review.py'}:
@@ -5262,7 +5407,8 @@ def assert_v884_successor(testcase):
             reviewed_later.add(name)
         post_v884 = [p for p in post_v884 if p not in reviewed_later]
     from execution.workspace_sync_scope_v1018 import reviewed_workspace_scope_v1018
-    post_v884 = [name for name in post_v884 if name not in reviewed_workspace_scope_v1018(post_v884)]
+    covered_workspace = reviewed_workspace_scope_v1018(post_v884, source=V884_CANDIDATE)
+    post_v884 = [name for name in post_v884 if name not in covered_workspace]
     testcase.assertEqual([], post_v884, 'uncovered V884 watched edits')
     testcase.assertEqual(sorted(candidate['reviewed_sha256']), sorted(set(expected) | set(V884_SUPPORT)))
     testcase.assertEqual(set(candidate['reviewed_bytes']), set(candidate['reviewed_sha256']))
@@ -5287,6 +5433,9 @@ def assert_v884_successor(testcase):
             else:
                 testcase.assertEqual(live_digest, prior_digest, name)
                 testcase.assertEqual(len(live), V995_POST_V884_PROOF['reviewed_bytes'][name], name)
+        elif name == 'tcg_updater.py' and name in reviewed_later:
+            from execution.precollect_boundary_successor_20261129 import validate_precollect_successor
+            testcase.assertTrue(validate_precollect_successor(name, digest, repo=ROOT))
         elif name in {'tablet_runtime_manifest.py', 'execution/tests/test_video_ui_successor_v881.py'} and name in reviewed_later:
             from execution.tests.test_deployment_repairs_successor_v1001 import validate_deployment_repairs_v1001
             testcase.assertTrue(validate_deployment_repairs_v1001(name, prior_digest=digest))
@@ -5331,6 +5480,11 @@ def preserve_reviewed_v884_scope(visible, source, head='HEAD'):
         return visible
     import unittest
     try:
+        # V1039's independently pinned updater must also reach the V883 bridge.
+        from execution.precollect_boundary_successor_20261129 import preserve_precollect_scope
+        visible = preserve_precollect_scope(visible, source, head)
+        if not visible:
+            return visible
         c = assert_v884_successor(unittest.TestCase())
         # This bridge is solely for descendants of the V881 baseline. Older
         # generations keep their existing V880/V881 bridges and all older diffs.

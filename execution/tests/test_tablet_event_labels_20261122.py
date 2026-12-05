@@ -2,10 +2,18 @@
 import copy
 import unittest
 from execution.tablet_event_labels_20261122 import labels, LIFECYCLE, EVIDENCE
+from execution.tablet_event_filters_20261122 import render as render_filters
 from execution.tablet_menu_shell_v903 import event_news
 
 
 class EventLabelTests(unittest.TestCase):
+    COLLECTED_CATEGORIES = {
+        'event': '행사', 'promo': '프로모', 'collaboration': '콜라보',
+        'movie': '영화·영상 소식', 'merch': '상품 소식', 'release': '출시 소식',
+        'tournament': '대회', 'anniversary': '기념 행사', 'festival': '축제',
+        'popup': '팝업', 'reprint': '재판·재출시',
+    }
+
     def row(self, **changes):
         row = dict(game='pokemon', region='JP', category='movie', name='영화 소식',
                    source='https://www.pokemon.co.jp/', lifecycle='CURRENT',
@@ -62,3 +70,25 @@ class EventLabelTests(unittest.TestCase):
     def test_collaboration_category_is_readable(self):
         self.assertEqual(labels(self.row(category='collaboration'))['category'],'콜라보')
         self.assertEqual(labels(self.row(category='collab'))['category'],'콜라보')
+
+    def test_every_collected_category_has_a_specific_korean_label(self):
+        from update_promo_events import EVENT_CATEGORIES
+        self.assertEqual(set(self.COLLECTED_CATEGORIES), EVENT_CATEGORIES)
+        for category, expected in self.COLLECTED_CATEGORIES.items():
+            with self.subTest(category=category):
+                self.assertEqual(labels(self.row(category=category))['category'], expected)
+
+    def test_event_cards_render_every_collected_category_in_korean(self):
+        for category, expected in self.COLLECTED_CATEGORIES.items():
+            with self.subTest(category=category):
+                page = event_news(dict(ok=True, rows=[self.row(category=category)]))
+                self.assertIn('pokemon · JP · ' + expected + '</small>', page)
+                self.assertNotIn('기타 소식', page)
+                self.assertIn('일정: 진행 중 · 출처: 공식 출처 재확인 필요', page)
+
+    def test_event_filter_options_render_every_collected_category_in_korean(self):
+        for category, expected in self.COLLECTED_CATEGORIES.items():
+            with self.subTest(category=category):
+                row = self.row(category=category)
+                page = render_filters(dict(ok=True, rows=[row]), {}, event_news)
+                self.assertIn('<option value="' + category + '">' + expected + '</option>', page)

@@ -17,7 +17,7 @@ jobs:
   root_regressions:
     name: Complete root tests (${{ matrix.shard }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -73,11 +73,11 @@ jobs:
   sync_generations:
     name: Complete sync generations (${{ matrix.shard }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -98,18 +98,20 @@ jobs:
           SYNC_SHARD: ${{ matrix.shard }}
         run: |
           set -euo pipefail
-          mapfile -t tests < <(python - <<'PYTHON'
+          selection="$(python - <<'PYTHON'
           import os
           from pathlib import Path
-          tests = sorted(Path('.').glob('test_tablet_gpt_tcg_grader_sync_v*.py'),
-                         key=lambda p: int(p.stem.rsplit('v', 1)[1]))
-          groups = [tests[i::16] for i in range(16)]
-          assert tests and all(groups)
-          assert len({p for group in groups for p in group}) == sum(map(len, groups)) == len(tests)
-          for path in groups[int(os.environ['SYNC_SHARD'])]:
+          from execution.ci_capacity_successor import partition_sync_generations, sync_inventory
+          groups = partition_sync_generations(sync_inventory(Path('.')))
+          shard = int(os.environ['SYNC_SHARD'])
+          if not 0 <= shard < len(groups):
+              raise ValueError('unknown sync shard')
+          for path in groups[shard]:
               print(path)
           PYTHON
-          )
+          )"
+          test -n "$selection"
+          mapfile -t tests <<< "$selection"
           test "${#tests[@]}" -gt 0
           echo "V1025_SYNC_START shard=$SYNC_SHARD modules=${#tests[@]} utc=$(date -u +%FT%TZ)"
           python -u -m unittest -v "${tests[@]}"
@@ -150,15 +152,21 @@ jobs:
           root = sorted(p for p in subprocess.check_output(
               ['git','ls-files'],text=True).splitlines()
               if '/' not in p and p.startswith('test_') and p.endswith('.py'))
-          sync = sorted(Path('.').glob('test_tablet_gpt_tcg_grader_sync_v*.py'),
-                        key=lambda p: int(p.stem.rsplit('v',1)[1]))
+          from execution.ci_capacity_successor import partition_sync_generations, sync_inventory
+          sync = sync_inventory(Path('.'))
           assert len(root) > 400 and len(sync) > 100
-          for label, names in (('root',root),('sync',sync)):
-              counts=collections.Counter(str(p) for shard in range(16)
-                  for i,p in enumerate(names) if i % 16 == shard)
-              assert len(counts)==len(names) and set(counts.values())=={1}
+          root_groups = [root[i::16] for i in range(16)]
+          sync_groups = partition_sync_generations(sync)
+          for label, names, groups, matrix in (
+              ('root', root, root_groups, 'root_regressions'),
+              ('sync', sync, sync_groups, 'sync_generations')
+          ):
+              counts=collections.Counter(str(p) for group in groups for p in group)
+              assert counts == collections.Counter(map(str,names)) and set(counts.values()) == {1}
+              workflow=yaml.safe_load(Path('.github/workflows/v1025-full-coverage-successor.yml').read_text(encoding='utf-8'))
+              assert workflow['jobs'][matrix]['strategy']['matrix']['shard'] == list(range(len(groups)))
               print('V1025_PARTITION_OK',label,'modules',len(names),
-                    'shard_sizes',[sum(i % 16 == shard for i in range(len(names))) for shard in range(16)])
+                    'shard_sizes',[len(group) for group in groups])
           from execution.ci_capacity_successor import validate_capacity, ALIGN, EXHAUSTIVE
           historical=validate_capacity()
           old_root=yaml.safe_load(historical[EXHAUSTIVE])

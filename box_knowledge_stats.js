@@ -301,10 +301,31 @@ function hookAnalysisAsset(){
 }
 function expandedAnalysisRows(){
  const selected=$('analysisGame')?.value||'ALL',country=$('analysisCountry')?.value||'ALL',asset=$('analysisAsset')?.value||'ALL',query=String($('analysisQuery')?.value||'').trim().toLowerCase();
- const keys=new Set([...Object.keys(marketCache.entries||{}),...(Array.isArray(watchCache.items)?watchCache.items.map(x=>hotKey(x.region,x.name,x.asset)):[])]);
- return [...keys].map(key=>{
-  const [region,name,kind]=String(key).split('|'),price=(marketCache.entries||{})[key]||{},watch=watchMatch(region,name,kind)||{},game=marketGame(region,name,price)||String(watch.game||'');
-  return {key,region,name,asset:kind,price,watch,game};
+ const groups=new Map();
+ const groupFor=(region,name,kind)=>{
+  const key=hotKey(region,name,kind);
+  if(!groups.has(key))groups.set(key,{key,region,name,asset:kind,prices:[],games:new Set()});
+  return groups.get(key);
+ };
+ for(const [key,price] of Object.entries(marketCache.entries||{})){
+  if(!price||typeof price!=='object'||Array.isArray(price))continue;
+  const [region,name,kind]=String(key).split('|'),group=groupFor(region,name,kind),game=marketGame(region,name,price);
+  group.prices.push({key,price,game});if(game)group.games.add(game);
+ }
+ for(const watch of Array.isArray(watchCache.items)?watchCache.items:[]){
+  if(!watch||typeof watch.game!=='string'||!watch.game.trim()
+     ||typeof watch.region!=='string'||typeof watch.name!=='string'||typeof watch.asset!=='string')continue;
+  groupFor(watch.region,watch.name,watch.asset).games.add(watch.game.trim());
+ }
+ return [...groups.values()].flatMap(group=>{
+  const {key,region,name,asset:kind}=group;
+  const rows=[...group.games].map(game=>{
+   const prices=group.prices.filter(item=>item.game===game),matched=prices.length===1?prices[0]:null;
+   return {key:matched?.key||key,region,name,asset:kind,price:matched?.price||{},watch:watchMatch(region,name,kind,game)||{},game};
+  });
+  // Unknown-price identity stays separate; a WATCH game cannot certify it.
+  for(const item of group.prices)if(!item.game)rows.push({key:item.key,region,name,asset:kind,price:item.price,watch:{},game:''});
+  return rows;
  }).filter(x=>(asset==='ALL'||x.asset===asset)&&(country==='ALL'||x.region===country||(country==='CN'&&['CN-S','CN-T'].includes(x.region)))&&(selected==='ALL'||x.game===selected))
  .filter(x=>!query||[x.name,x.price.card_name,x.price.product_name,x.watch.native,x.game,gameLabel(x.game)].filter(Boolean).join(' ').toLowerCase().includes(query))
  .sort((a,b)=>String(b.price.source_date||b.watch.release_date||'').localeCompare(String(a.price.source_date||a.watch.release_date||''))).slice(0,40);
@@ -315,7 +336,7 @@ function renderExpandedAnalysisFallback(){
  if(!/검색 결과 0건/.test(current)&&!list.querySelector('.analysis-empty'))return;
  const selected=$('analysisGame')?.value||'ALL',rows=expandedAnalysisRows();
  if(rows.length){
-  count.textContent=`🔎 검증 시장자료 ${rows.length}건 · ${gameLabel(selected)} · COUNTRY_BOX_DATA 외 확장 수집 결과`;
+  count.textContent=`🔎 확장 시장자료 ${rows.length}건 · ${gameLabel(selected)} · COUNTRY_BOX_DATA 외 확장 수집 결과`;
   list.innerHTML=rows.map((x,i)=>{
    const display=String(x.price.display||x.watch.official_price||'가격 확인 중'),source=String(x.price.source||x.watch.source||''),status=priced(x.price)?'✅ 가격 확인':'🕒 가격 검증 중';
    return `<article class="analysis-box analysis-market-fallback"><div class="analysis-head"><div class="analysis-title"><span class="analysis-rank">${i+1}</span>${x.asset==='BOX'?'📦':'🎴'} ${esc(x.name)}<span class="analysis-native">${esc(gameLabel(x.game))}</span></div><div class="analysis-sub">${esc(x.region)} · ${status}</div></div><div class="analysis-parts"><div class="analysis-part"><h4>💹 현재 확인값</h4><div class="analysis-value">${esc(display)}</div></div><div class="analysis-part"><h4>🧾 수집 상태</h4><div class="analysis-value">${esc(x.price.kind||x.watch.sale_status||'시장 교차검증 중')}</div><div class="analysis-text">${esc(x.price.transactions||'검증 가능한 공개 근거를 수집 중입니다.')}</div></div></div>${/^https:\/\//i.test(source)?`<a class="analysis-source" href="${esc(source)}" target="_blank" rel="noopener noreferrer">시장 근거 보기</a>`:''}</article>`;

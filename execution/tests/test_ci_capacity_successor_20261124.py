@@ -1,4 +1,5 @@
 import hashlib
+import json
 import subprocess
 import tempfile
 import unittest
@@ -105,5 +106,108 @@ class CapacitySuccessorTests(unittest.TestCase):
         p=self.root/m.V1025;p.write_bytes(p.read_bytes().replace(b'    timeout-minutes: 45\n',b'    timeout-minutes: 75\n'))
         self.git('commit','-qam','final tamper','--amend')
         with self.assertRaises(AssertionError):self.verify_margin((parent,self.git('rev-parse','HEAD').decode().strip(),pin))
+
+    def test_freshness_exact_insertion_and_tamper(self):
+        start = b'          # V1039 already has an immutable, exact V1040 promo-date successor proof.\n'
+        end = b"          if relevant:\n              print('TABLET_GPT_SYNC_STALE', flush=True)"
+        original = b'prefix\n' + end + b'\noriginal rejection\n'
+        updated = original.replace(end, start + b'          # proof\n' + end)
+        digest = lambda value: hashlib.sha256(value).hexdigest()
+        self.assertEqual(updated, m._freshness_bytes(original, updated, digest(original), digest(updated)))
+        for bad in (updated + b'# tamper', updated.replace(b'original rejection', b'weakened'),
+                    updated.replace(start, start * 2)):
+            with self.subTest(bad=bad), self.assertRaises(AssertionError):
+                m._freshness_bytes(original, bad, digest(original), digest(bad))
+        with self.assertRaises(AssertionError):
+            m._freshness_bytes(original, updated, '0'*64, digest(updated))
+        with self.assertRaises(AssertionError):
+            m._freshness_bytes(original, updated, digest(original), '0'*64)
+
+
+class PartitionSuccessorTests(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.root = Path(d.name)
+        self.git('init','-q')
+        self.git('config','user.name','Fixture')
+        self.git('config','user.email','fixture@example.invalid')
+        self.old = {m.V1025: b'old workflow\n',
+                    m.PARTITION_HELPER: b'def capacity_bytes(path, original):\n    pass\n',
+                    m.PARTITION_TEST: b'old test\n'}
+        self.new = {m.V1025: b'new workflow\n',
+                    m.PARTITION_HELPER: m.PARTITION_MARKER + b'# exact implementation\n' + self.old[m.PARTITION_HELPER],
+                    m.PARTITION_TEST: b'new test\n'}
+        self.write(self.old)
+        self.fresh = self.commit('baseline')
+        self.parent = self.fresh
+        self.write(self.new)
+        self.successor = self.commit('candidate')
+        self.pins = {n: (self.digest(self.old[n]), self.digest(self.new[n]),
+                         self.git('rev-parse',self.successor+':'+n).decode().strip()) for n in self.old}
+        p = self.root / m.PARTITION_HELPER
+        p.write_bytes(p.read_bytes() + b'# verifier extension\n')
+        self.commit('proof extension')
+
+    def digest(self, data):
+        return hashlib.sha256(data).hexdigest()
+
+    def git(self, *args):
+        return subprocess.check_output(['git','--no-replace-objects',*args], cwd=self.root, stderr=subprocess.PIPE)
+
+    def write(self, files):
+        for n, data in files.items():
+            p = self.root / n
+            p.parent.mkdir(parents=True,exist_ok=True)
+            p.write_bytes(data)
+        (self.root/'integrity_manifest.json').write_text(json.dumps({'version':2,'files':{
+            n:{'sha256':self.digest(data),'bytes':len(data)} for n,data in files.items()}}))
+
+    def commit(self, message):
+        self.git('add','.')
+        self.git('commit','-qm',message)
+        return self.git('rev-parse','HEAD').decode().strip()
+
+    def verify(self):
+        return m._partition_successor(self.root, self.git, {m.V1025:self.old[m.V1025]},
+                                      self.fresh, (self.parent,self.successor,self.pins))
+
+    def test_exact_chain(self):
+        self.assertEqual(self.new[m.V1025], self.verify())
+
+    def test_wrong_pin(self):
+        old, new, blob = self.pins[m.V1025]
+        self.pins[m.V1025] = (old,'0'*64,blob)
+        with self.assertRaises(AssertionError):
+            self.verify()
+
+    def test_missing_ancestry(self):
+        self.git('checkout','--detach',self.parent)
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.verify()
+
+    def test_live_tamper(self):
+        (self.root/m.PARTITION_TEST).write_bytes(b'bad')
+        with self.assertRaises(AssertionError):
+            self.verify()
+
+    def test_committed_retouch(self):
+        (self.root/m.V1025).write_bytes(b'bad')
+        self.commit('tamper')
+        with self.assertRaises(AssertionError):
+            self.verify()
+
+    def test_helper_implementation_tamper(self):
+        p = self.root / m.PARTITION_HELPER
+        p.write_bytes(p.read_bytes().replace(b'# exact implementation',b'# tampered'))
+        self.commit('tamper')
+        with self.assertRaises(AssertionError):
+            self.verify()
+
+    def test_wrong_parent(self):
+        self.parent = self.successor
+        with self.assertRaises(AssertionError):
+            self.verify()
+
 
 if __name__=='__main__':unittest.main()

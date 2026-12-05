@@ -61,6 +61,11 @@ def validate_event_ui_successor(name,prior_digest):
             assert git('show','HEAD:'+path)==target.read_bytes()
             from execution.event_filter_successor_20261122 import validate_event_filter_successor
             assert validate_event_filter_successor(path, pin['sha256'])
+        elif path=='execution/tablet_event_labels_20261122.py' and target.read_bytes()!=reviewed:
+            # Retain the original event UI generation; new Korean labels use
+            # an exact later source, ancestry, manifest and live-byte proof.
+            from execution.tablet_feature_review_successor_20261203 import validate_feature_review
+            assert validate_feature_review(path, prior_digest=pin['sha256'])
         else:
             assert pinned('HEAD',path,pin)==reviewed
             assert target.read_bytes()==reviewed
