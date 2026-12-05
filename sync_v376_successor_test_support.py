@@ -4287,6 +4287,13 @@ def preserve_reviewed_v648_update_scope(visible,source,head='HEAD',*,prior_head=
     # Attribute only the separately pinned later sale-evidence correction.
     visible=preserve_reviewed_v1019_radar_scope(visible,source,head)
     visible=preserve_reviewed_v993_hot_scope(visible,source,head)
+    if 'execution/tests/test_box_country_navigation.py' in visible and head=='HEAD' and prior_head in (None,'HEAD'):
+        from execution.feature_fix_successor_20261205 import reviewed_fix_paths
+        try:
+            exact=reviewed_fix_paths(['execution/tests/test_box_country_navigation.py'],source=source)
+            visible=[path for path in visible if path not in exact]
+        except (AssertionError,OSError,UnicodeError,ValueError,KeyError,subprocess.SubprocessError):
+            pass  # Keep the path watched if its exact proof is not available.
     visible=preserve_reviewed_v652_scope(visible,source,head)
     visible=preserve_reviewed_v651_update_scope(visible,source,head,prior_head=prior_head)
     from execution.installer_test_successor import preserve_reviewed_installer_test_scope
