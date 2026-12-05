@@ -65,6 +65,8 @@ def check_source(contract):
     delegated = reviewed_tool_descendants(post, PINS, repo=ROOT, reader=git, current=live)
     from execution.events_collection_successor_20261123 import reviewed_promo_date_paths
     delegated |= reviewed_promo_date_paths(post, source=CANDIDATE, reader=git, current=live)
+    from execution.feature_fix_successor_20261205 import reviewed_fix_paths
+    delegated |= set(reviewed_fix_paths(post, source=CANDIDATE, reader=git))
     remaining = [name for name in post if name not in delegated]
     require(remaining in ([],[NAME]),'new watched change requires successor')
     for name,pin in PINS.items():

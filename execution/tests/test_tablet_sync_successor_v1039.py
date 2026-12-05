@@ -80,7 +80,9 @@ def validate_v1039():
     post = [name for name in post if name not in exact_features]
     from execution.events_collection_successor_20261123 import reviewed_promo_date_paths
     exact_promo = reviewed_promo_date_paths(post, source=CANDIDATE, reader=git, current=live)
-    require([name for name in post if name not in exact_promo] == [], 'unreviewed watched change')
+    from execution.feature_fix_successor_20261205 import reviewed_fix_paths
+    exact_fix = set(reviewed_fix_paths(post, source=CANDIDATE, reader=git))
+    require([name for name in post if name not in exact_promo | exact_fix] == [], 'unreviewed watched change')
     require(validate_v1037() == sorted(PREVIOUS_PINS), 'previous source proof')
     require(reviewed_precollect_paths(TRANSITION, source=PREVIOUS) == set(TRANSITION), 'precollect proof')
     for n, pin in PINS.items():
@@ -94,13 +96,16 @@ def validate_v1039():
     return sorted(PINS)
 
 def assert_latest_reviewed_scope(testcase, version, candidate_commit, post):
-    """Keep legacy scopes strict, delegate only the exact reviewed V1039 date change."""
+    """Keep legacy scopes strict, accepting only separately pinned V1039 descendants."""
     if post and version == 1039:
         testcase.assertEqual(CANDIDATE, candidate_commit)
         testcase.assertEqual(len(post), len(set(post)), "duplicate watched evidence")
         from execution.tablet_feature_review_successor_20261203 import reviewed_feature_paths
         exact_features = reviewed_feature_paths(post, source=CANDIDATE)
         remaining = [name for name in post if name not in exact_features]
+        from execution.feature_fix_successor_20261205 import reviewed_fix_paths
+        exact_fix = set(reviewed_fix_paths(remaining, source=CANDIDATE, reader=git))
+        remaining = [name for name in remaining if name not in exact_fix]
         testcase.assertIn(remaining, ([], ["update_promo_events.py"]))
         testcase.assertEqual(sorted(PINS), validate_v1039())
     else:

@@ -56,9 +56,19 @@ def validate_history_checkout(name,prior_digest,*,repo=None):
         for part in (target,*target.parents):
             assert not part.is_symlink()
             if part==ROOT:break
-        raw=read_live(target);checked(raw,p)
-        assert raw==new[n]==git('show','HEAD:'+n)
-        assert current[n]==p
+        raw=read_live(target)
+        if n=='execution/tablet_feature_review_successor_20261203.py' and raw!=new[n]:
+            # The BOX attestation delegates only the changed source path. The
+            # full-history workflow and all other older helper pins stay exact.
+            from execution.feature_fix_successor_20261205 import BASE as fix_base, reviewed_fix_paths
+            descendant={'sha256': 'cb652e13a43dc0a26e3c2a7ac894d6bf7726c9e4983b358f19d40f685044c174', 'bytes': 17724}
+            checked(raw,descendant)
+            assert raw==git('show','HEAD:'+n) and current[n]==descendant
+            assert reviewed_fix_paths(['box_knowledge_stats.js'],source=fix_base)==['box_knowledge_stats.js']
+        else:
+            checked(raw,p)
+            assert raw==new[n]==git('show','HEAD:'+n)
+            assert current[n]==p
     return True
 
 

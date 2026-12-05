@@ -107,6 +107,9 @@ def validate_v1021_sync():
         event_path = "update_promo_events.py"
         assert validate_events_collection_successor(event_path, events_proof["baseline"][event_path]["sha256"])
         newer = [path for path in newer if path != event_path]
+    from execution.feature_fix_successor_20261205 import reviewed_fix_paths
+    exact_fix = set(reviewed_fix_paths(newer, source=CANDIDATE, reader=git))
+    newer = [path for path in newer if path not in exact_fix]
     assert newer == [], "unreviewed newer watched change"
     for sha in (BASE, CANDIDATE):
         git("merge-base", "--is-ancestor", sha, "HEAD")
