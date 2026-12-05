@@ -4055,6 +4055,9 @@ def assert_v645_feature_successor(testcase):
         elif name == 'execution/tests/test_tablet_preserved_update.py':
             from execution.installer_test_successor import validate_installer_test_successor
             testcase.assertEqual(validate_installer_test_successor(digest),name)
+        elif name == 'execution/tests/test_box_country_navigation.py' and hashlib.sha256(current.read_bytes()).hexdigest() != digest:
+            from execution.feature_fix_successor_20261205 import reviewed_fix_paths
+            testcase.assertEqual(reviewed_fix_paths([name], source=candidate), [name])
         elif name == 'box_knowledge_stats.js' and digest == V993_HOT_SUCCESSOR["baseline_sha256"]:
             # Preserve V645's SHA check; accept only the exact V988 reviewed
             # HOT file if its full Git ancestry and live bytes are unchanged.
@@ -4284,6 +4287,13 @@ def preserve_reviewed_v648_update_scope(visible,source,head='HEAD',*,prior_head=
     # Attribute only the separately pinned later sale-evidence correction.
     visible=preserve_reviewed_v1019_radar_scope(visible,source,head)
     visible=preserve_reviewed_v993_hot_scope(visible,source,head)
+    if 'execution/tests/test_box_country_navigation.py' in visible and head=='HEAD' and prior_head in (None,'HEAD'):
+        from execution.feature_fix_successor_20261205 import reviewed_fix_paths
+        try:
+            exact=reviewed_fix_paths(['execution/tests/test_box_country_navigation.py'],source=source)
+            visible=[path for path in visible if path not in exact]
+        except (AssertionError,OSError,UnicodeError,ValueError,KeyError,subprocess.SubprocessError):
+            pass  # Keep the path watched if its exact proof is not available.
     visible=preserve_reviewed_v652_scope(visible,source,head)
     visible=preserve_reviewed_v651_update_scope(visible,source,head,prior_head=prior_head)
     from execution.installer_test_successor import preserve_reviewed_installer_test_scope
@@ -4911,6 +4921,9 @@ def assert_v661_successor(testcase):
             testcase.assertEqual(V664_PROOF['baseline_sha256'][name],digest,name)
         elif name in V662_PROOF['reviewed_sha256'] and V662_PROOF['baseline_sha256'][name]==digest:
             testcase.assertEqual(V662_PROOF['baseline_sha256'][name],digest,name)
+        elif name == 'execution/tests/test_tablet_image_training.py' and hashlib.sha256(current.read_bytes()).hexdigest() != digest:
+            from execution.feature_fix_successor_20261205 import reviewed_fix_paths
+            testcase.assertEqual(reviewed_fix_paths([name], source=candidate), [name])
         elif name == 'tablet_runtime_manifest.py' and digest == '3956c07d4328a829f8c72f1098fe7a8c6a3c2b00b3c105ada628029fb34ff987':
             # V661's immutable reviewed commit is already checked above.
             # Only the strict V881 proof can acknowledge the later live bytes.
@@ -5029,6 +5042,9 @@ def assert_v664_successor(testcase):
         current=ROOT/name;testcase.assertFalse(current.is_symlink())
         testcase.assertEqual(rows[name],(proof['baseline_sha256'][name],digest),name)
         if digest is None:testcase.assertFalse(current.exists(),name)
+        elif name == 'execution/tablet_image_training.py' and hashlib.sha256(current.read_bytes()).hexdigest() != digest:
+            from execution.feature_fix_successor_20261205 import reviewed_fix_paths
+            testcase.assertEqual(reviewed_fix_paths([name], source=candidate), [name])
         else:testcase.assertEqual(hashlib.sha256(current.read_bytes()).hexdigest(),digest,name)
     testcase.assertIs(proof['physical_tablet_runtime_verified'],False)
     testcase.assertIs(proof['deployment_allowed'],False)

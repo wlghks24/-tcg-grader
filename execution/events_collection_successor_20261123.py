@@ -219,6 +219,10 @@ def validate_events_collection_successor(name,prior_digest):
             assert git('show','HEAD:'+path)==current
             from execution.tablet_tool_recovery_successor_20261127 import validate_tablet_tool_recovery
             assert validate_tablet_tool_recovery(path,pin['sha256'],repo=ROOT)
+        elif path=='execution/tablet_event_filters_20261122.py' and current!=reviewed:
+            assert git('show','HEAD:'+path)==current
+            from execution.feature_fix_successor_20261205 import reviewed_fix_paths
+            assert reviewed_fix_paths([path], source=candidate, reader=git) == [path]
         elif path=='execution/event_retention_20261123.py' and current!=reviewed:
             assert git('show','HEAD:'+path)==current
             from execution.retention_reentry_successor_20261123 import validate_retention_reentry_successor
