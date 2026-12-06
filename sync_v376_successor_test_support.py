@@ -5174,6 +5174,13 @@ def preserve_reviewed_v881_scope(visible,source,head='HEAD'):
     # V881's original immutable scope remains enforced below; this is a
     # separately proven later successor, not a general watch-path exclusion.
     visible=preserve_reviewed_v995_ui_event_scope(visible,source,head)
+    if head=='HEAD':
+        from execution.workspace_sync_scope_v1018 import reviewed_training_fix_scope
+        try:
+            exact=reviewed_training_fix_scope(visible, source=source)
+        except (AssertionError, OSError, UnicodeError, ValueError, KeyError, subprocess.SubprocessError):
+            exact=set()  # Keep unknown or tampered paths visible.
+        visible=[path for path in visible if path not in exact]
     # Preserve V880's exact watch while accepting only V1021-verified browser bytes.
     visible=preserve_reviewed_v1021_browser_scope(visible,source,head)
     reviewed={'execution/tablet_market_hub_v881.html',
@@ -5496,6 +5503,9 @@ def preserve_reviewed_v884_scope(visible, source, head='HEAD'):
         return visible
     import unittest
     try:
+        from execution.workspace_sync_scope_v1018 import reviewed_training_fix_scope
+        exact_training=reviewed_training_fix_scope(visible, source=source)
+        visible=[path for path in visible if path not in exact_training]
         # V1039's independently pinned updater must also reach the V883 bridge.
         from execution.precollect_boundary_successor_20261129 import preserve_precollect_scope
         visible = preserve_precollect_scope(visible, source, head)
