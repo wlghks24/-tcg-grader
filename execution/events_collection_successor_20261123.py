@@ -172,6 +172,16 @@ def reviewed_promo_date_paths(paths, *, source, reader, current):
     summary = 'execution/tablet_event_summary_v890.py'
     paths = list(paths)
     covered = set()
+    browser = 'verify_browser_runtime.js'
+    if browser in paths:
+        assert paths.count(browser) == 1, 'duplicate watched verifier'
+        assert source in PROMO_SYNC_SOURCES, 'unreviewed verifier sync source'
+        from execution.browser_ci_repair_successor_20261206 import validate_browser_ci_repair
+        historical = reader('show',source+':'+browser)
+        if current(browser) != historical:
+            assert validate_browser_ci_repair(ROOT,browser,historical)
+            assert current(browser) == reader('show','HEAD:'+browser)
+            covered.add(browser)
     if summary in paths:
         assert paths.count(summary) == 1, 'duplicate watched event summary'
         assert source in PROMO_SYNC_SOURCES, 'unreviewed event sync source'

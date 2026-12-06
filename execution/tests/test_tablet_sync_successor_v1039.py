@@ -112,7 +112,8 @@ def assert_latest_reviewed_scope(testcase, version, candidate_commit, post):
         from execution.events_collection_successor_20261123 import reviewed_promo_date_paths
         from execution.photo_link_outcomes_successor_20261206 import reviewed_photo_paths
         exact_event = reviewed_promo_date_paths(
-            [name for name in remaining if name == "execution/tablet_event_summary_v890.py"],
+            [name for name in remaining if name in {"execution/tablet_event_summary_v890.py",
+                                                       "verify_browser_runtime.js"}],
             source=CANDIDATE, reader=git, current=live)
         exact_photo = reviewed_photo_paths(remaining, source=CANDIDATE)
         remaining = [name for name in remaining if name not in exact_event | exact_photo]
