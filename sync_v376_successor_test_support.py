@@ -4052,6 +4052,9 @@ def assert_v645_feature_successor(testcase):
             testcase.assertEqual(V652_PROOF['baseline_sha256'][name],digest)
         elif name in V653_PROOF['reviewed_sha256']:
             testcase.assertEqual(V653_PROOF['baseline_sha256'][name],digest)
+        elif name in ('tablet_image_auto_v2.js', 'execution/tests/test_restored_private_images.py') and hashlib.sha256(current.read_bytes()).hexdigest() != digest:
+            from execution.photo_collection_controls_successor_20261206 import validate_image_collection_controls
+            testcase.assertTrue(validate_image_collection_controls(name, digest))
         elif name == 'execution/tests/test_tablet_catalog_bridge.py' and hashlib.sha256(current.read_bytes()).hexdigest() != digest:
             from execution.photo_link_outcomes_successor_20261206 import validate_photo_link_outcomes
             testcase.assertTrue(validate_photo_link_outcomes(name, digest, repo=ROOT))

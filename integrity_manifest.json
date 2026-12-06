@@ -1,7 +1,7 @@
 {
   "version": 2,
   "engine": "v109-card-identity-ocr-learning",
-  "generated_at": "2026-12-06T00:34:23+00:00",
+  "generated_at": "2026-12-06T05:16:12+00:00",
   "files": {
     ".github/workflows/agent-skills-guard.yml": {
       "sha256": "8da53795c2629debb8ff2085b61e2020792d49217429484e37a7177b5bcf642b",
@@ -3423,6 +3423,10 @@
       "sha256": "1f1596821349b54a6eef6f9688e264231fea880b5c74db01b254a6a694655ae5",
       "bytes": 11448
     },
+    "execution/photo_collection_controls_successor_20261206.py": {
+      "sha256": "4c2ea97cb0e4e23a4315c48c82e70ef0ddbb7306172bd9459d46950cc1742329",
+      "bytes": 2372
+    },
     "execution/photo_link_outcomes_successor_20261206.py": {
       "sha256": "9b834e9f0e1aa9f863cdb88750a1d62ec9dba9278c41b633d1e284c22d2c2de8",
       "bytes": 5008
@@ -5448,8 +5452,8 @@
       "bytes": 13747
     },
     "sync_v376_successor_test_support.py": {
-      "sha256": "daa4b940587cb6f96c1f348cbd9ecbd0e06f509f2862ce33e4f055c6d8d82d65",
-      "bytes": 355633
+      "sha256": "d761f91dc94052f4ad8b1a9dfb4c708a95068ade3e23d937f4f2ee1a1fa9f1cd",
+      "bytes": 355993
     },
     "tablet_autonomous_evolution_v371.py": {
       "sha256": "cb794bc11ca5c9518a1f37a23e379f9dc192ac417829a70d9d9ce9b50468111b",
