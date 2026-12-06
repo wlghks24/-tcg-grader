@@ -88,6 +88,9 @@ def validate_v1021_sync():
     assert candidate["reviewed_sha256"] == {p: pin[0] for p, pin in PINS.items()}
     assert candidate["reviewed_bytes"] == {p: pin[1] for p, pin in PINS.items()}
     newer = watched(contract, CANDIDATE, "HEAD")
+    from execution.photo_link_outcomes_successor_20261206 import reviewed_photo_link_outcome_paths
+    exact_photo_diagnostics = reviewed_photo_link_outcome_paths(newer, source=CANDIDATE)
+    newer = [path for path in newer if path not in exact_photo_diagnostics]
     assert len(newer) == len(set(newer)), "duplicate watched evidence"
     from execution.tablet_feature_review_successor_20261203 import reviewed_feature_paths
     exact_features = reviewed_feature_paths(newer, source=CANDIDATE)
@@ -102,6 +105,10 @@ def validate_v1021_sync():
         name = "multi_market_price_collector.py"
         assert validate_video_market_followup(name, followup["baseline"][name]["sha256"])
         newer = [path for path in newer if path != name]
+    if "tablet_image_library_v1.js" in newer:
+        from execution.photo_snapshot_successor_20261206 import validate_photo_snapshot
+        assert validate_photo_snapshot(source=CANDIDATE)
+        newer = [path for path in newer if path != "tablet_image_library_v1.js"]
     if "update_promo_events.py" in newer:
         from execution.events_collection_successor_20261123 import EXPECTED as events_proof, validate_events_collection_successor
         event_path = "update_promo_events.py"

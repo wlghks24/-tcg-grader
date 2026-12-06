@@ -8,4 +8,6 @@ def reviewed_workspace_scope_v1018(paths, *, source=None):
     # Existing callers retain their original V1018 checks. The new source
     # coverage is independently proven, not added to the workspace allowlist.
     from execution.precollect_boundary_successor_20261129 import reviewed_precollect_paths
-    return result if source is None else result | reviewed_precollect_paths(paths, source=source)
+    from execution.photo_link_outcomes_successor_20261206 import reviewed_photo_paths
+    return result if source is None else (result | reviewed_precollect_paths(paths, source=source)
+        | reviewed_photo_paths(paths, source=source))
