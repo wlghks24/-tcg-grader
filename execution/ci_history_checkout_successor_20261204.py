@@ -103,6 +103,19 @@ def validate_history_checkout(name,prior_digest,*,repo=None):
                 descendant = _checked_audit_linkage(n, descendant, raw)
             assert raw==git('show','HEAD:'+n) and current[n]==descendant
             assert reviewed_fix_paths(['box_knowledge_stats.js'],source=fix_base)==['box_knowledge_stats.js']
+        elif n=='execution/workspace_review_successor_v1018.py' and raw!=new[n]:
+            from execution import browser_ci_repair_successor_20261206 as repair
+            from execution.event_category_copy_successor_20261206 import regular, manifest_entry
+            _, source, rows = repair.history()
+            links = [row[0] for row in rows if row[1:] == ['a3121c6c4733cc8317308ebaab1506a11dd9dd50', source]]
+            assert len(links) == 1, 'unreviewed browser workspace helper'
+            link = links[0]
+            paths = set(git('diff','--no-renames','--name-only','-z',source,link).decode().split(chr(0)))
+            assert paths == {n, 'execution/browser_ci_repair_successor_20261206.py',
+                             'execution/tests/test_tablet_sync_successor_v1021.py', 'integrity_manifest.json', ''}
+            assert regular(source,n)[0] == new[n]
+            reviewed, pin = regular(link,n)
+            assert raw == reviewed == git('show','HEAD:'+n) and current[n] == manifest_entry(pin)
         else:
             checked(raw,p)
             assert raw==new[n]==git('show','HEAD:'+n)
