@@ -4052,6 +4052,9 @@ def assert_v645_feature_successor(testcase):
             testcase.assertEqual(V652_PROOF['baseline_sha256'][name],digest)
         elif name in V653_PROOF['reviewed_sha256']:
             testcase.assertEqual(V653_PROOF['baseline_sha256'][name],digest)
+        elif name == 'execution/tests/test_tablet_catalog_bridge.py' and hashlib.sha256(current.read_bytes()).hexdigest() != digest:
+            from execution.photo_link_outcomes_successor_20261206 import validate_photo_link_outcomes
+            testcase.assertTrue(validate_photo_link_outcomes(name, digest, repo=ROOT))
         elif name == 'execution/tests/test_tablet_preserved_update.py':
             from execution.installer_test_successor import validate_installer_test_successor
             testcase.assertEqual(validate_installer_test_successor(digest),name)
@@ -4554,6 +4557,9 @@ def assert_v653_successor(testcase):
         elif name in V880_PROOF['reviewed_sha256']:
             testcase.assertEqual(V880_PROOF['baseline_sha256'][name],digest,name)
             assert_v880_successor(testcase)
+        elif name == 'execution/tablet_catalog_bridge.py' and hashlib.sha256(current.read_bytes()).hexdigest() != digest:
+            from execution.photo_link_outcomes_successor_20261206 import validate_photo_link_outcomes
+            testcase.assertTrue(validate_photo_link_outcomes(name, digest, repo=ROOT))
         elif name == 'update_promo_events.py' and digest == '02959b8c5868ea6c6f188b8a8ac13614d17633d4f6e858bc46d0e5629558a024':
             # V653's immutable candidate is the exact V995 event baseline.
             # Verify that older Git bytes are unchanged, and separately attest
@@ -5158,6 +5164,13 @@ def preserve_reviewed_v881_scope(visible,source,head='HEAD'):
     # V881's original immutable scope remains enforced below; this is a
     # separately proven later successor, not a general watch-path exclusion.
     visible=preserve_reviewed_v995_ui_event_scope(visible,source,head)
+    # Exact later photo diagnostics are accounted for only at matching historical preimages.
+    try:
+        from execution.photo_link_outcomes_successor_20261206 import reviewed_photo_link_outcome_paths
+        covered=reviewed_photo_link_outcome_paths(visible, source=source, head=head, repo=ROOT)
+        visible=[name for name in visible if name not in covered]
+    except (AssertionError,OSError,UnicodeError,ValueError,KeyError,subprocess.SubprocessError):
+        pass   # Unknown, unreviewed, or forged evidence remains watched.
     # Preserve V880's exact watch while accepting only V1021-verified browser bytes.
     visible=preserve_reviewed_v1021_browser_scope(visible,source,head)
     reviewed={'execution/tablet_market_hub_v881.html',
