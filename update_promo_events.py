@@ -498,6 +498,45 @@ def classify_information_category(text: str) -> str:
     return "event"
 
 
+# Existing generated text is not event evidence. Replace only exact fallbacks
+# on non-event rows; never rewrite publisher/user-provided titles or terms.
+_DISCOVERY_REGIONS = {"JP": "일본", "US": "미국", "ASIA": "아시아", "GLOBAL": "글로벌"}
+_DISCOVERY_EVENT_LOCATIONS = {
+    "KR": "한국 공식 개최점", "JP": "일본 공식 개최점", "US": "미국 공식 개최점",
+    "ASIA": "아시아 공식 개최지", "GLOBAL": "글로벌 공식 행사 · 개최지역 확인 필요",
+}
+_DISCOVERY_EVENT_REWARD = "공식 행사 안내에서 참가·입상 보상 확인"
+_DISCOVERY_EVENT_CONDITION = "공식 안내의 참가 자격·접수 일정·현장 조건을 확인하세요."
+_NON_EVENT_COPY = {
+    "release": ("출시 소식", "발매·판매 조건은 공식 출처에서 확인하세요."),
+    "reprint": ("재판·재출시 소식", "재판매·재입고 범위는 공식 출처에서 확인하세요."),
+    "merch": ("상품 소식", "상품 구성·판매 조건은 공식 출처에서 확인하세요."),
+    "movie": ("영화·영상 소식", "상영·공개 일정과 대상 지역은 공식 출처에서 확인하세요."),
+}
+
+
+def discovery_display_fields(row: dict) -> dict:
+    """Build display-only overrides for exact collector-generated placeholders."""
+    category = row.get("category")
+    if not isinstance(category, str) or category not in _NON_EVENT_COPY:
+        return {}
+    topic, condition = _NON_EVENT_COPY[category]
+    region = row.get("region")
+    region = region if isinstance(region, str) else ""
+    label = _DISCOVERY_REGIONS.get(region)
+    native = row.get("name_native")
+    display = {}
+    if label and isinstance(native, str) and native and row.get("name_ko") == f"{label} 공식 행사 · {native}":
+        display["name_ko"] = f"{label} 공식 {topic} · {native}"
+    if row.get("reward") == _DISCOVERY_EVENT_REWARD:
+        display["reward"] = "특전 정보는 공식 출처에서 확인하세요."
+    if row.get("condition") == _DISCOVERY_EVENT_CONDITION:
+        display["condition"] = condition
+    if region in _DISCOVERY_EVENT_LOCATIONS and row.get("location") == _DISCOVERY_EVENT_LOCATIONS[region]:
+        display["location"] = "대상 지역은 공식 출처에서 확인하세요."
+    return display
+
+
 def approved_url(url: str, *, allowed_hosts=None) -> str:
     value = validate_public_https_url(url, FETCH_ALLOWED if allowed_hosts is None else allowed_hosts)
     parsed = urllib.parse.urlsplit(value)
@@ -1122,23 +1161,25 @@ def discover(index: tuple[str, str, str]) -> tuple[list[dict], list[str]]:
             actual_region = event_region(region, native, target)
             if actual_region is None:
                 continue
-            rows.append({
+            row = {
                 "game": game,
                 "region": actual_region,
                 "category": classify_information_category(native),
-                "name_ko": native if actual_region == "KR" else f"{ {'JP':'일본','US':'미국','ASIA':'아시아','GLOBAL':'글로벌'}[actual_region] } 공식 행사 · {native}",
+                "name_ko": native if actual_region == "KR" else f"{_DISCOVERY_REGIONS[actual_region]} 공식 행사 · {native}",
                 "name_native": native,
                 "start_date": start,
                 "end_date": end,
                 "claim_deadline": end,
-                "reward": "공식 행사 안내에서 참가·입상 보상 확인",
-                "condition": "공식 안내의 참가 자격·접수 일정·현장 조건을 확인하세요.",
-                "location": {"KR": "한국 공식 개최점", "JP": "일본 공식 개최점", "US": "미국 공식 개최점", "ASIA": "아시아 공식 개최지", "GLOBAL": "글로벌 공식 행사 · 개최지역 확인 필요"}[actual_region],
+                "reward": _DISCOVERY_EVENT_REWARD,
+                "condition": _DISCOVERY_EVENT_CONDITION,
+                "location": _DISCOVERY_EVENT_LOCATIONS[actual_region],
                 "status": "진행 중" if dt.date.fromisoformat(start) <= event_today() else "예정",
                 "source": target,
                 "source_grade": "official",
                 "discovered_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-            })
+            }
+            row.update(discovery_display_fields(row))
+            rows.append(row)
     except (urllib.error.URLError, TimeoutError, OSError, ValueError, UnicodeDecodeError) as exc:
         errors.append(f"{region} {game} 신규행사 탐색: {diagnostic_exception(exc)}")
     return rows, errors
