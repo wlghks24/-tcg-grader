@@ -28,6 +28,41 @@ def git(*args):return read(ROOT,'--no-replace-objects',*args)
 def checked(raw,pin):
     assert len(raw)==pin['bytes'] and hashlib.sha256(raw).hexdigest()==pin['sha256']
     return raw
+def _checked_audit_linkage(name, old_pin, raw):
+    """Only the exact reviewed helper may extend the full-history checkout."""
+    from execution import tablet_audit_successor_20261206 as audit
+    audit.exact_audit_pins()  # Also validates the runtime tree, CSP and first manifest.
+    linking_tree = "c8ee9c803ee492c474d69aaca02b80ede196ef76"
+    rows = [row.split() for row in git("log", "--ancestry-path", "--max-count=256",
+           "--format=%H %T %P", audit.BASE + "..HEAD").decode().splitlines()]
+    parent, = [row[0] for row in rows if row[1:] == [audit.TREE, audit.BASE]]
+    linked, = [row[0] for row in rows if row[1:] == [linking_tree, parent]]
+    pathset = {name, audit.prior.MANIFEST, "execution/feature_fix_successor_20261205.py",
+               "execution/tablet_audit_successor_20261206.py",
+               "execution/tests/test_feature_fix_successor_20261205.py"}
+    actual = set(git("diff", "--no-renames", "--name-only", "-z", parent, linked).decode().split("\0"))
+    assert actual == pathset | {""}, "unexpected audit linkage inventory"
+    checked(audit.prior._regular(parent, name), old_pin)
+    committed = audit.prior._regular(linked, name)
+    if raw != committed:
+        # Permit only the exact follow-up that checks checkout identity.
+        cursor = linked
+        for tree in ("8f27e507f346b69b6a272ccefb4e413fd6a3f267",
+                     "3db3c6472a459fa7e813a860014179cbb5d2fea6",
+                     "cf279526dbceacea42730a44ba924e6bf110ac2c"):
+            previous = cursor
+            matches = [row[0] for row in rows if row[1:] == [tree, cursor]]
+            assert len(matches) == 1, "unreviewed checkout audit follow-up"
+            cursor = matches[0]
+        corrected = set(git("diff", "--no-renames", "--name-only", "-z",
+                            previous, cursor).decode().split("\0"))
+        assert corrected == {name, audit.prior.MANIFEST, ""}
+        assert audit.prior._regular(previous, name) == committed
+        committed = audit.prior._regular(cursor, name)
+    assert raw == committed, "unreviewed checkout audit linkage"
+    return audit.prior._digest(committed)
+
+
 @head_validation_request()
 @live_request
 def validate_history_checkout(name,prior_digest,*,repo=None):
@@ -56,9 +91,35 @@ def validate_history_checkout(name,prior_digest,*,repo=None):
         for part in (target,*target.parents):
             assert not part.is_symlink()
             if part==ROOT:break
-        raw=read_live(target);checked(raw,p)
-        assert raw==new[n]==git('show','HEAD:'+n)
-        assert current[n]==p
+        raw=read_live(target)
+        if n=='execution/tablet_feature_review_successor_20261203.py' and raw!=new[n]:
+            # The BOX attestation delegates only the changed source path. The
+            # full-history workflow and all other older helper pins stay exact.
+            from execution.feature_fix_successor_20261205 import BASE as fix_base, reviewed_fix_paths
+            descendant={'sha256': 'cb652e13a43dc0a26e3c2a7ac894d6bf7726c9e4983b358f19d40f685044c174', 'bytes': 17724}
+            if raw == checked(git('show', "74991d30d9b1d1abe07d8b9dcfdd7be738bc5589:"+n), descendant):
+                checked(raw, descendant)
+            else:
+                descendant = _checked_audit_linkage(n, descendant, raw)
+            assert raw==git('show','HEAD:'+n) and current[n]==descendant
+            assert reviewed_fix_paths(['box_knowledge_stats.js'],source=fix_base)==['box_knowledge_stats.js']
+        elif n=='execution/workspace_review_successor_v1018.py' and raw!=new[n]:
+            from execution import browser_ci_repair_successor_20261206 as repair
+            from execution.event_category_copy_successor_20261206 import regular, manifest_entry
+            _, source, rows = repair.history()
+            links = [row[0] for row in rows if row[1:] == ['a3121c6c4733cc8317308ebaab1506a11dd9dd50', source]]
+            assert len(links) == 1, 'unreviewed browser workspace helper'
+            link = links[0]
+            paths = set(git('diff','--no-renames','--name-only','-z',source,link).decode().split(chr(0)))
+            assert paths == {n, 'execution/browser_ci_repair_successor_20261206.py',
+                             'execution/tests/test_tablet_sync_successor_v1021.py', 'integrity_manifest.json', ''}
+            assert regular(source,n)[0] == new[n]
+            reviewed, pin = regular(link,n)
+            assert raw == reviewed == git('show','HEAD:'+n) and current[n] == manifest_entry(pin)
+        else:
+            checked(raw,p)
+            assert raw==new[n]==git('show','HEAD:'+n)
+            assert current[n]==p
     return True
 
 

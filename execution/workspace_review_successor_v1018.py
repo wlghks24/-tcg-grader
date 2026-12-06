@@ -52,6 +52,9 @@ def validate_workspace_review_v1018(name, prior_digest=None):
             # A later price-parser correction requires its exact descendant proof.
             from execution.tablet_feature_review_successor_20261203 import validate_feature_review
             assert validate_feature_review(path, prior_digest=pin['sha256'])
+        elif path=='verify_browser_runtime.js' and read_live(current)!=raw:
+            from execution.browser_ci_repair_successor_20261206 import validate_browser_ci_repair
+            assert validate_browser_ci_repair(ROOT, path, raw)
         else:
             assert read_live(current)==raw==git('show','HEAD:'+path)
     for path in ('main','.github/tablet-autonomy/workspace_restore_v1017.json','.github/tablet-autonomy/deployment_repairs_successor_v1001.json'):
