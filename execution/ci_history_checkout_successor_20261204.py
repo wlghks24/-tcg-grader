@@ -28,6 +28,26 @@ def git(*args):return read(ROOT,'--no-replace-objects',*args)
 def checked(raw,pin):
     assert len(raw)==pin['bytes'] and hashlib.sha256(raw).hexdigest()==pin['sha256']
     return raw
+def _checked_audit_linkage(name, old_pin, raw):
+    """Only the exact reviewed helper may extend the full-history checkout."""
+    from execution import tablet_audit_successor_20261206 as audit
+    audit.exact_audit_pins()  # Also validates the runtime tree, CSP and first manifest.
+    linking_tree = "c8ee9c803ee492c474d69aaca02b80ede196ef76"
+    rows = [row.split() for row in git("log", "--ancestry-path", "--max-count=256",
+           "--format=%H %T %P", audit.BASE + "..HEAD").decode().splitlines()]
+    parent, = [row[0] for row in rows if row[1:] == [audit.TREE, audit.BASE]]
+    linked, = [row[0] for row in rows if row[1:] == [linking_tree, parent]]
+    pathset = {name, audit.prior.MANIFEST, "execution/feature_fix_successor_20261205.py",
+               "execution/tablet_audit_successor_20261206.py",
+               "execution/tests/test_feature_fix_successor_20261205.py"}
+    actual = set(git("diff", "--no-renames", "--name-only", "-z", parent, linked).decode().split("\0"))
+    assert actual == pathset | {""}, "unexpected audit linkage inventory"
+    checked(audit.prior._regular(parent, name), old_pin)
+    committed = audit.prior._regular(linked, name)
+    assert raw == committed, "unreviewed checkout audit linkage"
+    return audit.prior._digest(committed)
+
+
 @head_validation_request()
 @live_request
 def validate_history_checkout(name,prior_digest,*,repo=None):
@@ -62,7 +82,10 @@ def validate_history_checkout(name,prior_digest,*,repo=None):
             # full-history workflow and all other older helper pins stay exact.
             from execution.feature_fix_successor_20261205 import BASE as fix_base, reviewed_fix_paths
             descendant={'sha256': 'cb652e13a43dc0a26e3c2a7ac894d6bf7726c9e4983b358f19d40f685044c174', 'bytes': 17724}
-            checked(raw,descendant)
+            if raw == checked(git('show', "74991d30d9b1d1abe07d8b9dcfdd7be738bc5589:"+n), descendant):
+                checked(raw, descendant)
+            else:
+                descendant = _checked_audit_linkage(n, descendant, raw)
             assert raw==git('show','HEAD:'+n) and current[n]==descendant
             assert reviewed_fix_paths(['box_knowledge_stats.js'],source=fix_base)==['box_knowledge_stats.js']
         else:
