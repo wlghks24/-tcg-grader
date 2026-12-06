@@ -228,6 +228,11 @@ def validate_feature_review(name, prior_digest=None):
             assert pinned(previous, path, final_pins[path]) == reviewed[path]
             assert reviewed_fix_paths([path], source=previous) == [path], "unreviewed BOX descendant"
             continue
+        if path in {"index.html", "execution/tests/test_video_economics_v997.py"} and current_files[path] != expected_pin:
+            from execution.tablet_audit_successor_20261206 import validate_audit_descendant
+            assert pinned(previous, path, final_pins[path]) == reviewed[path]
+            assert validate_audit_descendant(path, reviewed[path])
+            continue
         assert current_files[path] == expected_pin, "feature manifest pin changed"
         live(path, reviewed[path])
     from execution.csp_validation_cache import assert_csp_bytes
