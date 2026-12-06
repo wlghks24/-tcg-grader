@@ -69,6 +69,9 @@ def validate_v1014_sync():
     from execution.precollect_boundary_successor_20261129 import reviewed_precollect_paths
     exact_precollect = reviewed_precollect_paths(later, source=CANDIDATE)
     later = [name for name in later if name not in exact_precollect]
+    from execution.workspace_sync_scope_v1018 import reviewed_training_fix_scope
+    exact_training = reviewed_training_fix_scope(later, source=CANDIDATE)
+    later = [name for name in later if name not in exact_training]
     reviewed_later = [name for name in later if name in (RUNTIME, "tablet_autonomy_dashboard_v400.js")]
     if reviewed_later:
         from execution.video_market_successor_20261123 import EXPECTED as followup, validate_video_market_followup
