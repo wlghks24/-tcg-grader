@@ -105,3 +105,17 @@ def reviewed_photo_link_outcome_paths(paths, *, source, head="HEAD", repo=ROOT):
     for name in sorted(eligible):
         assert validate_photo_link_outcomes(name, pin(regular(source, name))["sha256"], repo=repo)
     return eligible
+
+def reviewed_photo_paths(paths, *, source, head="HEAD", repo=ROOT):
+    """Keep old snapshots and later diagnostics independently pinned."""
+    from execution.photo_snapshot_successor_20261206 import (
+        PHOTO, SYNC_SOURCES, V997_PHOTO, validate_photo_snapshot,
+    )
+    paths = list(paths)
+    if head != "HEAD" or len(paths) != len(set(paths)) or Path(repo).resolve() != ROOT:
+        return set()
+    result = reviewed_photo_link_outcome_paths(paths, source=source, head=head, repo=repo)
+    if PHOTO in paths and (source == V997_PHOTO or source in SYNC_SOURCES):
+        assert validate_photo_snapshot(source=source)
+        result.add(PHOTO)
+    return result

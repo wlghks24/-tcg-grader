@@ -66,9 +66,9 @@ def validate_v1014_sync():
     assert candidate["reviewed_sha256"] == {name: pin["reviewed_sha256"] for name, pin in PINS.items()}
     assert candidate["reviewed_bytes"] == {name: pin["reviewed_bytes"] for name, pin in PINS.items()}
     later = watched(contract, CANDIDATE, "HEAD")
-    from execution.photo_link_outcomes_successor_20261206 import reviewed_photo_link_outcome_paths
-    exact_photo_diagnostics = reviewed_photo_link_outcome_paths(later, source=CANDIDATE)
-    later = [path for path in later if path not in exact_photo_diagnostics]
+    from execution.photo_link_outcomes_successor_20261206 import reviewed_photo_paths
+    exact_photos = reviewed_photo_paths(later, source=CANDIDATE)
+    later = [path for path in later if path not in exact_photos]
     from execution.precollect_boundary_successor_20261129 import reviewed_precollect_paths
     exact_precollect = reviewed_precollect_paths(later, source=CANDIDATE)
     later = [name for name in later if name not in exact_precollect]
