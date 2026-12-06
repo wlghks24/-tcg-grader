@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 
+from execution.event_validation_reads_20261123 import read_live
 from execution.git_validation_cache import head_validation_request
 from execution.successor_git_reads_20261122 import read
 
@@ -49,7 +50,7 @@ def _live(name):
         if part == ROOT:
             break
     assert path.is_file(), name
-    return path.read_bytes()
+    return read_live(path)
 
 
 def _unique(rows):
