@@ -5519,6 +5519,9 @@ def preserve_reviewed_v884_scope(visible, source, head='HEAD'):
         from execution.workspace_sync_scope_v1018 import reviewed_training_fix_scope
         exact_training=reviewed_training_fix_scope(visible, source=source)
         visible=[path for path in visible if path not in exact_training]
+        from execution.photo_link_outcomes_successor_20261206 import reviewed_photo_link_outcome_paths
+        exact_photo=reviewed_photo_link_outcome_paths(visible, source=source, head=head, repo=ROOT)
+        visible=[path for path in visible if path not in exact_photo]
         # V1039's independently pinned updater must also reach the V883 bridge.
         from execution.precollect_boundary_successor_20261129 import preserve_precollect_scope
         visible = preserve_precollect_scope(visible, source, head)

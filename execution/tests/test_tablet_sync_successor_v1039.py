@@ -109,6 +109,13 @@ def assert_latest_reviewed_scope(testcase, version, candidate_commit, post):
         from execution.feature_fix_successor_20261205 import reviewed_fix_paths
         exact_fix = set(reviewed_fix_paths(remaining, source=CANDIDATE, reader=git))
         remaining = [name for name in remaining if name not in exact_fix]
+        from execution.events_collection_successor_20261123 import reviewed_promo_date_paths
+        from execution.photo_link_outcomes_successor_20261206 import reviewed_photo_paths
+        exact_event = reviewed_promo_date_paths(
+            [name for name in remaining if name == "execution/tablet_event_summary_v890.py"],
+            source=CANDIDATE, reader=git, current=live)
+        exact_photo = reviewed_photo_paths(remaining, source=CANDIDATE)
+        remaining = [name for name in remaining if name not in exact_event | exact_photo]
         testcase.assertIn(remaining, ([], ["update_promo_events.py"]))
         testcase.assertEqual(sorted(PINS), validate_v1039())
     else:
