@@ -1,7 +1,7 @@
 {
   "version": 2,
   "engine": "v109-card-identity-ocr-learning",
-  "generated_at": "2026-12-05T22:43:34+00:00",
+  "generated_at": "2026-12-06T00:23:33+00:00",
   "files": {
     ".github/workflows/agent-skills-guard.yml": {
       "sha256": "8da53795c2629debb8ff2085b61e2020792d49217429484e37a7177b5bcf642b",
@@ -3411,6 +3411,10 @@
       "sha256": "1f1596821349b54a6eef6f9688e264231fea880b5c74db01b254a6a694655ae5",
       "bytes": 11448
     },
+    "execution/photo_snapshot_successor_20261206.py": {
+      "sha256": "c6c9a14e58a73deef0ec2bc899df3d3b7f6cbd12b17f9cca43b90b130f66e12b",
+      "bytes": 3210
+    },
     "execution/precollect_boundary_successor_20261129.py": {
       "sha256": "99201914e55f5f5bfd4a26332ee41227f65182700f0e6646a415b3dc3efabd71",
       "bytes": 8343
@@ -4340,8 +4344,8 @@
       "bytes": 4466
     },
     "execution/tests/test_tablet_sync_successor_v1001.py": {
-      "sha256": "22c767e9c1acadf36c7377562d8a5472d5345a2131ccbe0419958f70a9478a3c",
-      "bytes": 7460
+      "sha256": "e237644cec62bfa91501a0d08e427e9c20cce351abd0627d786f11658e64598c",
+      "bytes": 7732
     },
     "execution/tests/test_tablet_sync_successor_v1003.py": {
       "sha256": "72b9bcf3ed8e375855913ad5ab83ced5f93084699b1b8f133579dda19f8c51cc",
@@ -4352,8 +4356,8 @@
       "bytes": 8622
     },
     "execution/tests/test_tablet_sync_successor_v1021.py": {
-      "sha256": "0368c5247d63adba3f0a3d1cf37f520ecb9a205a413d31745edde547c9041f46",
-      "bytes": 9826
+      "sha256": "9627b4ac51566dffb89cf4470d53b80a85bb264f55369ddc7c69cb1c5804d7be",
+      "bytes": 10098
     },
     "execution/tests/test_tablet_sync_successor_v1034.py": {
       "sha256": "b06eb2d091ef3357316d24749637df4fb5f09fc9060030be20c051f2335b5443",
@@ -4492,8 +4496,8 @@
       "bytes": 1290
     },
     "execution/tests/test_video_runtime_successor_v997.py": {
-      "sha256": "b844b1612e2feb6eb1967b164c977aeae32790a5f56b51369d4eaba7a30f6e93",
-      "bytes": 9592
+      "sha256": "eee3f9c331108465fa0b69b5512784c38bc3a761236469f37a27318fdd2d648c",
+      "bytes": 9851
     },
     "execution/tests/test_video_ui_successor_v881.py": {
       "sha256": "0e0e120220b65192cbe1f99d8dd54458d5aecc800c62f4efd815f3288b87e9a3",
