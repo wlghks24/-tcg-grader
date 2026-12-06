@@ -73,6 +73,7 @@ def scope_successor_evidence(root, reader, pinning, name, previous_pin, previous
     raw=read_live(manifest_path)
     assert raw==reader('show','HEAD:integrity_manifest.json')
     current_manifest=json.loads(raw)['files']
+    live_pins=dict(SCOPE_LIVE_PINS)
     for path,pin in SCOPE_LIVE_PINS.items():
         if path=='integrity_manifest.json': continue
         target=root/path
@@ -80,9 +81,16 @@ def scope_successor_evidence(root, reader, pinning, name, previous_pin, previous
         for part in (target,*target.parents):
             assert not part.is_symlink(),path
             if part==root: break
-        assert read_live(target)==combined[path]==pinning('HEAD',path,pin),path
+        live=read_live(target)
+        if path==promo and live!=combined[path]:
+            from execution.event_category_copy_successor_20261206 import validate_category_copy
+            approved,pin=validate_category_copy(root,path,combined[path])
+            assert live==approved==pinning('HEAD',path,pin),path
+            combined[path],live_pins[path]=approved,pin
+        else:
+            assert live==combined[path]==pinning('HEAD',path,pin),path
         assert current_manifest[path]=={'bytes':pin['bytes'],'sha256':pin['sha256']},path
-    return combined[name],SCOPE_LIVE_PINS[name]
+    return combined[name],live_pins[name]
 
 
 def git(*args): return read(ROOT,*args)
