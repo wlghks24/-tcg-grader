@@ -117,6 +117,11 @@ def validate_v1021_sync():
     from execution.feature_fix_successor_20261205 import reviewed_fix_paths
     exact_fix = set(reviewed_fix_paths(newer, source=CANDIDATE, reader=git))
     newer = [path for path in newer if path not in exact_fix]
+    if "verify_browser_runtime.js" in newer:
+        from execution.browser_ci_repair_successor_20261206 import validate_browser_ci_repair
+        name = "verify_browser_runtime.js"
+        assert validate_browser_ci_repair(ROOT, name, git("show", CANDIDATE + ":" + name))
+        newer = [path for path in newer if path != name]
     assert newer == [], "unreviewed newer watched change"
     for sha in (BASE, CANDIDATE):
         git("merge-base", "--is-ancestor", sha, "HEAD")
@@ -130,6 +135,10 @@ def validate_v1021_sync():
             from execution.tablet_feature_review_successor_20261203 import validate_feature_review
             assert validate_feature_review(relative, prior_digest=sha256)
             assert current == git("show", "HEAD:" + relative)
+        elif relative == "verify_browser_runtime.js" and current != raw:
+            from execution.browser_ci_repair_successor_20261206 import validate_browser_ci_repair
+            assert validate_browser_ci_repair(ROOT, relative, raw)
+            assert current == git("show","HEAD:"+relative)
         else:
             assert current == raw == git("show", "HEAD:" + relative)
         assert validate_workspace_review_v1018(relative) is True
