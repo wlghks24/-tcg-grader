@@ -8,6 +8,8 @@ REGIONS = {'KR':'한국','JP':'일본','US':'미국','CN':'중국','CN-S':'중�
            'CN-T':'대만 번체','TW':'대만','HK':'홍콩','ASIA':'아시아','GLOBAL':'글로벌'}
 REGION_GROUPS = {'CN_GROUP': frozenset({'CN', 'CN-S', 'CN-T'})}
 REGION_CHOICES = {**REGIONS, 'CN_GROUP': '중판 전체 (중국·간체·번체)'}
+CATEGORY_CHOICES = {key: value for key, value in CATEGORIES.items() if key != 'collab'}
+CATEGORY_CHOICES['streaming'] = '스트리밍·시리즈'
 
 
 def kind(row):
@@ -34,9 +36,10 @@ def filter_view(events, options):
     choices = {key:sorted({value for r in rows if isinstance(value := (
         kind(r) if key=='category' else r.get('lifecycle' if key=='status' else key)),str) and value})
         for key,_ in FIELDS}
-    # Regions are selectable even when a country has no stored rows; zero-match
-    # is distinct from a failed source read.
-    choices['region'] = sorted(set(choices['region']) | set(REGION_CHOICES))
+    # Keep known filters stable even when the latest snapshot has no matching
+    # rows. A valid empty result is distinct from invalid input or a read error.
+    for key, configured in (('region', REGION_CHOICES), ('category', CATEGORY_CHOICES), ('status', LIFECYCLE)):
+        choices[key] = sorted(set(choices[key]) | set(configured))
     selected, invalid = {}, False
     for key in [key for key,_ in FIELDS]+['query']:
         raw = options.get('event_'+key, [''])
@@ -59,8 +62,7 @@ def render(events, options, render_news):
     e=lambda value:html.escape(str(value),quote=True)
     controls=[]
     for key,label in FIELDS:
-        labels=REGION_CHOICES if key=='region' else LIFECYCLE if key=='status' else {
-            **CATEGORIES,'anniversary':'기념 행사','streaming':'스트리밍·시리즈'} if key=='category' else {}
+        labels=REGION_CHOICES if key=='region' else LIFECYCLE if key=='status' else CATEGORY_CHOICES if key=='category' else {}
         choices=['<option value="">전체</option>']
         for value in state['choices'][key]:
             selected=' selected' if state['selected'][key]==value else ''

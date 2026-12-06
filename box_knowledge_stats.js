@@ -58,13 +58,15 @@ function releaseState(row){
 }
 // A dated listing is a recent market signal, not proof of a completed trade.
 const RECENT_MARKET_DAYS=14;
-function recentVerifiedMarketSignal(row){
- if(!priced(row)||daysOld(row?.market_observed_at||row?.source_date)>RECENT_MARKET_DAYS)return false;
+function healthyMarketSource(row){
  if(String(row?.link_status||'').trim()!=='정상')return false;
  try{
   const url=new URL(String(row?.source||''));
   return url.protocol==='https:'&&!url.username&&!url.password&&(!url.port||url.port==='443');
  }catch(_){return false}
+}
+function recentVerifiedMarketSignal(row){
+ return priced(row)&&daysOld(row?.market_observed_at||row?.source_date)<=RECENT_MARKET_DAYS&&healthyMarketSource(row);
 }
 function boxEvidenceKey(country,name,game){
  if(typeof country!=='string'||!country.trim()||typeof name!=='string'||!name.trim()
@@ -234,11 +236,10 @@ function watchPoints(row){
  if(!row)return 0;
  // "판매·출시 확인 중" and partial/unconfirmed claims are not verified sales.
  const status=String(row.sale_status||'').trim();
- let score=/^(?:거래중|판매중)$/.test(status)?12:0;
  // This is an activity observation, not a completed-sale proof.
  const age=daysOld(row?.market_observed_at||row?.source_date);
- if(age<=7)score+=8;else if(age<=30)score+=5;else if(age<=90)score+=2;
- return Math.min(20,score);
+ if(age>RECENT_MARKET_DAYS||!healthyMarketSource(row))return 0;
+ return (/^(?:거래중|판매중)$/.test(status)?12:0)+(age<=7?8:5);
 }
 function linkPoints(row){return String(row?.link_status||'').trim()==='정상'?5:0}
 function hotRows(asset){

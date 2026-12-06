@@ -24,6 +24,7 @@ MAX_SECONDS=30
 MAX_FEATURE_STORE_BYTES=64_000_000
 FEATURE_SCHEMA=2
 FEATURE_WIDTH=288
+EVALUATION_FINGERPRINT_VERSION=1
 
 
 def digest(value):
@@ -61,6 +62,23 @@ def pixels(data):
                                  sum(hist[32:])/count,sum(hist[96:])/count,
                                  sum(tile.histogram()[240:])/count,ImageStat.Stat(edges).mean[0]/255])
         return features
+
+
+def split_for_group(group):
+    fold=int(group[:8],16)%10
+    return 'holdout' if fold==0 else 'validation' if fold==1 else 'train'
+
+
+def receipt_partitions(scope, identity, cert):
+    group=digest((scope,identity))
+    return {'group':group,'cert_group':digest((scope,cert)),'split':split_for_group(group)}
+
+
+def validate_receipt_partitions(stored, scope, identity, cert):
+    if stored.get('image_hash')!=stored.get('feature_digest'):
+        raise ValueError('FEATURE_RECEIPT_HASH_MISMATCH')
+    if any(stored.get(key)!=value for key,value in receipt_partitions(scope,identity,cert).items()):
+        raise ValueError('FEATURE_RECEIPT_PARTITION_MISMATCH')
 
 
 def load_rows(root, manifest, registry, cache=None):
@@ -105,6 +123,7 @@ def load_rows(root, manifest, registry, cache=None):
                 stored['certification_id']=cert;stored['source_sha256']=row.get('image_sha256')
                 if stored['scope']!=scope or stored.get('identity')!=identity or stored.get('receipt_key')!=receipt_key:
                     raise ValueError('FEATURE_RECEIPT_IDENTITY_MISMATCH')
+                validate_receipt_partitions(stored,scope,identity,cert)
                 key=(company,cert)
                 if key in seen or stored['image_hash'] in seen:raise ValueError('DUPLICATE_PHOTO_OR_CERT')
                 seen.update((key,stored['image_hash']));rows.append(stored);continue
@@ -123,10 +142,8 @@ def load_rows(root, manifest, registry, cache=None):
             if key in seen or ph in seen:raise ValueError('DUPLICATE_PHOTO_OR_CERT')
             seen.update((key,ph))
             if key not in known_certs:new_certificates+=1
-            group=digest((scope,identity))
-            fold=int(group[:8],16)%10
             rows.append({'feature_schema':FEATURE_SCHEMA,'scope':scope,'identity':identity,'grade':float(grade),'x':features,
-                         'certification_id':cert,'source_sha256':sha,'receipt_key':receipt_key,'feature_digest':digest(features),'image_hash':ph,'group':group,'cert_group':digest((scope,cert)),'split':'holdout' if fold==0 else 'validation' if fold==1 else 'train'})
+                         'certification_id':cert,'source_sha256':sha,'receipt_key':receipt_key,'feature_digest':ph,'image_hash':ph,**receipt_partitions(scope,identity,cert)})
         except (ValueError,KeyError,OSError,TypeError) as exc:
             rejected[str(exc) if isinstance(exc,ValueError) else type(exc).__name__]+=1
     # A new reviewed inbox batch must not erase prior admitted learning values.
@@ -144,6 +161,7 @@ def load_rows(root, manifest, registry, cache=None):
                 raise ValueError('INVALID_RETAINED_FEATURES')
             if stored['feature_digest']!=digest(stored['x']) or key!=digest((scope,cert,stored['identity'],stored['source_sha256'])):
                 raise ValueError('RETAINED_RECEIPT_HASH_MISMATCH')
+            validate_receipt_partitions(stored,scope,stored['identity'],cert)
             cert_key=(scope[2],cert)
             if cert_key in seen or stored['image_hash'] in seen:continue
             if len(rows)>=MAX_ROWS:raise ValueError('FEATURE_POOL_CAPACITY')
@@ -293,8 +311,7 @@ def run(root,manifest,output,*,train=False,registry=None):
             for task in ('identity','grade'):
                 def partition(row):
                     if task=='grade':return row['split']
-                    fold=int(row['cert_group'][:8],16)%10
-                    return 'holdout' if fold==0 else 'validation' if fold==1 else 'train'
+                    return split_for_group(row['cert_group'])
                 parts={s:[r for r in group if partition(r)==s] for s in ('train','validation','holdout')}
                 classes=sorted(set(r['identity'] for r in group));counts=Counter(r['identity'] if task=='identity' else int(r['grade']) for r in group)
                 gaps=[]
@@ -308,7 +325,9 @@ def run(root,manifest,output,*,train=False,registry=None):
                     support, grade_gaps = grade_split_support(parts, len(group))
                     report['grade_support_by_split'] = support
                     gaps.extend(grade_gaps)
-                fingerprint=digest((FEATURE_SCHEMA,sorted((r['group'],r['image_hash'],r['grade']) for r in group)))
+                fingerprint=digest((EVALUATION_FINGERPRINT_VERSION,FEATURE_SCHEMA,scope,task,
+                                    [(split,sorted((r['identity'],r['image_hash'],r['grade']) for r in sample))
+                                     for split,sample in parts.items()]))
                 path=output/(digest((scope,task))[:20]+'.challenger.json')
                 previous=json.loads(safe_read_text(path,max_bytes=250_000)) if path.exists() else {}
                 if not isinstance(previous,dict):raise ValueError('INVALID_CHALLENGER_ARTIFACT')
