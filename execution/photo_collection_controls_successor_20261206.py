@@ -1,8 +1,10 @@
 """Exact V645 follow-up for local image collection controls, not a device receipt."""
 import hashlib
+from pathlib import Path
+import subprocess
 
 from execution.event_category_copy_successor_20261206 import (
-    checked_manifest, current_file, git, manifest_entry, regular,
+    ROOT, checked_manifest, current_file, git, manifest_entry, regular,
 )
 from execution.event_validation_reads_20261123 import live_request
 from execution.git_validation_cache import head_validation_request
@@ -49,3 +51,26 @@ def validate_image_collection_controls(name, historic_digest):
         assert hashlib.sha256(raw).hexdigest() == pin["sha256"], path
         assert entries[path] == manifest_entry(pin), path
     return True
+
+
+V646_SOURCE = "5368cbfe8f4d4a2390c4168705c3e1c4e43e96ca"
+
+
+@head_validation_request(share_objects=True)
+@live_request
+def preserve_v646_image_controls_scope(visible, source, head="HEAD", *, prior_head=None, repo=None):
+    """Delegate only the exact image-control descendant of the V646 watched source."""
+    if (source != V646_SOURCE or head != "HEAD" or prior_head not in (None, "HEAD")
+            or (repo is not None and Path(repo).resolve() != ROOT)
+            or not PATHS.intersection(visible) or len(visible) != len(set(visible))):
+        return visible
+    try:
+        git("merge-base", "--is-ancestor", V646_SOURCE, BASE)
+        watched = PATHS.intersection(visible)
+        for name in sorted(watched):
+            old_raw, old_pin = regular(V646_SOURCE, name)
+            assert regular(BASE, name)[0] == old_raw, "earlier image-control change"
+            assert validate_image_collection_controls(name, old_pin["sha256"])
+        return [name for name in visible if name not in watched]
+    except (AssertionError, OSError, ValueError, KeyError, subprocess.SubprocessError):
+        return visible  # Missing or changed evidence continues to block release.
