@@ -44,6 +44,21 @@ def _checked_audit_linkage(name, old_pin, raw):
     assert actual == pathset | {""}, "unexpected audit linkage inventory"
     checked(audit.prior._regular(parent, name), old_pin)
     committed = audit.prior._regular(linked, name)
+    if raw != committed:
+        # Permit only the exact follow-up that checks checkout identity.
+        cursor = linked
+        for tree in ("8f27e507f346b69b6a272ccefb4e413fd6a3f267",
+                     "3db3c6472a459fa7e813a860014179cbb5d2fea6",
+                     "cf279526dbceacea42730a44ba924e6bf110ac2c"):
+            previous = cursor
+            matches = [row[0] for row in rows if row[1:] == [tree, cursor]]
+            assert len(matches) == 1, "unreviewed checkout audit follow-up"
+            cursor = matches[0]
+        corrected = set(git("diff", "--no-renames", "--name-only", "-z",
+                            previous, cursor).decode().split("\0"))
+        assert corrected == {name, audit.prior.MANIFEST, ""}
+        assert audit.prior._regular(previous, name) == committed
+        committed = audit.prior._regular(cursor, name)
     assert raw == committed, "unreviewed checkout audit linkage"
     return audit.prior._digest(committed)
 
