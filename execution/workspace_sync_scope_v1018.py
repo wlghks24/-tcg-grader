@@ -25,5 +25,7 @@ def reviewed_workspace_scope_v1018(paths, *, source=None):
     from execution.precollect_boundary_successor_20261129 import reviewed_precollect_paths
     if source is None:
         return result
+    from execution.photo_link_outcomes_successor_20261206 import reviewed_photo_paths
     return (result | reviewed_precollect_paths(paths, source=source)
-            | reviewed_training_fix_scope(paths, source=source))
+            | reviewed_training_fix_scope(paths, source=source)
+            | reviewed_photo_paths(paths, source=source))

@@ -57,6 +57,9 @@ def validate_v1036():
     require(watched(c,BASE,CANDIDATE)==sorted(PINS), 'candidate watched scope')
     require(watched(c,PREVIOUS,CANDIDATE)==[NAME], 'unexpected transition')
     post = watched(c,CANDIDATE,'HEAD')
+    from execution.photo_link_outcomes_successor_20261206 import reviewed_photo_paths
+    exact_photos = reviewed_photo_paths(post, source=CANDIDATE)
+    post = [path for path in post if path not in exact_photos]
     require(len(post)==len(set(post)), 'duplicate watched evidence')
     from execution.tablet_feature_review_successor_20261203 import reviewed_feature_paths
     exact_features = reviewed_feature_paths(post, source=CANDIDATE)
