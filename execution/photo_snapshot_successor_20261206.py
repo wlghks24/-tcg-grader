@@ -12,6 +12,7 @@ REGRESSION = "execution/tests/test_tablet_photo_cross_snapshot_20261206.py"
 MANIFEST = "integrity_manifest.json"
 V997_PHOTO = "411e410a35786a565501515886b32c66401af902"
 SYNC_SOURCES = frozenset((
+    "ba88782137041467190f252412c1a19858cadc66",  # V1003
     "e5875ab638db531dbc805fa2967c236840afdfe9",  # V1001
     "3aacfbeef3436837ac47b80f9785cd3898e3d67d",  # V1021
 ))
