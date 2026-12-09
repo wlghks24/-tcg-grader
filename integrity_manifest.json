@@ -7924,8 +7924,8 @@
       "bytes": 11625
     },
     "execution/ci_history_checkout_successor_20261204.py": {
-      "sha256": "9fac1cb974ab8ed9906802fba1fd2ca09af08e473346732f0965acf61b8bc1bf",
-      "bytes": 5636
+      "sha256": "b39d41b9447a4810bbf547a622dd2cbca43745109e5676d82b22e5c56879f30b",
+      "bytes": 6736
     },
     "execution/ci_regression_budget_successor_20261204.py": {
       "sha256": "68dfec345c579b84be2c57aa0b58feaca59c862a242dee0a4e39154d9dfd2561",
