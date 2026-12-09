@@ -13,6 +13,25 @@ EXPECTED={'schema': 'tcg-workspace-review/v1018', 'baseline_commit': '19bf209fc6
 @head_validation_request()
 @live_request
 def validate_workspace_review_v1018(name, prior_digest=None):
+    if name == 'execution/tablet_unified_runtime_v889.py':
+        # A single reviewed successor; all older workspace siblings remain pinned.
+        assert prior_digest == '88ab3ecff5840077a4e0e1ca117c7f2490068a65e2c929f56df82c0e7e1343e6'
+        assert validate_workspace_review_v1018('index.html')
+        base = 'ff0fb88ab486e4f878159f3a91865aff3818deca'
+        candidate = 'd142fc48c2dd34cf13c160fcbb7580a08e981d9c'
+        def git(*a): return read_git(ROOT, *a)
+        git('merge-base', '--is-ancestor', base, candidate)
+        git('merge-base', '--is-ancestor', candidate, 'HEAD')
+        assert git('diff', '--no-renames', '--name-only', base, candidate).decode().splitlines() == [name]
+        before = git('show', base + ':' + name)
+        raw = git('show', candidate + ':' + name)
+        assert hashlib.sha256(before).hexdigest() == prior_digest
+        assert hashlib.sha256(raw).hexdigest() == '216efa2d84d35d0e9ede35567fe7393a7ecb15e99a8363a6758f7c5d321aa289'
+        assert len(raw) == 15154
+        current = ROOT / name
+        assert current.is_file() and not current.is_symlink()
+        assert read_live(current) == raw == git('show', 'HEAD:' + name)
+        return True
     if name == 'execution/tablet_workspace_verify_v1017.py':
         assert prior_digest == '6c5632d8824fc742ed75b6bb7182380a03cbbc5033c79516797e67f07389482d'
         # Preserve the entire original V1018 review and its live siblings.
