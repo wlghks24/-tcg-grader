@@ -56,9 +56,24 @@ def validate_history_checkout(name,prior_digest,*,repo=None):
         for part in (target,*target.parents):
             assert not part.is_symlink()
             if part==ROOT:break
-        raw=read_live(target);checked(raw,p)
-        assert raw==new[n]==git('show','HEAD:'+n)
-        assert current[n]==p
+        raw=read_live(target)
+        if n=='execution/workspace_review_successor_v1018.py' and raw!=new[n]:
+            # Preserve the immutable full-history proof above. Accept only the
+            # exact reviewed Tailscale successor, never arbitrary live edits.
+            successor_base='792b0e8aae64787bee561ca617337232866d7610'
+            successor='c3dcc46f263f562ceededa64188ff06f10f2c69f'
+            successor_pin={'sha256':'301a6ed85e0a1fd91ad2b6573a9516739d10138e766edc6fcc1c8c5ba68503ff','bytes':6216}
+            git('merge-base','--is-ancestor',candidate,successor_base)
+            assert git('rev-list','--parents','-n','1',successor).decode().split()==[successor,successor_base]
+            git('merge-base','--is-ancestor',successor,'HEAD')
+            assert git('diff','--no-renames','--name-only','-z',successor_base,successor).decode().split('\0')==[n,'']
+            assert checked(git('show',successor_base+':'+n),p)==new[n]
+            assert raw==checked(git('show',successor+':'+n),successor_pin)==git('show','HEAD:'+n)
+            assert current[n]==successor_pin
+        else:
+            checked(raw,p)
+            assert raw==new[n]==git('show','HEAD:'+n)
+            assert current[n]==p
     return True
 
 
