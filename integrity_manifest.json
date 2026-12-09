@@ -3616,8 +3616,8 @@
       "bytes": 7722
     },
     "execution/tablet_unified_runtime_v889.py": {
-      "sha256": "88ab3ecff5840077a4e0e1ca117c7f2490068a65e2c929f56df82c0e7e1343e6",
-      "bytes": 13279
+      "sha256": "216efa2d84d35d0e9ede35567fe7393a7ecb15e99a8363a6758f7c5d321aa289",
+      "bytes": 15154
     },
     "execution/tablet_unified_ui_v890.py": {
       "sha256": "f8bc95f52673a9923f399dfacf6612bdcbb823f776d047aaa837b6f7e9d576f9",
@@ -4343,6 +4343,10 @@
       "sha256": "eb352227d3f3f846a8d4ea389973ec16f6f313e616e822742d5078f55e722846",
       "bytes": 7936
     },
+    "execution/tests/test_tailscale_approved_read_20261210.py": {
+      "sha256": "6c97e883456a30e07abb2792eadd14dbc65d3f8cecbe496a8264e29f64cecc75",
+      "bytes": 4973
+    },
     "execution/tests/test_tablet_unified_runtime_v889.py": {
       "sha256": "7ccd3df05f4346379e8bad224226edafdfe3c92f83e2e448f97bf177eb302514",
       "bytes": 11521
@@ -4508,8 +4512,8 @@
       "bytes": 5556
     },
     "execution/workspace_review_successor_v1018.py": {
-      "sha256": "d8a32c34db0db836e3732666edf41a4a62568947111cee42f95007788e323db5",
-      "bytes": 5020
+      "sha256": "301a6ed85e0a1fd91ad2b6573a9516739d10138e766edc6fcc1c8c5ba68503ff",
+      "bytes": 6216
     },
     "execution/workspace_sync_scope_v1018.py": {
       "sha256": "7d39aa0b17a6069566247497c29e9790dd383ed6e9dfcc678b179220c2356f03",
