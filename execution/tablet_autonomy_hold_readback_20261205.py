@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import os
 from pathlib import Path
 import re
@@ -23,11 +22,29 @@ def row(value: Any) -> dict:
 def unit(value: Any) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (float, int)):
         return None
-    return float(value) if math.isfinite(value) and 0 <= value <= 1 else None
+    return float(value) if 0 <= value <= 1 else None
 
 
 def label(value: Any) -> str | None:
     return value if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_:.-]{1,160}", value) else None
+
+
+def source_health_direction(report, delta):
+    """Infer direction only for a blocked preview with one feasible prior score."""
+    gate = row(report.get("v382_autonomous_gate"))
+    kpis = row(report.get("v382_kpis"))
+    current = unit(row(kpis.get("dimensions")).get("source_health"))
+    if gate.get("allow_execution") is not False or current is None or delta is None or delta <= 0:
+        return "UNKNOWN"
+    # Components are rounded to six decimals. Keep boundary uncertainty.
+    margin = 0.0000005 + 1e-12
+    could_increase = current - delta >= -margin
+    could_decrease = current + delta <= 1 + margin
+    if could_increase and not could_decrease:
+        return "INCREASED"
+    if could_decrease and not could_increase:
+        return "DECREASED"
+    return "UNKNOWN"
 
 
 def summarize(report: Any) -> dict:
@@ -72,6 +89,7 @@ def summarize(report: Any) -> dict:
         "drift_level": label(drift.get("level")),
         "drift_score": unit(drift.get("score")),
         "absolute_changes": components,
+        "source_health_direction": source_health_direction(data, components.get("source_health")),
         "largest_change_dimension": max(components, key=components.get) if components else None,
         "change_direction": "NOT_ESTABLISHED_FROM_ABSOLUTE_CHANGES",
         "selected_policy_action": label(selection.get("champion_action")),

@@ -75,6 +75,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--log", type=Path, required=True)
     parser.add_argument("--exit-code", type=int, required=True)
+    parser.add_argument("--describe", action="store_true")
     args = parser.parse_args()
     if args.exit_code != 2:
         return 1
@@ -82,7 +83,15 @@ def main() -> int:
         result = read_final_result(args.log)
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
         import tablet_autonomous_evolution_v400 as controller
-        return 0 if is_policy_hold(args.exit_code, result, controller._HOLD_STATUSES) else 1
+        if not is_policy_hold(args.exit_code, result, controller._HOLD_STATUSES):
+            return 1
+        if args.describe:
+            from execution.tablet_autonomy_hold_readback_20261205 import summarize
+            detail = summarize(result)
+            fields = [result["v400_status"], detail["first_reported_blocking_gate"],
+                      detail["first_gate_status"], *detail["first_gate_reasons"][:3]]
+            print(" / ".join(dict.fromkeys(field for field in fields if field)))
+        return 0
     except (OSError, UnicodeError, ValueError, TypeError, RecursionError, ImportError):
         return 1
 

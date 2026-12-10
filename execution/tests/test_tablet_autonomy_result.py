@@ -109,7 +109,10 @@ class ResultTests(unittest.TestCase):
                 script = '''set -euo pipefail
 ROOT="$1"; LOG_DIR="$2"; rc_fixture="$3"; final_fixture="$4"
 now() { printf test; }
-write_autonomy_status() { printf '%s' "$1" > "$LOG_DIR/status"; }
+write_autonomy_status() {
+  printf '%s' "$1" > "$LOG_DIR/status"
+  printf '%s' "$2" > "$LOG_DIR/message"
+}
 python() {
   case "$1" in
     *tablet_autonomy_result.py) command python "$@" ;;
@@ -121,11 +124,22 @@ python() {
   esac
 }
 ''' + function + '\nrun_autonomy_cycle\n'
-                Path(tmp, 'result.json').write_text(json.dumps(result()) + '\n')
+                report = result()
+                report['v382_autonomous_gate'] = {
+                    'allow_execution': False, 'status': 'V382_DRIFT_RECOVERY_ONLY',
+                    'reasons': ['HIGH_DRIFT_RECOVERY_ONLY', 'bad\nstatus', 'bad value']}
+                Path(tmp, 'result.json').write_text(json.dumps(report) + '\n')
                 run = subprocess.run(['bash', '-c', script, 'test', str(ROOT), tmp, str(rc), final], capture_output=True)
                 with self.subTest(rc=rc, final=final):
                     self.assertEqual(run.returncode, rc, run.stderr.decode())
                     self.assertEqual(Path(tmp, 'status').read_text(), expected)
+                    message = Path(tmp, 'message').read_text()
+                    if expected == 'HOLD':
+                        self.assertIn('v382_autonomous_gate', message)
+                        self.assertIn('HIGH_DRIFT_RECOVERY_ONLY', message)
+                        self.assertNotIn('bad', message)
+                    else:
+                        self.assertNotIn('HIGH_DRIFT_RECOVERY_ONLY', message)
 
 
 if __name__ == '__main__':

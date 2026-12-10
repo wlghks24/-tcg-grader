@@ -45,6 +45,21 @@ class HoldReadbackTests(unittest.TestCase):
         self.assertEqual(result["change_direction"], "NOT_ESTABLISHED_FROM_ABSOLUTE_CHANGES")
         self.assertFalse(result["current_device_status_verified"])
 
+    def test_source_direction_requires_one_possible_baseline_and_a_blocked_preview(self):
+        report = saved_cycle()
+        for current, delta, direction in (
+            (.763158, .605263, "INCREASED"), (.157895, .605263, "DECREASED"),
+            (.5, .1, "UNKNOWN"), (.4, .7, "UNKNOWN"), (.5, .5000004, "UNKNOWN"),
+            (True, .605263, "UNKNOWN"), (.763158, None, "UNKNOWN"),
+        ):
+            with self.subTest(current=current, delta=delta):
+                report["v382_kpis"] = {"dimensions": {"source_health": current}}
+                report["v382_drift"]["components"]["source_health"] = delta
+                self.assertEqual(readback.summarize(report)["source_health_direction"], direction)
+        report["v382_drift"]["components"]["source_health"] = .605263
+        report["v382_autonomous_gate"]["allow_execution"] = True
+        self.assertEqual(readback.summarize(report)["source_health_direction"], "UNKNOWN")
+
     def test_no_mutation_and_no_gate_promotion(self):
         report = saved_cycle()
         before = copy.deepcopy(report)
@@ -59,7 +74,7 @@ class HoldReadbackTests(unittest.TestCase):
     def test_malformed_fields_and_nonfinite_scores_stay_unknown(self):
         report = saved_cycle()
         report["v382_drift"]["components"] = {"source_health": float("nan"), "neural_consensus": True}
-        report["v382_drift"]["score"] = float("inf")
+        report["v382_drift"]["score"] = 10 ** 400
         report["policy_evolution_v381"]["selection"]["champion"]["verified_samples"] = True
         report["policy_evolution_v381"]["candidate_actions"] = [{"action_id": []}, None]
         report["v382_autonomous_gate"]["reasons"] = 123
