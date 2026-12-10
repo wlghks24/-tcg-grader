@@ -7960,12 +7960,12 @@
       "bytes": 8261
     },
     "execution/tablet_autonomy_hold_readback_20261205.py": {
-      "sha256": "8f24ab345f38650dc32db31b359e59dece8934e6f3f24908f105c1b9a9b7347b",
-      "bytes": 5668
+      "sha256": "2d333c4767f53bba2a851a3798baee64a45e7b0392d9dde6908777885d1df7c0",
+      "bytes": 6551
     },
     "execution/tests/test_tablet_autonomy_hold_readback_20261205.py": {
-      "sha256": "f020d76306ee81f7f664148d19805857e3fbe7e0c5063926d7e349b1d2ebb47b",
-      "bytes": 6419
+      "sha256": "c1a4b57e1988911707b64292a70c1dc6fdbbf0d692f47a6ec7d613d761eb6c83",
+      "bytes": 7365
     }
   },
   "mutable_json": {},
