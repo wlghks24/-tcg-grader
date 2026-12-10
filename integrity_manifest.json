@@ -3316,8 +3316,8 @@
       "bytes": 4110
     },
     "execution/ci_history_checkout_successor_20261204.py": {
-      "sha256": "7629ad767cac45c55eed5a5c1c52e5d2ab0073b8f33f1187ef1a0fe67b56d5fd",
-      "bytes": 9706
+      "sha256": "9fe783d4ddfecfdb781325405c446c96aada8ede1dadcd8a98d7840e23b70432",
+      "bytes": 11329
     },
     "execution/ci_regression_budget_successor_20261204.py": {
       "sha256": "68dfec345c579b84be2c57aa0b58feaca59c862a242dee0a4e39154d9dfd2561",
@@ -3668,8 +3668,8 @@
       "bytes": 7722
     },
     "execution/tablet_unified_runtime_v889.py": {
-      "sha256": "88ab3ecff5840077a4e0e1ca117c7f2490068a65e2c929f56df82c0e7e1343e6",
-      "bytes": 13279
+      "sha256": "216efa2d84d35d0e9ede35567fe7393a7ecb15e99a8363a6758f7c5d321aa289",
+      "bytes": 15154
     },
     "execution/tablet_unified_ui_v890.py": {
       "sha256": "f8bc95f52673a9923f399dfacf6612bdcbb823f776d047aaa837b6f7e9d576f9",
@@ -4616,8 +4616,8 @@
       "bytes": 5556
     },
     "execution/workspace_review_successor_v1018.py": {
-      "sha256": "a477a7e111efed0abf13c2bc7fc4b8303a860b4f51196a33d8afdfa3636cf97d",
-      "bytes": 5257
+      "sha256": "d9bad409c9422cc8aa97ddd6be1dd33dbe2e2724d9a3927340ee2d30645312e7",
+      "bytes": 6453
     },
     "execution/workspace_sync_scope_v1018.py": {
       "sha256": "29299bc21e73bc0f83b27d0b750c97a566ea8b24c2f1c8e80ec5939db9033c05",
@@ -8018,6 +8018,10 @@
     "학습자료_백업.bat": {
       "sha256": "ede8c9bf5a23df86776c5d9b518c8031f9695bd69085259a18c7e5ed994a34e1",
       "bytes": 396
+    },
+    "execution/tests/test_tailscale_approved_read_20261210.py": {
+      "sha256": "6c97e883456a30e07abb2792eadd14dbc65d3f8cecbe496a8264e29f64cecc75",
+      "bytes": 4973
     }
   },
   "mutable_json": {},

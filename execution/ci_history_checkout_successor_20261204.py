@@ -115,7 +115,27 @@ def validate_history_checkout(name,prior_digest,*,repo=None):
                              'execution/tests/test_tablet_sync_successor_v1021.py', 'integrity_manifest.json', ''}
             assert regular(source,n)[0] == new[n]
             reviewed, pin = regular(link,n)
-            assert raw == reviewed == git('show','HEAD:'+n) and current[n] == manifest_entry(pin)
+            assert manifest_entry(pin)['sha256'] == hashlib.sha256(reviewed).hexdigest()
+            # Preserve the immutable full-history proof above. Accept only the
+            # exact reviewed Tailscale successor, never arbitrary live edits.
+            successor_base='792b0e8aae64787bee561ca617337232866d7610'
+            successor='c3dcc46f263f562ceededa64188ff06f10f2c69f'
+            successor_pin={'sha256':'301a6ed85e0a1fd91ad2b6573a9516739d10138e766edc6fcc1c8c5ba68503ff','bytes':6216}
+            git('merge-base','--is-ancestor',candidate,successor_base)
+            assert git('rev-list','--parents','-n','1',successor).decode().split()==[successor,successor_base]
+            git('merge-base','--is-ancestor',successor,'HEAD')
+            assert git('diff','--no-renames','--name-only','-z',successor_base,successor).decode().split('\0')==[n,'']
+            assert checked(git('show',successor_base+':'+n),p)==new[n]
+            tailscale = checked(git('show',successor+':'+n),successor_pin)
+            # Both reviewed descendants made disjoint insertions in this helper.
+            anchor = b"    if name == 'execution/tablet_workspace_verify_v1017.py':"
+            assert new[n].count(anchor) == reviewed.count(anchor) == tailscale.count(anchor) == 1
+            before, after = new[n].split(anchor)
+            assert tailscale.startswith(before) and tailscale.endswith(anchor + after)
+            addition = tailscale[len(before):-len(anchor + after)]
+            assert reviewed.startswith(before + anchor)
+            assert raw == before + addition + reviewed[len(before):] == git('show','HEAD:'+n)
+            assert current[n] == {'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw)}
         else:
             checked(raw,p)
             assert raw==new[n]==git('show','HEAD:'+n)
