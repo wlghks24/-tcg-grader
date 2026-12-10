@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import os
 from pathlib import Path
 import re
@@ -23,7 +22,7 @@ def row(value: Any) -> dict:
 def unit(value: Any) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (float, int)):
         return None
-    return float(value) if math.isfinite(value) and 0 <= value <= 1 else None
+    return float(value) if 0 <= value <= 1 else None
 
 
 def label(value: Any) -> str | None:

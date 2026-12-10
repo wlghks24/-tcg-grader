@@ -170,7 +170,7 @@ EOF_AUTONOMY
 }
 
 run_autonomy_cycle() {
-  local log rc
+  local log rc hold_detail
   log="${LOG_DIR}/autonomy-$(date '+%Y%m%d-%H%M%S').log"
   echo "[$(now)] 태블릿 자율진화 검증 시작" | tee -a "$log"
 
@@ -200,9 +200,9 @@ run_autonomy_cycle() {
   fi
 
   # Exit 2 alone also covers argparse/errors. Require the final root result.
-  if [ "$rc" -eq 2 ] && python "$ROOT/execution/tablet_autonomy_result.py" --log "$log" --exit-code "$rc"; then
-    write_autonomy_status "HOLD" "검증/정책 조건에 따라 실행 보류; 상세 원인은 최종 실행 로그 확인" "$log"
-    echo "[보류] 태블릿 자율진화 실행 보류. 로그: $log"
+  if [ "$rc" -eq 2 ] && hold_detail=$(python "$ROOT/execution/tablet_autonomy_result.py" --log "$log" --exit-code "$rc" --describe); then
+    write_autonomy_status "HOLD" "검증/정책 조건에 따라 실행 보류 ($hold_detail)" "$log"
+    echo "[보류] 태블릿 자율진화 실행 보류 ($hold_detail). 로그: $log"
     return "$rc"
   fi
 

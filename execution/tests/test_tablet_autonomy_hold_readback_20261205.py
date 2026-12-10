@@ -59,7 +59,7 @@ class HoldReadbackTests(unittest.TestCase):
     def test_malformed_fields_and_nonfinite_scores_stay_unknown(self):
         report = saved_cycle()
         report["v382_drift"]["components"] = {"source_health": float("nan"), "neural_consensus": True}
-        report["v382_drift"]["score"] = float("inf")
+        report["v382_drift"]["score"] = 10 ** 400
         report["policy_evolution_v381"]["selection"]["champion"]["verified_samples"] = True
         report["policy_evolution_v381"]["candidate_actions"] = [{"action_id": []}, None]
         report["v382_autonomous_gate"]["reasons"] = 123
