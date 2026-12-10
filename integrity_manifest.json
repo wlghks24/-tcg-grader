@@ -2952,8 +2952,8 @@
       "bytes": 143470
     },
     "auto_update_all.py": {
-      "sha256": "b8159ab1b6bdb671a0716a6edd81dd4682e9d7d8979685ad48a5c274625f42dc",
-      "bytes": 80555
+      "sha256": "fdd64551b879f12eaea0527dcbad8760b820a3d7a3039c9744905c556309ed02",
+      "bytes": 80798
     },
     "auto_validation_flow.js": {
       "sha256": "d5638748bf7c44e0f1ce899d2b52efffee4361ddd3950910591e47c43fa92e5e",
@@ -4680,8 +4680,8 @@
       "bytes": 93221
     },
     "graded_photo_retry_reason_v160.py": {
-      "sha256": "8831e875743606ee726df9489fb102e070ee3ed55af860263f3f1a79c630edc3",
-      "bytes": 6619
+      "sha256": "fbdeaf8e1cea152eab14e5518886ce0a85912c1602e76582659ff44822bf802f",
+      "bytes": 6820
     },
     "graded_photo_verified_seed_baseline.json": {
       "sha256": "3cea58d232b74448dbbccf899c2bacaa0dce9132adca505fd7f9f40262b4df1b",
@@ -5784,8 +5784,8 @@
       "bytes": 6947
     },
     "tcg_reliability/fx_eur_reference_v980.py": {
-      "sha256": "0e5b4fe6234b5418d2f813e0ec525bbd35c5c3c7b2c826dae7f7c86018afbc9b",
-      "bytes": 3964
+      "sha256": "d3d8d0509502197da2bd9709906e42531e1183df01958f47f2651e03d89e3038",
+      "bytes": 4587
     },
     "tcg_reliability/test_china_official_catalog_v571.py": {
       "sha256": "869709910ad016be5618ab4373a1ba3102a9e3750deaab7feaa4e00ca3366abb",
@@ -6012,8 +6012,8 @@
       "bytes": 4687
     },
     "test_collection_scope_compat_v214.py": {
-      "sha256": "bbf6f34e561eb884ffddb7fc2b05e6dc2b6052ad352697e526a60e6be534c22b",
-      "bytes": 3255
+      "sha256": "6e3ea02ec9bf4a9e468f06ee6039a1df2c52b02a4abaf7c2c68022055b46e191",
+      "bytes": 4360
     },
     "test_collection_verification_contextual_v257.py": {
       "sha256": "6bca7eec9887c60e9771671203cba9e34c9847f3b4bc752f4a8f34e2d0b22622",
@@ -6164,8 +6164,8 @@
       "bytes": 3230
     },
     "test_graded_photo_retry_reason_v160.py": {
-      "sha256": "3c1a687aa474521de97f015c0444d68bdbbe5d7dcb1713b7e7b58d9b81a55669",
-      "bytes": 3360
+      "sha256": "00daf3e573aa1dc39a98b53124b9b3029844462ecbd52999006959dff745f0ab",
+      "bytes": 4012
     },
     "test_graded_photo_runtime.py": {
       "sha256": "b77df0604a3152ce79fff051063c6b89a3a825be269af31642ce86d8f417cf20",
@@ -7692,8 +7692,8 @@
       "bytes": 8093
     },
     "tests/test_fx_eur_reference_v980.py": {
-      "sha256": "0efc43ce87e94a3e45041d74ef649c6bc55a476fd980e5ea37f69a324f4a605d",
-      "bytes": 3127
+      "sha256": "a5367f5309108da0fbc9124114139acf7a7e433794c5a5b2a0dc8a5ccd5bc09f",
+      "bytes": 3878
     },
     "tests/test_fx_eur_updater_v980.py": {
       "sha256": "d61074f6093d65a1661764732c7182a5c696a8914f382ccd67c1cf216bec7196",
