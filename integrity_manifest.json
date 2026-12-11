@@ -3556,8 +3556,8 @@
       "bytes": 9548
     },
     "execution/tablet_feature_inventory_v894.py": {
-      "sha256": "f46762093a0976c9cf4a23126ffd6ee81c9ab45d452c983a93cffc18710a9998",
-      "bytes": 4874
+      "sha256": "92a1112c04f317c9e758c3f31f0d8ce018bf8c35d4dc8d59a902107cd0ab3e66",
+      "bytes": 5003
     },
     "execution/tablet_feature_review_successor_20261203.py": {
       "sha256": "a2adaddedbc5cc53881927c017dbb30490d1297754c5340d5cc62238d3bda72c",
@@ -3576,8 +3576,8 @@
       "bytes": 2595
     },
     "execution/tablet_image_collection_policy.py": {
-      "sha256": "f4ee3e7a75f9e657d50fd9ae6834cee9a94f71c52b39ccb25050e0448540671f",
-      "bytes": 7533
+      "sha256": "2dac9d4725e23c001db23293c1d69af61677ec260593e37f936ab609fc644d99",
+      "bytes": 8014
     },
     "execution/tablet_image_metadata_repair.py": {
       "sha256": "ea499f1daa587475bc18b8da993da6584c44bb7a03f60872ac0d32dd042d0a94",
@@ -3936,8 +3936,8 @@
       "bytes": 7290
     },
     "execution/tests/test_image_metadata_enrichment.py": {
-      "sha256": "dc0f691abdd49c569cfdb4a46281494e7b9c89c60bad74309cb9616756f4bb4c",
-      "bytes": 7510
+      "sha256": "3d143cbb4110b02f1507335f67e98341abd0f09a18823be5993e138cd0078264",
+      "bytes": 10110
     },
     "execution/tests/test_image_successor_v661.py": {
       "sha256": "1fe534527deb8d9f5481fbb9f921cac67eda7779057f4e65484152dc0ad0358b",
@@ -4284,8 +4284,8 @@
       "bytes": 8720
     },
     "execution/tests/test_tablet_feature_inventory_v894.py": {
-      "sha256": "a0bd858bc9dea096c1e9681a0c86b7f8dfb62bbfe9203ba7d5380dd0ac1c789e",
-      "bytes": 5982
+      "sha256": "e18974b2159d8d57336c122abda1b48b71037cd0a180f8fb9432f7be58145a2c",
+      "bytes": 6202
     },
     "execution/tests/test_tablet_feature_review_successor_20261203.py": {
       "sha256": "6af83b10b8c1e043d07e69bd723d9c324a64f6c76007faf9700a2a7104fd6da5",
@@ -5592,8 +5592,8 @@
       "bytes": 7154
     },
     "tablet_image_auto_v2.py": {
-      "sha256": "b6f5318e15c0ff68f1b8b4fd01beca9711478ea15842ebaff931578b6d61e48b",
-      "bytes": 42326
+      "sha256": "a3821521f0b7292012078c714667620f5c3389d8024fcd093c1e39ca529dc2dc",
+      "bytes": 43263
     },
     "tablet_image_library_v1.js": {
       "sha256": "d0a45230973a8e477669f3a53239bef07bf606776ee5c61661c3a8f996c5b2ee",
