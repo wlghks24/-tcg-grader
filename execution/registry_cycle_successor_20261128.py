@@ -87,6 +87,17 @@ def scope_successor_evidence(root, reader, pinning, name, previous_pin, previous
             approved,pin=validate_category_copy(root,path,combined[path])
             assert live==approved==pinning('HEAD',path,pin),path
             combined[path],live_pins[path]=approved,pin
+        elif path=='auto_update_all.py' and live!=combined[path]:
+            # Verify the historical executor, then the precise child HTTP budget change.
+            base='3b62146623549b5b1fdc48c33a87aa0e7cd44006'
+            candidate='4cbf57d7426fdd8ff01c60065f583b25399cd381'
+            assert reader('rev-list','--parents','-n','1',candidate).decode().split()==[candidate,base]
+            reader('merge-base','--is-ancestor',candidate,'HEAD')
+            assert pinning(base,path,pin)==combined[path],path
+            pin={'blob': 'a9fccf6ac9e3110394ed24e82500050e36b47f1e', 'bytes': 80798, 'sha256': 'fdd64551b879f12eaea0527dcbad8760b820a3d7a3039c9744905c556309ed02'}
+            approved=pinning(candidate,path,pin)
+            assert live==approved==pinning('HEAD',path,pin),path
+            combined[path],live_pins[path]=approved,pin
         else:
             assert live==combined[path]==pinning('HEAD',path,pin),path
         assert current_manifest[path]=={'bytes':pin['bytes'],'sha256':pin['sha256']},path
