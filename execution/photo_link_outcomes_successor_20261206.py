@@ -95,16 +95,18 @@ def reviewed_photo_link_outcome_paths(paths, *, source, head="HEAD", repo=ROOT):
     paths = list(paths)
     if head != "HEAD" or len(paths) != len(set(paths)) or Path(repo).resolve() != ROOT:
         return set()
+    from execution.photo_rotation_successor_20261211 import reviewed_rotation_paths
+    rotation = reviewed_rotation_paths(paths, source=source)
     matching = set(paths) & PATHS
     if not matching:
-        return set()
+        return rotation
     assert re.fullmatch("[0-9a-f]{40}", source), "invalid photo diagnostic source"
     git("merge-base", "--is-ancestor", source, BASE)
     eligible = {name for name in matching
                 if not git("diff", "--no-renames", "--name-only", "-z", source, BASE, "--", name)}
     for name in sorted(eligible):
         assert validate_photo_link_outcomes(name, pin(regular(source, name))["sha256"], repo=repo)
-    return eligible
+    return eligible | rotation
 
 def reviewed_photo_paths(paths, *, source, head="HEAD", repo=ROOT):
     """Keep old snapshots and later diagnostics independently pinned."""
