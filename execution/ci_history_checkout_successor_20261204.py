@@ -139,7 +139,10 @@ def validate_history_checkout(name,prior_digest,*,repo=None):
             photo_hook = 'd7e7ea5abd162d2640ea3c6ab017067f04f74317'
             git('merge-base','--is-ancestor',photo_hook,'HEAD')
             assert git('show',photo_hook+'^:'+n) == merged
-            assert raw == git('show',photo_hook+':'+n) == git('show','HEAD:'+n)
+            assert git('show',photo_hook+':'+n) == git('show','2962c3bf56e7e4260d7cb551dec27d2a665e101b:'+n)
+            git('merge-base','--is-ancestor','2962c3bf56e7e4260d7cb551dec27d2a665e101b','HEAD')
+            assert hashlib.sha256(raw).hexdigest() == '1cb879596f43aa9baf8a17c97dddd5ceab5abc41fd6232ee2303b0c6ff78e7ff'
+            assert raw == git('show','HEAD:'+n)
             assert current[n] == {'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw)}
         else:
             checked(raw,p)

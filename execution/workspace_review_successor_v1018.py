@@ -13,6 +13,14 @@ EXPECTED={'schema': 'tcg-workspace-review/v1018', 'baseline_commit': '19bf209fc6
 @head_validation_request()
 @live_request
 def validate_workspace_review_v1018(name, prior_digest=None):
+    if name in ('execution/tablet_entity_store_v892.py', 'execution/tablet_image_reciprocity_v887.py',
+                'execution/tablet_collection_report_v899.py', 'execution/tablet_card_view_v904.py',
+                'execution/tablet_card_facts_v904.py'):
+        from execution.photo_rotation_successor_20261211 import EXPANDED_BASE, regular, validate_capacity
+        original = regular('ba5f53c49c20378923b7d48af1380f31930af6c3', name)
+        assert original == regular(EXPANDED_BASE, name)
+        assert hashlib.sha256(original).hexdigest() == prior_digest
+        return validate_capacity()
     if name == 'execution/tablet_feature_inventory_v894.py':
         from execution.photo_rotation_successor_20261211 import BASE, PATHS, regular, reviewed_rotation_paths
         source = 'ba5f53c49c20378923b7d48af1380f31930af6c3'

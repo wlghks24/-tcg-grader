@@ -3316,8 +3316,8 @@
       "bytes": 4110
     },
     "execution/ci_history_checkout_successor_20261204.py": {
-      "sha256": "25332c94949fa95a3f5b3e92e937e7231bdb861e325f5e198344476f4a3e81f5",
-      "bytes": 11647
+      "sha256": "2d9a8e6c6098ad397879f7ce57fa7c1abc54f91b96fa435008c31f7d444f7803",
+      "bytes": 11941
     },
     "execution/ci_regression_budget_successor_20261204.py": {
       "sha256": "68dfec345c579b84be2c57aa0b58feaca59c862a242dee0a4e39154d9dfd2561",
@@ -4624,8 +4624,8 @@
       "bytes": 5556
     },
     "execution/workspace_review_successor_v1018.py": {
-      "sha256": "2eda82556b95d8f90cd94b97ad4601517cf3c06140a213b872b21c570bafcf3f",
-      "bytes": 6895
+      "sha256": "1cb879596f43aa9baf8a17c97dddd5ceab5abc41fd6232ee2303b0c6ff78e7ff",
+      "bytes": 7496
     },
     "execution/workspace_sync_scope_v1018.py": {
       "sha256": "29299bc21e73bc0f83b27d0b750c97a566ea8b24c2f1c8e80ec5939db9033c05",
