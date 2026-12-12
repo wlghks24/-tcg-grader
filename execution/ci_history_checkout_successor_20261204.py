@@ -134,7 +134,12 @@ def validate_history_checkout(name,prior_digest,*,repo=None):
             assert tailscale.startswith(before) and tailscale.endswith(anchor + after)
             addition = tailscale[len(before):-len(anchor + after)]
             assert reviewed.startswith(before + anchor)
-            assert raw == before + addition + reviewed[len(before):] == git('show','HEAD:'+n)
+            merged = before + addition + reviewed[len(before):]
+            # The reviewed inventory hook follows the exact combined helper.
+            photo_hook = 'd7e7ea5abd162d2640ea3c6ab017067f04f74317'
+            git('merge-base','--is-ancestor',photo_hook,'HEAD')
+            assert git('show',photo_hook+'^:'+n) == merged
+            assert raw == git('show',photo_hook+':'+n) == git('show','HEAD:'+n)
             assert current[n] == {'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw)}
         else:
             checked(raw,p)
