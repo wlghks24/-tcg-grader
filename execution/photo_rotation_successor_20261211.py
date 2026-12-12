@@ -42,6 +42,18 @@ CAPACITY_BASE = "a860ebc3e46ce3a42826a0c63f113e1dbe9869f7"
 CAPACITY = "feb19bb3168798bdc4773122fcdf6f6501f88c1d"
 LIBRARY = "tablet_image_library_v1.py"
 COLLECTOR = "tablet_image_auto_v2.py"
+EXPANDED_BASE = "d7e7ea5abd162d2640ea3c6ab017067f04f74317"
+EXPANDED = "2c0efa78199393fd8a1dfde0b0505ee5fcff3911"
+EXPANDED_FILES = {
+    "execution/tablet_card_facts_v904.py",
+    "execution/tablet_card_view_v904.py",
+    "execution/tablet_collection_report_v899.py",
+    "execution/tablet_entity_store_v892.py",
+    "execution/tablet_image_reciprocity_v887.py",
+    "execution/tests/test_tablet_card_facts_v904.py",
+    "execution/tests/test_tablet_unified_runtime_v889.py",
+    "tablet_image_library_v1.py",
+}
 CAPACITY_FILES = {COLLECTOR, LIBRARY, "execution/tests/test_tablet_unified_runtime_v889.py"}
 
 
@@ -61,10 +73,21 @@ def validate_capacity():
     for path in sorted(CAPACITY_FILES):
         assert expected["files"][path] == pin(regular(CAPACITY_BASE, path))
         after = regular(CAPACITY, path)
-        assert regular("HEAD", path) == live(path) == after, path
         expected["files"][path] = pin(after)
-        assert entries[path] == pin(after), path
+        assert regular(EXPANDED_BASE, path) == after, path
     assert manifest(regular(CAPACITY, MANIFEST)) == expected
+    assert git("rev-list", "--parents", "-n1", EXPANDED).decode().split() == [EXPANDED, EXPANDED_BASE]
+    git("merge-base", "--is-ancestor", EXPANDED, "HEAD")
+    delta = git("diff", "--no-renames", "--name-only", "-z", EXPANDED_BASE, EXPANDED)
+    assert set(delta.decode().rstrip("\0").split("\0")) == EXPANDED_FILES | {MANIFEST}
+    expanded = manifest(regular(EXPANDED_BASE, MANIFEST))
+    for path in sorted(EXPANDED_FILES | CAPACITY_FILES):
+        assert expanded["files"][path] == pin(regular(EXPANDED_BASE, path))
+        after = regular(EXPANDED, path)
+        assert regular("HEAD", path) == live(path) == after, path
+        expanded["files"][path] = pin(after)
+        assert entries[path] == pin(after), path
+    assert manifest(regular(EXPANDED, MANIFEST)) == expanded
     return True
 
 

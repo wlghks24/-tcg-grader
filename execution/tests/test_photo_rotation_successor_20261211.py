@@ -23,7 +23,7 @@ class PhotoRotationSuccessorTests(unittest.TestCase):
         source = sorted(proof.SOURCES)[0]
         original = Path.read_bytes
         self.assertEqual(proof.PATHS, proof.reviewed_rotation_paths(proof.PATHS, source=source))
-        for name in proof.COHORT | proof.CAPACITY_FILES | {proof.MANIFEST}:
+        for name in proof.COHORT | proof.EXPANDED_FILES | proof.CAPACITY_FILES | {proof.MANIFEST}:
             def edited(path, target=entry.ROOT / name):
                 value = original(path)
                 return value + b"\n" if path == target else value
