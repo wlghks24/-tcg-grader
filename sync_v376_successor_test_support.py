@@ -4929,7 +4929,7 @@ def _preserve_image_rotation(visible, source, paths):
 
 
 def preserve_reviewed_v658_scope(visible,source,head='HEAD'):
-    if source == V658_PROOF['candidate_commit'] and head == 'HEAD':
+    if source and source == V658_PROOF.get('candidate_commit') and head == 'HEAD':
         from execution.photo_rotation_successor_20261211 import PATHS, LIBRARY
         visible = _preserve_image_rotation(visible, source, PATHS | {LIBRARY})
     visible=preserve_reviewed_v995_ui_event_scope(visible,source,head)
