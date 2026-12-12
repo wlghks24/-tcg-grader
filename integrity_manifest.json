@@ -3492,12 +3492,12 @@
       "bytes": 1971
     },
     "execution/tablet_card_facts_v904.py": {
-      "sha256": "f19c17aa75cc60a845a8f2201e95da0bf7e77141ccd811e3c835172409b909e7",
-      "bytes": 29479
+      "sha256": "58a3f4a08484dfec204ea4c5461f7442ebad90cce478d02cc918eac9cd88e428",
+      "bytes": 30203
     },
     "execution/tablet_card_view_v904.py": {
-      "sha256": "b8de4990a24acc4717304e22b6ca30522b6d628e412b1f8723eb3145a53f0f94",
-      "bytes": 17633
+      "sha256": "ed8cc4d9fc6f989140c465aac183e83011f121ad79b5b8d3c2a168c4edc35039",
+      "bytes": 18498
     },
     "execution/tablet_catalog_bridge.py": {
       "sha256": "11c9a7662f7eeaf9dafb77048be5b3cd0688532c6b6f356b8e9f91073b159e0e",
@@ -3512,8 +3512,8 @@
       "bytes": 2663
     },
     "execution/tablet_collection_report_v899.py": {
-      "sha256": "a49f321356f5be4f68068de0ae2e28138051a1503e38f912343f69178ce32d7b",
-      "bytes": 17309
+      "sha256": "c782f54c9da33313d70f252d943090b07ad634da842b1b84dc6d993a45244cd9",
+      "bytes": 17366
     },
     "execution/tablet_delivery_readback_v1010.py": {
       "sha256": "9064a4dfbd948531a0858152f9fa1472c6bcd13473f4ab1caaee9f25742c0492",
@@ -3532,8 +3532,8 @@
       "bytes": 5159
     },
     "execution/tablet_entity_store_v892.py": {
-      "sha256": "bf9bd1ba2c74b4c83f0e79f98f3c7362ac206b97e6f7282a5c536cb568afb518",
-      "bytes": 9460
+      "sha256": "a30f5c3df052ede3c81721c8f386d059804c781f95ada0152f238946d0470abc",
+      "bytes": 9461
     },
     "execution/tablet_event_coverage_v896.py": {
       "sha256": "21a230e84483da6725f6c179cff8386b9481bf3da8844f252d904f036c7a49ea",
@@ -3596,8 +3596,8 @@
       "bytes": 3108
     },
     "execution/tablet_image_reciprocity_v887.py": {
-      "sha256": "08cf157fc4c6bd1142932b50e888b4b0c868dc8da9cbb7886da08adc6a3c11b7",
-      "bytes": 20147
+      "sha256": "f254ca90b1da94c98481a98d89f181de0848571683bcd29ec8ac590083586168",
+      "bytes": 20202
     },
     "execution/tablet_image_training.py": {
       "sha256": "6de1b4ada225e412b733e41a22f4fdce3642fba6652575a625d946544ced89fe",
@@ -4228,8 +4228,8 @@
       "bytes": 3842
     },
     "execution/tests/test_tablet_card_facts_v904.py": {
-      "sha256": "c0f6d0d4c438d24d139966a3d47776ac421e6eddb12ec1ea5383f7a148fd975a",
-      "bytes": 45203
+      "sha256": "1267aff00d5bdf39cbe832b2477da8f69c4236959253e69d50c2bc2cefdcbc06",
+      "bytes": 46219
     },
     "execution/tests/test_tablet_catalog_bridge.py": {
       "sha256": "0f208abbc30c915633b240e42ac8d97023e86eeef607cd96784c3f55b2620c7a",
@@ -4460,8 +4460,8 @@
       "bytes": 7936
     },
     "execution/tests/test_tablet_unified_runtime_v889.py": {
-      "sha256": "33da174f47d65ee3b53bf7f8d6520de49a36d4dcd5a8866d0af50e60a441aed4",
-      "bytes": 15134
+      "sha256": "ca0749462404bc31675f828b08ee5f5f9f796d583711c5502d58c1138d3ba12a",
+      "bytes": 15504
     },
     "execution/tests/test_tablet_unified_ui_v890.py": {
       "sha256": "0eedc43df0be273bd7b9e09e73bb8188cf3161c7d599dc9139dd648b604e8d09",
@@ -5608,8 +5608,8 @@
       "bytes": 63439
     },
     "tablet_image_library_v1.py": {
-      "sha256": "6495f1f403cc6e54af3a60b669dde0dc292bdacd3a8f0b0872642e2375b9bde5",
-      "bytes": 18566
+      "sha256": "3b0cab41ae2ef36327dfadd00f2a48c0c59345c4d20cc6f55ce201ac653e8b12",
+      "bytes": 18576
     },
     "tablet_runtime_manifest.py": {
       "sha256": "480b895518014fc6cdbd46f24d78516da56597448af8d4347592fb118cc86b3f",

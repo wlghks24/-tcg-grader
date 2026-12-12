@@ -64,6 +64,12 @@ class LibraryCapacityTests(fixtures.ImageFixture):
         full = after + [dict(original, id=f'{i:032x}') for i in range(1490, 2500)]
         library._save_index(self.store, {'version':1, 'items':full})
         self.assertEqual(library.list_images()['count'], 2500)
+        self.save()
+        self.assertEqual(library.list_images()['count'], 2501)
+        full = library._load(self.store)['items'] + [
+            dict(original, id=f'{i:032x}') for i in range(2501, library.MAX_RECORDS)]
+        library._save_index(self.store, {'version':1, 'items':full})
+        self.assertEqual(library.list_images()['count'], library.MAX_RECORDS)
         with self.assertRaises(library.LibraryFull):
             self.save()
         self.assertEqual(library._load(self.store)['items'], full)
