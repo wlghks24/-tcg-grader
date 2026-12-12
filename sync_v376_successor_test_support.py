@@ -4612,6 +4612,8 @@ def assert_v653_successor(testcase):
         elif name in V880_PROOF['reviewed_sha256']:
             testcase.assertEqual(V880_PROOF['baseline_sha256'][name],digest,name)
             assert_v880_successor(testcase)
+        elif name == 'tablet_image_library_v1.py' and hashlib.sha256(current.read_bytes()).hexdigest() != digest:
+            _assert_rotation_descendant(testcase, name, candidate, digest)
         elif name == 'execution/tablet_catalog_bridge.py' and hashlib.sha256(current.read_bytes()).hexdigest() != digest:
             from execution.photo_link_outcomes_successor_20261206 import validate_photo_link_outcomes
             testcase.assertTrue(validate_photo_link_outcomes(name, digest, repo=ROOT))
@@ -4640,6 +4642,9 @@ def assert_v653_successor(testcase):
 
 def preserve_reviewed_v653_scope(visible,source,head='HEAD'):
     """Hide only exact new reviewed bytes, never an earlier or divergent edit."""
+    if source == V652_PROOF['candidate_commit'] and head == 'HEAD':
+        paths = ('execution/tablet_image_collection_policy.py', 'execution/tests/test_image_metadata_enrichment.py')
+        visible = _preserve_image_rotation(visible, source, paths)
     # Newer V881 bytes must be explained before legacy generation filters.
     # The V881 check is fail-closed and retains older unrelated changes.
     visible=preserve_reviewed_v881_scope(visible,source,head)
@@ -4903,7 +4908,27 @@ def assert_v658_successor(testcase):
     testcase.assertIs(proof['physical_tablet_runtime_verified'],False)
     testcase.assertIs(proof['deployment_allowed'],False)
 
+def _preserve_image_rotation(visible, source, paths):
+    from execution.photo_link_outcomes_successor_20261206 import ROOT as checkout, regular
+    from execution.photo_rotation_successor_20261211 import reviewed_rotation_paths
+    wanted = set(visible).intersection(paths)
+    if not wanted or len(set(visible)) != len(visible) or ROOT.resolve() != checkout:
+        return visible
+    try:
+        boundary = V654_PROOF['candidate_commit'] if source == V652_PROOF['candidate_commit'] else source
+        if boundary != source:
+            _git_validation_output(['git','merge-base','--is-ancestor',source,boundary],cwd=ROOT,timeout=20)
+            wanted = {p for p in wanted if regular(source,p) == regular(boundary,p)}
+        approved = reviewed_rotation_paths(wanted, source=boundary)
+        return [p for p in visible if p not in approved]
+    except (AssertionError, OSError, ValueError, KeyError, subprocess.SubprocessError):
+        return visible
+
+
 def preserve_reviewed_v658_scope(visible,source,head='HEAD'):
+    if source == V658_PROOF['candidate_commit'] and head == 'HEAD':
+        from execution.photo_rotation_successor_20261211 import PATHS, LIBRARY
+        visible = _preserve_image_rotation(visible, source, PATHS | {LIBRARY})
     visible=preserve_reviewed_v995_ui_event_scope(visible,source,head)
     # Only exact V1021-reviewed browser bytes may clear the older V658 watch.
     visible=preserve_reviewed_v1021_browser_scope(visible,source,head)

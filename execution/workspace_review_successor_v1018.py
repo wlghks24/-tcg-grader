@@ -13,6 +13,12 @@ EXPECTED={'schema': 'tcg-workspace-review/v1018', 'baseline_commit': '19bf209fc6
 @head_validation_request()
 @live_request
 def validate_workspace_review_v1018(name, prior_digest=None):
+    if name == 'execution/tablet_feature_inventory_v894.py':
+        from execution.photo_rotation_successor_20261211 import BASE, PATHS, regular, reviewed_rotation_paths
+        source = 'ba5f53c49c20378923b7d48af1380f31930af6c3'
+        assert regular(source, name) == regular(BASE, name)
+        assert hashlib.sha256(regular(source, name)).hexdigest() == prior_digest
+        return reviewed_rotation_paths(PATHS, source=source) == PATHS
     if name == 'execution/tablet_unified_runtime_v889.py':
         # A single reviewed successor; all older workspace siblings remain pinned.
         assert prior_digest == '88ab3ecff5840077a4e0e1ca117c7f2490068a65e2c929f56df82c0e7e1343e6'

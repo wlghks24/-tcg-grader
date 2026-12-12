@@ -11,6 +11,9 @@ BASE = "020998d702cff460785c811aede3894fc39e4c03"
 CANDIDATE = "bdca7337cf39dc1acfc7241dc1a597234aa8a618"
 TREE = "8a27d9623f92a17b41c8275b360abebc42730072"
 SOURCES = frozenset((
+    "6cd8c3da3d17bc8983b0467441380acd00ce0eb4",  # V1014
+    "8990c3ecb0e7c42f38a2ce1fcbfa94fd9ae6dc63",  # V658
+    "ba5f53c49c20378923b7d48af1380f31930af6c3",  # V1017
     "e5e898f8dd6e93fea5c4042e9ca2c763ab5d0421",  # V654
     "ebe077c18aee08b8466f4cd7f2b41216f3b3d813",  # V1034
     "cbf53671310d0181e2aa35667fe9d51ff2d33781",  # V1035
@@ -35,13 +38,41 @@ COHORT = PATHS | {
     "execution/tablet_feature_inventory_v894.py",
     "execution/tests/test_tablet_feature_inventory_v894.py",
 }
+CAPACITY_BASE = "a860ebc3e46ce3a42826a0c63f113e1dbe9869f7"
+CAPACITY = "feb19bb3168798bdc4773122fcdf6f6501f88c1d"
+LIBRARY = "tablet_image_library_v1.py"
+COLLECTOR = "tablet_image_auto_v2.py"
+CAPACITY_FILES = {COLLECTOR, LIBRARY, "execution/tests/test_tablet_unified_runtime_v889.py"}
+
+
+@head_validation_request(share_objects=True)
+@live_request
+def validate_capacity():
+    git("merge-base", "--is-ancestor", CANDIDATE, CAPACITY_BASE)
+    git("merge-base", "--is-ancestor", CAPACITY, "HEAD")
+    assert git("rev-list", "--parents", "-n1", CAPACITY).decode().split() == [CAPACITY, CAPACITY_BASE]
+    assert regular(CAPACITY_BASE, COLLECTOR) == regular(CANDIDATE, COLLECTOR)
+    changed = git("diff", "--no-renames", "--name-only", "-z", CAPACITY_BASE, CAPACITY)
+    assert set(changed.decode().rstrip("\0").split("\0")) == CAPACITY_FILES | {MANIFEST}
+    expected = manifest(regular(CAPACITY_BASE, MANIFEST))
+    current = live(MANIFEST)
+    assert current == regular("HEAD", MANIFEST)
+    entries = manifest(current)["files"]
+    for path in sorted(CAPACITY_FILES):
+        assert expected["files"][path] == pin(regular(CAPACITY_BASE, path))
+        after = regular(CAPACITY, path)
+        assert regular("HEAD", path) == live(path) == after, path
+        expected["files"][path] = pin(after)
+        assert entries[path] == pin(after), path
+    assert manifest(regular(CAPACITY, MANIFEST)) == expected
+    return True
 
 
 @head_validation_request(share_objects=True)
 @live_request
 def reviewed_rotation_paths(paths, *, source):
     """Return only the requested three paths at exact reviewed bytes."""
-    wanted = set(paths) & PATHS
+    wanted = set(paths) & (PATHS | {LIBRARY})
     if source not in SOURCES or not wanted:
         return set()
     try:
@@ -58,6 +89,9 @@ def reviewed_rotation_paths(paths, *, source):
     current_manifest = live(MANIFEST)
     assert current_manifest == regular("HEAD", MANIFEST), "uncommitted rotation manifest"
     current = manifest(current_manifest)["files"]
+    assert validate_capacity()
+    if LIBRARY in wanted:
+        assert regular(source, LIBRARY) == regular(CAPACITY_BASE, LIBRARY)
     for path in sorted(COHORT):
         before = regular(BASE, path)
         if path in PATHS:
@@ -65,6 +99,8 @@ def reviewed_rotation_paths(paths, *, source):
         assert expected["files"][path] == pin(before)
         after = regular(CANDIDATE, path)
         expected["files"][path] = pin(after)
+        if path == COLLECTOR:
+            after = regular(CAPACITY, path)
         assert regular("HEAD", path) == live(path) == after, f"unreviewed rotation bytes: {path}"
         assert current[path] == pin(after), f"unreviewed rotation manifest: {path}"
     assert manifest(regular(CANDIDATE, MANIFEST)) == expected, "unreviewed rotation manifest delta"

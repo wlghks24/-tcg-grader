@@ -3432,8 +3432,8 @@
       "bytes": 5167
     },
     "execution/photo_rotation_successor_20261211.py": {
-      "sha256": "dfac837c0be89e3677bac2c06a92d48da4810a9e9acc5bbe96093a825e92a941",
-      "bytes": 3413
+      "sha256": "90fcc7eadfd1a6038b02514c984a3b190fb48a831fe6e527cbf90f7d62ede0f0",
+      "bytes": 5221
     },
     "execution/photo_snapshot_successor_20261206.py": {
       "sha256": "5185559c3ab3b6d6ff546615c3cfda786b4a0e4205e4b5f6094624b08d690aab",
@@ -4080,8 +4080,8 @@
       "bytes": 2061
     },
     "execution/tests/test_photo_rotation_successor_20261211.py": {
-      "sha256": "fd30879ce4440d61f706a1367f6d0ffbcb71356aaaf756c63dac56487ea406d1",
-      "bytes": 2677
+      "sha256": "bee45cd922209dfa052ef1cab1bf1e1874688c1177bd0087db425108509b56cb",
+      "bytes": 2700
     },
     "execution/tests/test_pokemon_retired_link_migration_v356.py": {
       "sha256": "0f9c27be9f380405ce5e140ccd8363465bcfa22b29e7ea26047fb38ec4513b09",
@@ -4624,8 +4624,8 @@
       "bytes": 5556
     },
     "execution/workspace_review_successor_v1018.py": {
-      "sha256": "d9bad409c9422cc8aa97ddd6be1dd33dbe2e2724d9a3927340ee2d30645312e7",
-      "bytes": 6453
+      "sha256": "2eda82556b95d8f90cd94b97ad4601517cf3c06140a213b872b21c570bafcf3f",
+      "bytes": 6895
     },
     "execution/workspace_sync_scope_v1018.py": {
       "sha256": "29299bc21e73bc0f83b27d0b750c97a566ea8b24c2f1c8e80ec5939db9033c05",
@@ -5460,8 +5460,8 @@
       "bytes": 13747
     },
     "sync_v376_successor_test_support.py": {
-      "sha256": "12d378daff6d976e72074f0b4f112c1e9d5c0a8bf5c548ee2cadc2636c2124be",
-      "bytes": 358870
+      "sha256": "0800654eb229d7d702e1f3738aff03de35ddc5545e196dca9654902a44bf7c34",
+      "bytes": 360499
     },
     "tablet_autonomous_evolution_v371.py": {
       "sha256": "cb794bc11ca5c9518a1f37a23e379f9dc192ac417829a70d9d9ce9b50468111b",
