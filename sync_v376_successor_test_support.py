@@ -3372,6 +3372,7 @@ def assert_v386_successor(testcase):
     return assert_v387_successor(testcase)
 
 
+@head_validation_request(share_objects=True)
 def assert_v385_successor(testcase):
     """Validate immutable V385 and delegate later watched changes to exact V386."""
     contract, candidate = _validate_generation(
@@ -3392,6 +3393,7 @@ def assert_v385_successor(testcase):
     return assert_v386_successor(testcase)
 
 
+@head_validation_request(share_objects=True)
 def assert_v384_successor(testcase):
     """Validate immutable V384 and delegate later watched changes to exact V385."""
     contract, candidate = _validate_generation(
@@ -3583,6 +3585,7 @@ def assert_v377_successor(testcase, relevant=None):
     return contract380, candidate380
 
 
+@head_validation_request(share_objects=True)
 def assert_v376_successor(testcase, relevant):
     """Validate immutable V376 history through exact V377-V380 successors."""
     contract376, candidate376 = _validate_generation(
@@ -5247,6 +5250,7 @@ def preserve_reviewed_v880_scope(visible,source,head='HEAD'):
     except (AssertionError,OSError,UnicodeError,ValueError,KeyError,subprocess.SubprocessError):return visible
 
 # PR #958 V881 / V882 bridge.  No historical proof or digest is rewritten.
+@head_validation_request(share_objects=True)
 def preserve_reviewed_v881_scope(visible,source,head='HEAD'):
     """Remove only independently attested V881 changes, not older edits."""
     # V881's original immutable scope remains enforced below; this is a
