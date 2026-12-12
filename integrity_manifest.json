@@ -7966,6 +7966,14 @@
     "execution/tests/test_tablet_autonomy_hold_readback_20261205.py": {
       "sha256": "3b6ba7540eb731c7167e87ea90974b07623e2f76f9237623a6f4de1b27575119",
       "bytes": 6422
+    },
+    "execution/tablet_source_recovery_candidate.py": {
+      "sha256": "87f1277645c7ccb9f6503079ce06cb869726e8327bf76b21fcc36ec7a2650dd1",
+      "bytes": 5047
+    },
+    "execution/tests/test_tablet_source_recovery_candidate.py": {
+      "sha256": "7c0599e3f8296a92b5ab2ac361ac253bb21b2340bb83e5c439d4e3a2d4b7f8c0",
+      "bytes": 6033
     }
   },
   "mutable_json": {},
