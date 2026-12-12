@@ -741,12 +741,19 @@ def _collect_once(repo, stop=None, sleeper=time.sleep):
                 counts['deferred'] = True
                 counts['issues'].append(row['provider'] + ': ' + str(ex))
                 break
+            except library.LibraryFull as ex:
+                # All providers write to the same library. Resume here after relief.
+                state['next_source_index'] = pos
+                counts['storage_blocked'] = True
+                counts['deferred'] = True
+                counts['issues'].insert(0, str(ex))
+                completed_page = False
+                break
             except (ProviderError, ValueError, OSError, UnicodeError, TypeError) as ex:
                 counts['errors'] += 1; stats['errors'] += 1
                 counts['issues'].append(row['provider'] + ': ' + str(ex)[:100])
                 # Throttle errors rather than retrying 403/429.
-                if ('HTTP 429' in str(ex) or 'HTTP 403' in str(ex) or
-                        '최대 2500' in str(ex) or '500MB' in str(ex)):
+                if 'HTTP 429' in str(ex) or 'HTTP 403' in str(ex):
                     completed_page = False
                     break
         if completed_page:
@@ -754,7 +761,7 @@ def _collect_once(repo, stop=None, sleeper=time.sleep):
         with _LOCK:
             state['enabled'] = _state(root)['enabled']
             _save(root, state)
-        if stop.is_set():
+        if stop.is_set() or counts.get('storage_blocked'):
             break
     cycle=state.get('cross_cycle',0)
     state['cross_cycle']=(cycle if isinstance(cycle,int) and cycle>=0 else 0)%1_000_000+1
@@ -797,6 +804,8 @@ def _worker(repo):
         with _LOCK:
             _LIVE.update({k: result[k] for k in ('scanned','saved','skipped','errors')})
             _LIVE['message'] = '중지됨' if result['stopped'] else '예산/출처 대기 · 기존 사진 보존' if result['deferred'] else '수집 종료'
+            if result.get('storage_blocked'):
+                _LIVE['message'] = '보관함 용량 한도 도달 · 기존 사진 보존'
     except Exception as ex:
         with _LOCK:
             _LIVE['errors'] += 1
