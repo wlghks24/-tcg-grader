@@ -1,7 +1,7 @@
 {
   "version": 2,
   "engine": "v109-card-identity-ocr-learning",
-  "generated_at": "2026-12-13T14:51:38+00:00",
+  "generated_at": "2026-12-14T00:27:53+00:00",
   "files": {
     ".github/workflows/agent-skills-guard.yml": {
       "sha256": "8da53795c2629debb8ff2085b61e2020792d49217429484e37a7177b5bcf642b",
@@ -3368,8 +3368,8 @@
       "bytes": 8810
     },
     "execution/git_validation_cache.py": {
-      "sha256": "368d38c979e80d14a7d1b5c757f248b34ce4f260af3f3170c4e1840bd42eda0e",
-      "bytes": 32703
+      "sha256": "fab5dcc322132f5c36962f3ceb149f982f60d317ab4449096aba0ff7f69e29d8",
+      "bytes": 33076
     },
     "execution/grading_input_cost_successor_20261122.py": {
       "sha256": "9e4fb5f0a25d74bda25b8e2898fb25ac3b63f3ba64a94f98754e508043013b76",
@@ -3667,6 +3667,10 @@
       "sha256": "2233d189195f9553b95f676e7879e4462cab2f67ed4f97073c77314b0e0a619e",
       "bytes": 8957
     },
+    "execution/tablet_source_recovery_candidate.py": {
+      "sha256": "610a5a41bba5219f0a687bff6d16623d020e3c2facfabec0a8546d88442dcf77",
+      "bytes": 8463
+    },
     "execution/tablet_target_image_v895.py": {
       "sha256": "2477b26ad0a50a94af81b0cce5fc23bfd24be883b03adea1cddd9fc17b2b9df6",
       "bytes": 7551
@@ -3904,8 +3908,8 @@
       "bytes": 2107
     },
     "execution/tests/test_git_no_replace_reads_20261204.py": {
-      "sha256": "22ba945e93862c1c10559648964c28e416165011e7fd630b57afa969d798101d",
-      "bytes": 6136
+      "sha256": "04cb92d586b9ff931f35498edb5ce6ac250d192f5f8f843f82ef9801259d5cbd",
+      "bytes": 7785
     },
     "execution/tests/test_grading_input_cost_successor_20261122.py": {
       "sha256": "d38afe876c93f31dcc01c99eb2e606b990566fa29045af229566bf0bd13287f5",
@@ -4406,6 +4410,10 @@
     "execution/tests/test_tablet_runtime_preserve_ff_v1011.py": {
       "sha256": "ba65225466ebf983a71ffcf3497bca1687467b540d0571410b2bcb8184f7b5a4",
       "bytes": 7154
+    },
+    "execution/tests/test_tablet_source_recovery_candidate.py": {
+      "sha256": "80a3e4dba128517022a1bbcbe9fa189de9b378aabb5ce2774a9ba820a7cd9541",
+      "bytes": 9698
     },
     "execution/tests/test_tablet_successor_v646.py": {
       "sha256": "65b617142efec764f303c433663d7f489a81fc42f88115bd590fa9cf9ecb394b",
