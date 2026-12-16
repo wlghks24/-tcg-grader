@@ -1,7 +1,7 @@
 {
   "version": 2,
   "engine": "v109-card-identity-ocr-learning",
-  "generated_at": "2026-12-13T15:01:01+00:00",
+  "generated_at": "2026-12-14T12:03:47+00:00",
   "files": {
     ".github/workflows/agent-skills-guard.yml": {
       "sha256": "8da53795c2629debb8ff2085b61e2020792d49217429484e37a7177b5bcf642b",
@@ -3368,8 +3368,8 @@
       "bytes": 8810
     },
     "execution/git_validation_cache.py": {
-      "sha256": "368d38c979e80d14a7d1b5c757f248b34ce4f260af3f3170c4e1840bd42eda0e",
-      "bytes": 32703
+      "sha256": "fab5dcc322132f5c36962f3ceb149f982f60d317ab4449096aba0ff7f69e29d8",
+      "bytes": 33076
     },
     "execution/grading_input_cost_successor_20261122.py": {
       "sha256": "9e4fb5f0a25d74bda25b8e2898fb25ac3b63f3ba64a94f98754e508043013b76",
@@ -3447,9 +3447,13 @@
       "sha256": "15b711bf1667210f451b5ac2a01d2f98c10a521a47acf7ef469dfc199ad79786",
       "bytes": 18141
     },
+    "execution/purchase_registry_watch_successor_20261214.py": {
+      "sha256": "315d6aaa40474cc9195ffd4d0d9e8a8f043da39598a8d2ac76004e61bf15eff8",
+      "bytes": 3303
+    },
     "execution/registry_cycle_successor_20261128.py": {
-      "sha256": "33c665117f6a91dfeb0d7d9c000c9ac17a63681599b91243c4fc6f1cc0e3d3cf",
-      "bytes": 39541
+      "bytes": 39856,
+      "sha256": "e83fd26bec4d7979bf641a750e8e0ff850f95306c4682327eab6b7a226502758"
     },
     "execution/retention_future_marker_successor_20261125.py": {
       "sha256": "5abebfa2254e2e4589cbc080338c2e226b13739442627b929a8fd1c93fddda5b",
@@ -3827,6 +3831,10 @@
       "sha256": "f89958c9a206e04bf486421226c3bcfc6420b391e25490c9cab6d811ac9176d6",
       "bytes": 11025
     },
+    "execution/tests/test_drive_supplementary_budget.py": {
+      "sha256": "18b905d6c95c1e6b5c4c0a637a3c6282b95e6e6bff06086ee204dd6fca16f2b7",
+      "bytes": 1598
+    },
     "execution/tests/test_event_category_copy_20261206.py": {
       "sha256": "31e02a8dbcbd84b9d3cc6f3ea48c8bff746717e12993cdbd5d647cd6e0bd6f83",
       "bytes": 1680
@@ -3900,8 +3908,8 @@
       "bytes": 2107
     },
     "execution/tests/test_git_no_replace_reads_20261204.py": {
-      "sha256": "22ba945e93862c1c10559648964c28e416165011e7fd630b57afa969d798101d",
-      "bytes": 6136
+      "sha256": "04cb92d586b9ff931f35498edb5ce6ac250d192f5f8f843f82ef9801259d5cbd",
+      "bytes": 7785
     },
     "execution/tests/test_grading_input_cost_successor_20261122.py": {
       "sha256": "d38afe876c93f31dcc01c99eb2e606b990566fa29045af229566bf0bd13287f5",
@@ -4130,6 +4138,10 @@
     "execution/tests/test_purchase_provider_successor_20261128.py": {
       "sha256": "34a0c14585c3c4ba0bad614b6917624bb120330706b08a3b8f7bb0fe03d911c6",
       "bytes": 8632
+    },
+    "execution/tests/test_purchase_registry_watch_transition_20261214.py": {
+      "sha256": "d57da5b1cea57d0e1a1a1f46e0a64823048667912f221ba0c64c6ecfd6149aa0",
+      "bytes": 4853
     },
     "execution/tests/test_registry_cycle_boundary_20261128.py": {
       "sha256": "4f410a4f187e8f65b78d779b5cc6839e43c556ae7c64a219688b9e14eac189ee",
@@ -7796,8 +7808,8 @@
       "bytes": 82185
     },
     "update_purchase_sources.py": {
-      "sha256": "8538ee95280bb8b376bb14187103ce9a2d78ab480e1130bc0c383d7153584f0f",
-      "bytes": 37589
+      "sha256": "6d16f23baece7a158adffddf689dc6b0ed4ec37d5c23e0c2bd27f65c78fd2ffe",
+      "bytes": 40663
     },
     "update_releases.py": {
       "sha256": "e2f030194b2ea44bee162e0368b45168b586a4ecf6281866e58e1afcef2fbb1e",
@@ -8038,10 +8050,6 @@
     "학습자료_백업.bat": {
       "sha256": "ede8c9bf5a23df86776c5d9b518c8031f9695bd69085259a18c7e5ed994a34e1",
       "bytes": 396
-    },
-    "execution/tests/test_drive_supplementary_budget.py": {
-      "sha256": "18b905d6c95c1e6b5c4c0a637a3c6282b95e6e6bff06086ee204dd6fca16f2b7",
-      "bytes": 1598
     }
   },
   "mutable_json": {},
