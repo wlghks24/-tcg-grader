@@ -1,7 +1,7 @@
 {
   "version": 2,
   "engine": "v109-card-identity-ocr-learning",
-  "generated_at": "2026-12-13T15:01:01+00:00",
+  "generated_at": "2026-12-14T06:22:26+00:00",
   "files": {
     ".github/workflows/agent-skills-guard.yml": {
       "sha256": "8da53795c2629debb8ff2085b61e2020792d49217429484e37a7177b5bcf642b",
@@ -532,8 +532,8 @@
       "bytes": 6945
     },
     ".github/workflows/tcg-static-data-refresh.yml": {
-      "sha256": "1ff0e2e3914bb97e1651ab6419ce95774f099c4876bd46c8dc2636b1a3b95360",
-      "bytes": 27974
+      "sha256": "fd8a95f5cefac13b917ef5a5ceaa22d62f7d0897c9464dd94556b2c6d7cd016d",
+      "bytes": 28927
     },
     ".github/workflows/tcg-verified-gpt-drive-handoff.yml": {
       "sha256": "414f749a604a1cc349cff9771c870d4d338d6124e2f68af813f1c9f02914b41a",
@@ -3448,8 +3448,8 @@
       "bytes": 18141
     },
     "execution/registry_cycle_successor_20261128.py": {
-      "sha256": "33c665117f6a91dfeb0d7d9c000c9ac17a63681599b91243c4fc6f1cc0e3d3cf",
-      "bytes": 39541
+      "bytes": 39825,
+      "sha256": "4abc2cb96dcc2b8ab6f5ab44815612552e40945e2f1a8b7df832fb588909e84c"
     },
     "execution/retention_future_marker_successor_20261125.py": {
       "sha256": "5abebfa2254e2e4589cbc080338c2e226b13739442627b929a8fd1c93fddda5b",
@@ -3466,6 +3466,10 @@
     "execution/source_security_successor_v1015.py": {
       "sha256": "685f93ecde1f64fb0c62e3726a142e053868eeb2fbb51e6d9724ab016a700b50",
       "bytes": 3979
+    },
+    "execution/static_refresh_history_successor_20261214.py": {
+      "sha256": "5c7e60e6ed8d0e8b7a4a48c5c64fbb3881a108229c6b4ccbed1f5d80ac5432e4",
+      "bytes": 3294
     },
     "execution/successor_git_reads_20261122.py": {
       "sha256": "f3e51bb14628226bf6adfab80a4a72606ec30600c9c18728d529b3651b122a5a",
@@ -4206,6 +4210,10 @@
     "execution/tests/test_source_successor_v655.py": {
       "sha256": "04f3e2cd6cfb145eb0fb0e3bd03a18d34b2df9953efbf67d48ae933dbc12eca9",
       "bytes": 7108
+    },
+    "execution/tests/test_static_refresh_history_successor_20261214.py": {
+      "bytes": 6821,
+      "sha256": "700847087e8ca0bfbbaf4d04964e60b2329a5d701a87f5785ef63206c6ea2c47"
     },
     "execution/tests/test_successor_git_reads_20261122.py": {
       "sha256": "823e2ad4d7b0c50f70b17db1aaffab60923c97067fa29a48fb63cb5061c2f071",
