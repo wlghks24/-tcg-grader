@@ -289,3 +289,101 @@ class DiagnosticTests(unittest.TestCase):
                 self.assertEqual(row['image_learning'], 'CHECKED')
                 self.assertNotIn('image_training_attempted', row)
                 self.assertNotIn('image_learning_cached', row)
+
+
+class DiagnosticIssueSchemaTests(unittest.TestCase):
+    def test_publish_partial_snapshot_without_leaking_invalid_issue_details(self):
+        for issues in (None, {"raw": "PRIVATE"}, ["PRIVATE"] * 101):
+            with self.subTest(type=type(issues).__name__), tempfile.TemporaryDirectory() as root:
+                directory = Path(root)
+                source = {"last_result": {"scanned": 9, "saved": 8, "errors": 1,
+                                         "skipped": False, "issues": issues, "deferred": True}}
+                with patch.object(d, "read_snapshot", return_value=source), \
+                     patch.object(d, "delivery_enabled", return_value=False):
+                    self.assertEqual("LOCAL_ONLY", d.record(directory, directory, {"status": "HOLD"}))
+                raw = (directory / d.NAME).read_text()
+                self.assertNotIn("PRIVATE", raw)
+                snap = json.loads(raw)["snapshot"]
+                self.assertEqual("LAST_RESULT", snap["collection"])
+                self.assertEqual({"scanned": 9, "saved": 8, "errors": 1}, snap["counts"])
+                self.assertEqual(["SCHEMA"], snap["codes"])
+                self.assertIs(True, snap["deferred"])
+
+    def test_good_issue_shape_and_disabled_state_remain_intact(self):
+        source = {"auto_enabled": False, "last_result": {
+            "saved": 2, "issues": ["보관함 목록 용량", "출처 요청 예산 도달"]}}
+        with tempfile.TemporaryDirectory() as root, \
+             patch.object(d, "read_snapshot", return_value=source):
+            snap = d.snapshot(Path(root), {"status": "HOLD"}, 1797345770)
+        self.assertEqual("DISABLED", snap["collection"])
+        self.assertEqual({"saved": 2}, snap["counts"])
+        self.assertIn("INDEX_FULL", snap["codes"])
+        self.assertIn("BUDGET", snap["codes"])
+        self.assertNotIn("SCHEMA", snap["codes"])
+
+
+class UpdateReceiptTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        state = self.base / 'scheduled-update'
+        state.mkdir()
+        self.path = state / 'status.env'
+        self.now = 1797516368
+        self.sha = 'a' * 40
+        self.raw = ('LAST_CHECK=2026-12-17T23:00:00+0900\nRESULT=UPDATED\n'
+                    f'LOCAL_SHA={self.sha}\nREMOTE_SHA={self.sha}\nMESSAGE=PRIVATE\n')
+        reader = patch.object(d, 'read_snapshot', return_value={})
+        reader.start()
+        self.addCleanup(reader.stop)
+
+    def report(self, runtime=None):
+        info = {'status':'SUPERVISING', 'running':{'running_build_sha':runtime}}
+        return d.snapshot(self.base / 'automation', info, self.now)
+
+    def test_restart_and_current_are_distinct(self):
+        self.path.write_text(self.raw)
+        self.assertEqual('UPDATED', self.report()['update_result'])
+        self.assertNotIn('update_runtime_match', self.report())
+        self.assertIs(self.report('b'*40)['update_runtime_match'], False)
+        self.assertIs(self.report(self.sha)['update_runtime_match'], True)
+        self.assertEqual(1797516000, self.report()['update_at'])
+        self.assertNotIn('PRIVATE', json.dumps(self.report()))
+        self.assertNotIn(self.sha, json.dumps(self.report()))
+
+    def test_failure_is_not_success(self):
+        for code in ('FETCH_FAILED','LOCAL_CHANGES_HOLD','POSTCHECK_MISMATCH','UPDATE_FAILED'):
+            self.path.write_text(self.raw.replace('UPDATED', code).replace('REMOTE_SHA='+self.sha,'REMOTE_SHA=unknown'))
+            self.assertEqual(code, self.report()['update_result'])
+            self.assertNotIn('update_runtime_match', self.report(self.sha))
+
+    def test_inconsistent_stale_and_malformed_receipts(self):
+        for raw in (self.raw.replace(self.sha, 'b'*40, 1), self.raw+'RESULT=UPDATED\n',
+                    self.raw.replace('UPDATED','EVIL'), self.raw.replace('2026','2027'),
+                    self.raw.replace(self.sha,'0'*40), self.raw+'X'*9000):
+            self.path.write_text(raw)
+            self.assertEqual('INVALID', self.report()['update_result'])
+        self.path.write_text(self.raw.replace('2026','2025'))
+        self.assertEqual('STALE', self.report()['update_result'])
+
+    def test_missing_and_linked_receipts(self):
+        self.assertEqual('MISSING', self.report()['update_result'])
+        other = self.base / 'other'
+        other.write_text(self.raw)
+        self.path.symlink_to(other)
+        self.assertEqual('INVALID', self.report()['update_result'])
+
+    @patch.object(d, 'delivery_enabled', return_value=True)
+    @patch.object(subprocess, 'run')
+    def test_delivery_is_bounded_and_redacted(self, run, enabled):
+        self.path.write_text(self.raw.replace('UPDATED','UP_TO_DATE'))
+        folder = self.base / 'automation'
+        folder.mkdir()
+        with patch.object(d.time, 'time', return_value=self.now):
+            self.assertEqual('SENT', d.record(self.base, folder, {'status':'HOLD'}))
+        payload = run.call_args.kwargs['input']
+        self.assertLessEqual(len(payload), 2048)
+        self.assertNotIn(b'PRIVATE', payload)
+        self.assertNotIn(self.sha.encode(), payload)
+        self.assertEqual('UP_TO_DATE', json.loads(payload)['snapshot']['update_result'])

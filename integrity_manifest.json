@@ -3432,8 +3432,8 @@
       "bytes": 5167
     },
     "execution/photo_rotation_successor_20261211.py": {
-      "sha256": "66828a3cd7b9c4390f2c0fdcc4c0f1045ae025803b1d93b6a062769a74c46aab",
-      "bytes": 10530
+      "sha256": "e7acbad60df599b6fc4902d1089dd730c2de24ef08a3749490f3c5dd24b011dd",
+      "bytes": 10784
     },
     "execution/photo_snapshot_successor_20261206.py": {
       "sha256": "5185559c3ab3b6d6ff546615c3cfda786b4a0e4205e4b5f6094624b08d690aab",
@@ -3528,8 +3528,8 @@
       "bytes": 7609
     },
     "execution/tablet_diagnostic_summary.py": {
-      "sha256": "7c62ec2ffdf2397d80fa486a9075243adfd142f1bff31c1a2ebfb086e52c9323",
-      "bytes": 12051
+      "sha256": "1297961c07b748da57f8dd7e4774d55cd8ceef65bb82146d48b7388636dfddc9",
+      "bytes": 14105
     },
     "execution/tablet_display_fast_v901.py": {
       "sha256": "26ad626000cfe7b941ecd87cfc44cddc668aa139d46ce2008623aca4dba1617b",
@@ -4252,8 +4252,8 @@
       "bytes": 4981
     },
     "execution/tests/test_tablet_diagnostic_summary.py": {
-      "sha256": "e06da99f4e600be37899e15c0b8b31fed0c26b3c62bd5dc8f61392c0b678c23d",
-      "bytes": 16217
+      "sha256": "2f51f38e16a2863ddb93d26ed39c79cb3a95560fa4388c454c21b817da47e23d",
+      "bytes": 21482
     },
     "execution/tests/test_tablet_display_fast_v901.py": {
       "sha256": "245de2c7d9ffad979dd72f840e672ead75649c89ded0e919b9c41adcb7f12d71",

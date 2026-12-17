@@ -7,7 +7,7 @@ import subprocess
 import time
 
 from safe_runtime import atomic_write_json, safe_read_text, exclusive_file_lock
-from execution.tablet_collection_report_v899 import ROUTES, read_snapshot, issue_hints, REASONS
+from execution.tablet_collection_report_v899 import ROUTES, read_snapshot, issue_hints, REASONS, SnapshotError
 from execution.tablet_autonomy_hold_readback_20261205 import read_log, RECOVERY_ACTIONS
 
 NAME = 'TCG_TABLET_DIAGNOSTICS_V1.json'
@@ -80,9 +80,17 @@ def snapshot(directory, result, now):
             counts = {k:last[k] for k in ('scanned','saved','errors','skipped','metadata_enriched')
                       if type(last.get(k)) is int and 0 <= last[k] <= 10**7}
             issues = last.get('issues', [])
-            summary = issue_hints(issues)
-            hints = summary['hint_counts']
-            data['detail_hints'] = summary['detail_hint_counts']
+            try:
+                summary = issue_hints(issues)
+            except SnapshotError:
+                # Counters, timestamps and per-source totals are independent
+                # of the malformed issue list. Do not scan it for hints.
+                issues = []
+                hints = {'SCHEMA': 1}
+            else:
+                hints = summary['hint_counts']
+                data['detail_hints'] = summary['detail_hint_counts']
+                issues = [msg for msg in issues if isinstance(msg, str) and len(msg) <= 4000]
             # A report can repeat the same collection for several hours.
             stamp = _run_time(last.get('run_at'), now)
             if stamp is not None:
@@ -119,6 +127,7 @@ def snapshot(directory, result, now):
     except (OSError, ValueError, TypeError, AttributeError, RecursionError):
         pass
     state = directory.parent / 'scheduled-update'
+    data.update(_update_receipt(state, data.get("runtime"), now))
     try:
         fields = dict(line.split('=', 1) for line in safe_read_text(
             state/'autonomy-status.env', max_bytes=8192).splitlines() if '=' in line)
@@ -235,3 +244,43 @@ def record(repo, directory, result):
             return 'LOCAL_ONLY'
         except (OSError, subprocess.SubprocessError):
             return 'DELIVERY_PENDING'
+
+
+def _update_receipt(state, runtime, now):
+    """Observe the updater's last check without exporting its message or SHAs."""
+    path = state / 'status.env'
+    invalid = {'update_result':'INVALID'}
+    try:
+        if state.is_symlink() or path.is_symlink():
+            return invalid
+        lines = safe_read_text(path, max_bytes=8192).splitlines()
+    except FileNotFoundError:
+        return {'update_result':'MISSING'}
+    except (ValueError, OSError):
+        return invalid
+    if len(lines) != 5:
+        return invalid
+    fields = {}
+    for line in lines:
+        key, sep, value = line.partition('=')
+        if not sep or key in fields:
+            return invalid
+        fields[key] = value
+    if fields.keys() != {'LAST_CHECK','RESULT','LOCAL_SHA','REMOTE_SHA','MESSAGE'}:
+        return invalid
+    stamp = _run_time(fields['LAST_CHECK'], now)
+    result = fields['RESULT']
+    if stamp is None or result not in ('UPDATED','UP_TO_DATE','LOCAL_CHANGES_HOLD',
+                                        'POSTCHECK_MISMATCH','FETCH_FAILED','UPDATE_FAILED'):
+        return invalid
+    if now - stamp >= 86400:
+        return {'update_result':'STALE','update_at':stamp}
+    report = {'update_result':result, 'update_at':stamp}
+    if result in ('UPDATED','UP_TO_DATE'):
+        local = fields['LOCAL_SHA']
+        if (not re.fullmatch('[a-f0-9]{40}', local) or local == '0'*40
+                or local != fields['REMOTE_SHA']):
+            return invalid
+        if runtime is not None:
+            report['update_runtime_match'] = (runtime == local)
+    return report
