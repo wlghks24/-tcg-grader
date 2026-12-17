@@ -96,22 +96,21 @@ def scope_successor_evidence(root, reader, pinning, name, previous_pin, previous
             assert pinning(base,path,pin)==combined[path],path
             pin={'blob': 'a9fccf6ac9e3110394ed24e82500050e36b47f1e', 'bytes': 80798, 'sha256': 'fdd64551b879f12eaea0527dcbad8760b820a3d7a3039c9744905c556309ed02'}
             approved=pinning(candidate,path,pin)
+            budget=_aux_attempt_budget_scope()
+            if budget and live==budget[path][0]:
+                approved,pin=budget[path]
+            elif live != approved:
+                approved,pin=_integration_status_successor(approved, budget)
+            assert live==approved==pinning('HEAD',path,pin),path
             combined[path],live_pins[path]=approved,pin
-        if path in ('auto_update_all.py','static_data_publish_gate.py'):
-            base='26f40f73801569bd5a33146897e97b2642658197'
-            candidate='274b4b230303f8e208675c97e5e246069093392a'
-            assert reader('rev-list','--parents','-n','1',candidate).decode().split()==[candidate,base]
-            reader('merge-base','--is-ancestor',candidate,'HEAD')
-            assert pinning(base,path,pin)==combined[path],path
-            budget_pins={'auto_update_all.py': {'blob': '6d858815c9f99a833f4ff1de200adfd37d0ce20c', 'bytes': 80870, 'sha256': '5becbe06fa80172ef01a8382042e04aa090ac3321645ddaf881de95e64d3fb7a'}, 'static_data_publish_gate.py': {'blob': '8b7abc9c146637e8fbe4c693949f21511a26b889', 'bytes': 16925, 'sha256': 'f8be0a01c044c5c91ca18c7c3d9e11fe89939776f990cbef3bef892b4b85018d'}, 'supplementary_discovery.py': {'blob': '159f6db9e5390cfe208087e238f85bf7123c78b8', 'bytes': 11521, 'sha256': '8267c80b4510a1b67c15f7c7272fc3ad8f43bdd6b5a7fe171ce3c2ac05f817de'}}
-            for changed,new_pin in budget_pins.items():
-                data=pinning(candidate,changed,new_pin)
-                assert data==pinning('HEAD',changed,new_pin)==read_live(root/changed),changed
-                assert not (root/changed).is_symlink(),changed
-                assert current_manifest[changed]=={'bytes':new_pin['bytes'],'sha256':new_pin['sha256']},changed
-            pin=budget_pins[path]
-            combined[path],live_pins[path]=pinning(candidate,path,pin),pin
-        assert live==combined[path]==pinning('HEAD',path,pin),path
+        elif path=='static_data_publish_gate.py':
+            budget=_aux_attempt_budget_scope()
+            if budget:
+                combined[path],pin=budget[path]
+                live_pins[path]=pin
+            assert live==combined[path]==pinning('HEAD',path,pin),path
+        else:
+            assert live==combined[path]==pinning('HEAD',path,pin),path
         assert current_manifest[path]=={'bytes':pin['bytes'],'sha256':pin['sha256']},path
     return combined[name],live_pins[name]
 
@@ -339,3 +338,162 @@ def validate_registry_cycle_successor(prior_digest):
     assert git('show','HEAD:'+name)==raw,'uncommitted review source'
     assert manifest[name]=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
     return True
+
+# Exact validation-only descendant; the scope and HTTP-budget pins above stay immutable.
+def _integration_status_successor(previous, budget=None):
+    from execution.event_category_copy_successor_20261206 import checked_manifest, current_file, manifest_entry, regular
+    base = "26f40f73801569bd5a33146897e97b2642658197"
+    tree = "b449138b75b4314b7a9958425537f1d5a22f5cad"
+    runtime = "auto_update_all.py"
+    test = "execution/tests/test_integration_result_status_20261214.py"
+    manifest = "integrity_manifest.json"
+    git("merge-base", "--is-ancestor", base, "HEAD")
+    rows = [line.split() for line in git("log", "--ancestry-path", "--max-count=128",
+            "--format=%H %T %P", base+"..HEAD").decode().splitlines()]
+    matches = [row[0] for row in rows if row[1:] == [tree, base]]
+    assert len(matches) == 1, "exact integration-status tree missing"
+    candidate = matches[0]
+    assert git("rev-list", "--parents", "-n1", candidate).decode().split() == [candidate, base]
+    names = set(git("diff", "--name-only", "-z", "--no-renames", base, candidate).decode().split("\0"))
+    assert names == {runtime, test, manifest, ""}
+    parent = "22d31ffc6e3e8b84bcd203bbbc969245975f4a85"
+    assert git("rev-parse", parent+"^").decode().strip() == candidate
+    revised_tree = "fb996faeaf10e70adbbe9050ba04f9eea3b088f0"
+    revisions = [row[0] for row in rows if row[1:] == [revised_tree, parent]]
+    assert len(revisions) == 1, "exact collection summary validation missing"
+    revision = revisions[0]
+    assert set(git("diff", "--name-only", "-z", "--no-renames", parent, revision).decode().split("\0")) == names
+    old, old_pin = regular(base, runtime)
+    assert old == previous
+    before = checked_manifest(regular(base, manifest)[0])
+    functional = checked_manifest(regular(candidate, manifest)[0])
+    live_raw = current_file(manifest)
+    assert live_raw == regular("HEAD", manifest)[0]
+    live = checked_manifest(live_raw)
+    assert before["files"][runtime] == manifest_entry(old_pin)
+    assert test not in before["files"] and not git("ls-tree", "-z", base, "--", test)
+    before["generated_at"] = functional["generated_at"]
+    for path in (runtime, test):
+        raw, pin = regular(candidate, path)
+        assert raw == regular(parent, path)[0]
+        before["files"][path] = manifest_entry(pin)
+    assert before == functional
+    before = checked_manifest(regular(parent, manifest)[0])
+    functional = checked_manifest(regular(revision, manifest)[0])
+    before["generated_at"] = functional["generated_at"]
+    boundary_parent = "1331128476267e3c646c3cc55bf6566312e38c16"
+    boundary = "ce126b4002d754dc40e8686dfa0ef2a91ce3000e"
+    boundary_tree = "b317c9ffa3b7b62d65ce3f4a36aa8603b47a42a8"
+    assert [boundary, boundary_tree, boundary_parent] in rows
+    assert git("rev-parse", boundary_parent+"^").decode().strip() == revision
+    assert set(git("diff", "--name-only", "-z", "--no-renames", boundary_parent, boundary).decode().split("\0")) == names
+    for path in (runtime, test):
+        raw, pin = regular(revision, path)
+        assert raw == regular(boundary_parent, path)[0], path
+        before["files"][path] = manifest_entry(pin)
+    assert before == functional
+    before = checked_manifest(regular(boundary_parent, manifest)[0])
+    functional = checked_manifest(regular(boundary, manifest)[0])
+    metadata_parent = "f14c422ad40c7a2dd367b46ad244f4e8aa43de88"
+    metadata_tree = "eabb4c2436e9721bbbb20a08fe566b374eb2525a"
+    assert git("rev-parse", metadata_parent+"^").decode().strip() == boundary
+    matches = [row[0] for row in rows if row[1:] == [metadata_tree, metadata_parent]]
+    assert len(matches) == 1, "exact integration metadata validation missing"
+    metadata_revision = matches[0]
+    assert set(git("diff", "--name-only", "-z", "--no-renames", metadata_parent,
+                   metadata_revision).decode().split("\0")) == names
+    for path in (runtime, test):
+        raw, pin = regular(boundary, path)
+        assert raw == regular(metadata_parent, path)[0], path
+        before["files"][path] = manifest_entry(pin)
+    assert before == functional
+    before = checked_manifest(regular(metadata_parent, manifest)[0])
+    functional = checked_manifest(regular(metadata_revision, manifest)[0])
+    reason_parent = "ee1397a212e0025d848aac9d5136d0be920734a4"
+    reason_tree = "349094b01485315df9299eb250a130d72944309d"
+    assert git("rev-parse", reason_parent+"^1").decode().strip() == "bc9cef0d4265b29550c7d50cee679191c9ea0fbd"
+    assert git("rev-parse", reason_parent+"^2").decode().strip() == "9a9a269a6f4e97ee9b6ddf3125cbe1339325a5ce"
+    matches = [row[0] for row in rows if row[1:] == [reason_tree, reason_parent]]
+    assert len(matches) == 1, "exact collection failure reason revision missing"
+    reason_revision = matches[0]
+    producer = "auto_pipeline_runner.py"
+    changed = git("diff", "--name-only", "-z", "--no-renames", reason_parent, reason_revision)
+    assert set(changed.decode().split("\0")) == names | {producer}
+    for path in (runtime, test):
+        raw, pin = regular(metadata_revision, path)
+        before["files"][path] = manifest_entry(pin)
+        if path == runtime and budget:
+            raw = _combine_attempt_budget(old, budget[runtime][0], raw)
+        assert raw == regular(reason_parent, path)[0], path
+    assert before == functional
+    before = checked_manifest(regular(reason_parent, manifest)[0])
+    functional = checked_manifest(regular(reason_revision, manifest)[0])
+    direct_parent = "513c036a9e69cb2fe3e53a8ec1f40850160bd14a"
+    direct_tree = "713bd5f126b409fda5e0aab9352b3102e093ffb8"
+    assert git("rev-parse", direct_parent+"^").decode().strip() == reason_revision
+    matches = [row[0] for row in rows if row[1:] == [direct_tree, direct_parent]]
+    assert len(matches) == 1, "exact direct runner regression revision missing"
+    direct_revision = matches[0]
+    changed = git("diff", "--name-only", "-z", "--no-renames", direct_parent, direct_revision)
+    assert set(changed.decode().split("\0")) == names
+    for path in (runtime, test, producer):
+        assert before["files"][path] == manifest_entry(regular(reason_parent, path)[1])
+        raw, pin = regular(reason_revision, path)
+        assert raw == regular(direct_parent, path)[0], path
+        before["files"][path] = manifest_entry(pin)
+    assert before == functional
+    before = checked_manifest(regular(direct_parent, manifest)[0])
+    functional = checked_manifest(regular(direct_revision, manifest)[0])
+    approved = {}
+    for path in (runtime, test, producer):
+        assert before["files"][path] == manifest_entry(regular(direct_parent, path)[1])
+        raw, pin = regular(direct_revision, path)
+        assert raw == regular("HEAD", path)[0] == current_file(path), path
+        assert live["files"][path] == manifest_entry(pin), path
+        before["files"][path] = manifest_entry(pin)
+        approved[path] = raw, pin
+    assert before == functional
+    return approved[runtime]
+
+_BUDGET_AUTHORIZED = '274b4b230303f8e208675c97e5e246069093392a'
+_BUDGET_BASE = '26f40f73801569bd5a33146897e97b2642658197'
+_BUDGET_PINS = {
+    'auto_update_all.py': {'blob': '6d858815c9f99a833f4ff1de200adfd37d0ce20c', 'bytes': 80870, 'sha256': '5becbe06fa80172ef01a8382042e04aa090ac3321645ddaf881de95e64d3fb7a'},
+    'static_data_publish_gate.py': {'blob': '8b7abc9c146637e8fbe4c693949f21511a26b889', 'bytes': 16925, 'sha256': 'f8be0a01c044c5c91ca18c7c3d9e11fe89939776f990cbef3bef892b4b85018d'},
+    'supplementary_discovery.py': {'blob': '159f6db9e5390cfe208087e238f85bf7123c78b8', 'bytes': 11521, 'sha256': '8267c80b4510a1b67c15f7c7272fc3ad8f43bdd6b5a7fe171ce3c2ac05f817de'},
+}
+
+
+def _aux_attempt_budget_scope():
+    from execution.event_category_copy_successor_20261206 import checked_manifest, current_file, manifest_entry, regular
+    from subprocess import CalledProcessError
+    try:
+        git('merge-base', '--is-ancestor', _BUDGET_AUTHORIZED, 'HEAD')
+    except CalledProcessError as exc:
+        if exc.returncode == 1:
+            return {}
+        raise
+    assert git('rev-list','--parents','-n','1',_BUDGET_AUTHORIZED).decode().split()==[_BUDGET_AUTHORIZED,_BUDGET_BASE]
+    runtime='auto_update_all.py'
+    rows={}
+    manifest=checked_manifest(current_file('integrity_manifest.json'))['files']
+    for path,pin in _BUDGET_PINS.items():
+        raw=pinned(_BUDGET_AUTHORIZED,path,pin)
+        if path!=runtime:
+            assert raw==pinned('HEAD',path,pin)==current_file(path),path
+            assert manifest[path]==manifest_entry(pin),path
+        rows[path]=raw,pin
+    return rows
+
+
+def _combine_attempt_budget(baseline, budget, status):
+    # Only merge the uniquely matching approved env stanza. The rest of each
+    # approved source, including the status parser and HTTP clamps, is exact.
+    old=b"        aux_env=os.environ.copy(); aux_env['TCG_HTTP_TIMEOUT']=str(max(5,min(60,int(timeout_s*0.45)))); proc=_run_managed_process([sys.executable,'-c',code],cwd=str(ROOT),timeout=timeout_s,env=aux_env)\n"
+    new=(b"        aux_env=os.environ.copy()\n"
+         b"        aux_env['TCG_AUX_ATTEMPT_SECONDS']=str(timeout_s)\n"
+         b"        aux_env['TCG_HTTP_TIMEOUT']=str(max(5,min(60,int(timeout_s*0.45))))\n"
+         b"        proc=_run_managed_process([sys.executable,'-c',code],cwd=str(ROOT),timeout=timeout_s,env=aux_env)\n")
+    assert baseline.count(old)==1 and status.count(old)==1
+    assert baseline.replace(old,new)==budget,"unexpected auxiliary-budget source delta"
+    return status.replace(old,new)
